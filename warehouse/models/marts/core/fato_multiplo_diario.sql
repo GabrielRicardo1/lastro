@@ -1,0 +1,96 @@
+-- Grão: ação do universo x pregão (desde 2016).
+--
+-- Valor de mercado = ações ON em circulação x preço ON + ações PN x preço PN,
+-- com a quantidade do último formulário entregue à CVM. Classe sem negócio no
+-- dia usa o preço da outra classe da mesma empresa.
+--
+-- Os fundamentos entram na data em que o ITR/DFP foi entregue à CVM, nunca na
+-- data de referência: o múltiplo de um dia só usa informação pública naquele dia.
+--
+-- DY 12m = proventos com data ex nos últimos 12 meses, ajustados por eventos
+-- posteriores (desdobramento, grupamento, bonificação), sobre o fechamento.
+{{ config(indexes=[{'columns': ['ticker', 'data']}]) }}
+
+with acoes as (
+    select a.ticker, a.emissor, a.cd_cvm, a.especie
+    from {{ ref('dim_ativo') }} a
+    where a.classe = 'acao' and a.cd_cvm is not null
+),
+dias as (
+    select r.ticker, r.data, r.fechamento, r.provento_dinheiro, r.indice_quantidade
+    from {{ ref('int_retorno_diario') }} r
+    join acoes using (ticker)
+    where r.data >= date '2015-01-01'
+),
+-- preço das classes ON e PN da mesma empresa (inclusive as que não estão no universo)
+precos_classe as (
+    select substr(ticker, 1, 4) as emissor, data,
+           max(fechamento) filter (where ticker ~ '^[A-Z]{4}3$')    as preco_on,
+           coalesce(max(fechamento) filter (where ticker ~ '^[A-Z]{4}4$'),
+                    max(fechamento) filter (where ticker ~ '^[A-Z]{4}5$'),
+                    max(fechamento) filter (where ticker ~ '^[A-Z]{4}6$')) as preco_pn
+    from {{ ref('stg_b3__cotacoes') }}
+    where data >= date '2015-01-01'
+      and substr(ticker, 1, 4) in (select emissor from acoes)
+      and ticker ~ '^[A-Z]{4}[3456]$'
+    group by 1, 2
+),
+capital as (
+    select cd_cvm, data_referencia,
+           lead(data_referencia) over (partition by cd_cvm order by data_referencia) as proxima,
+           acoes_on_circulacao, acoes_pn_circulacao
+    from {{ ref('stg_cvm__composicao_capital') }}
+),
+fund as (
+    select f.*,
+           lead(data_divulgacao) over (partition by cd_cvm order by data_divulgacao, trimestre) as proxima_divulgacao
+    from {{ ref('fato_fundamento_trimestral') }} f
+),
+dy as (
+    select ticker, data,
+           sum(provento_dinheiro * indice_quantidade) over (
+               partition by ticker order by data
+               range between interval '364 days' preceding and current row
+           ) / indice_quantidade as proventos_12m
+    from dias
+),
+base as (
+    select
+        d.ticker, d.data, d.fechamento, a.cd_cvm,
+        -- preço de referência das classes: o próprio ativo do universo vale para a sua classe
+        coalesce(pc.preco_on, case when a.especie = 'ON' then d.fechamento end, pc.preco_pn) as preco_on,
+        coalesce(pc.preco_pn, case when a.especie = 'PN' then d.fechamento end, pc.preco_on) as preco_pn,
+        c.acoes_on_circulacao, c.acoes_pn_circulacao,
+        f.trimestre as trimestre_referencia,
+        f.data_divulgacao,
+        f.modelo_contabil,
+        f.lucro_controladores_ttm, f.ebitda_ttm, f.receita_ttm, f.divida_liquida, f.pl_controladores,
+        f.roe, f.margem_bruta, f.margem_ebitda, f.margem_liquida, f.divida_liquida_ebitda,
+        dy.proventos_12m
+    from dias d
+    join acoes a using (ticker)
+    left join precos_classe pc on pc.emissor = a.emissor and pc.data = d.data
+    left join capital c on c.cd_cvm = a.cd_cvm and d.data >= c.data_referencia
+                       and (c.proxima is null or d.data < c.proxima)
+    left join fund f on f.cd_cvm = a.cd_cvm and d.data >= f.data_divulgacao
+                    and (f.proxima_divulgacao is null or d.data < f.proxima_divulgacao)
+    left join dy on dy.ticker = d.ticker and dy.data = d.data
+),
+calc as (
+    select *,
+        coalesce(acoes_on_circulacao * preco_on, 0) + coalesce(acoes_pn_circulacao * preco_pn, 0) as valor_mercado
+    from base
+)
+select
+    ticker, data, fechamento, cd_cvm,
+    trimestre_referencia, data_divulgacao, modelo_contabil,
+    nullif(valor_mercado, 0)                                               as valor_mercado,
+    case when lucro_controladores_ttm > 0 then valor_mercado / lucro_controladores_ttm end as p_l,
+    case when pl_controladores > 0 then valor_mercado / pl_controladores end              as p_vp,
+    case when modelo_contabil = 'geral' and ebitda_ttm > 0
+         then (valor_mercado + coalesce(divida_liquida, 0)) / ebitda_ttm end               as ev_ebitda,
+    case when receita_ttm > 0 and modelo_contabil = 'geral' then valor_mercado / receita_ttm end as p_receita,
+    proventos_12m / nullif(fechamento, 0)                                    as dy_12m,
+    roe, margem_bruta, margem_ebitda, margem_liquida, divida_liquida_ebitda,
+    lucro_controladores_ttm, ebitda_ttm, receita_ttm, divida_liquida, pl_controladores
+from calc

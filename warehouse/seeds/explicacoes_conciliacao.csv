@@ -1,0 +1,7 @@
+ticker,explicacao
+NATU3,"Yahoo trata a reorganização da Natura de 2019 e a volta ao código NATU3 em 2025 como quedas de 48% e 72%. No COTAHIST não há salto de preço nesses dias: o erro é do Yahoo."
+UGPA3,"Yahoo registra alta de 119% em 28/06/2021 que não existe na B3 (variação real de +1%). Erro de ajuste do Yahoo."
+AXIA3,"Yahoo não ajusta a bonificação de dezembro de 2025 (queda de 22% no ajustado deles). Aqui o evento entra pelo cadastro da B3."
+CYRE3,"Yahoo não ajusta a bonificação de janeiro de 2026."
+BRAP4,"Redução de capital paga com ações da Vale em 12/2021, estimada pelo salto de preço (seed ajustes_eventos). Diferença residual vem dessa estimativa."
+CMIG4,"Diferenças concentradas em datas ex de JCP e bonificações de 2021 e 2022; valores por ação da B3 e do Yahoo diferem nessas datas."

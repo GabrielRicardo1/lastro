@@ -1,0 +1,30 @@
+# dados baixados e gerados pelo pipeline
+dados/*
+!dados/.gitkeep
+
+# dbt
+warehouse/target/
+warehouse/logs/
+warehouse/dbt_packages/
+logs/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# web
+web/node_modules/
+web/dist/
+
+# sistema e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+.env
+warehouse/.user.yml

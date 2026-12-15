@@ -1,0 +1,37 @@
+ticker,ticker_origem,valido_de,valido_ate,relacao_troca,motivo
+NATU3,NATU3,2000-01-01,2019-12-17,1,Natura Cosméticos antes da criação da holding
+NATU3,NTCO3,2019-12-18,2025-07-01,1,Natura &Co Holding negociou como NTCO3 até a reorganização de 2025
+NATU3,NATU3,2025-07-02,2099-12-31,1,Volta ao código NATU3
+AXIA3,ELET3,2000-01-01,2025-11-07,1,Eletrobras passa a negociar como Axia Energia
+AXIA3,AXIA3,2025-11-10,2099-12-31,1,
+MOTV3,CCRO3,2000-01-01,2025-04-30,1,CCR passa a se chamar Motiva
+MOTV3,MOTV3,2025-05-02,2099-12-31,1,
+EMBJ3,EMBR3,2000-01-01,2025-10-31,1,Embraer muda o código de negociação
+EMBJ3,EMBJ3,2025-11-03,2099-12-31,1,
+MBRF3,MRFG3,2000-01-01,2025-09-22,1,Marfrig incorpora a BRF e passa a se chamar MBRF
+MBRF3,MBRF3,2025-09-23,2099-12-31,1,
+AZZA3,ARZZ3,2000-01-01,2024-07-31,1,Arezzo incorpora o Grupo Soma e passa a se chamar Azzas 2154
+AZZA3,AZZA3,2024-08-01,2099-12-31,1,
+ALOS3,ALSO3,2000-01-01,2023-10-24,1,Aliansce Sonae incorpora a brMalls e passa a se chamar Allos
+ALOS3,ALOS3,2023-10-25,2099-12-31,1,
+BHIA3,VVAR3,2000-01-01,2021-08-13,1,Via Varejo passa a se chamar Via
+BHIA3,VIIA3,2021-08-16,2023-09-19,1,Via passa a se chamar Grupo Casas Bahia
+BHIA3,BHIA3,2023-09-20,2099-12-31,1,
+VBBR3,BRDT3,2000-01-01,2021-10-21,1,BR Distribuidora passa a se chamar Vibra Energia
+VBBR3,VBBR3,2021-10-22,2099-12-31,1,
+TIMS3,TIMP3,2000-01-01,2020-10-09,1,TIM Participações incorporada pela TIM S.A.
+TIMS3,TIMS3,2020-10-13,2099-12-31,1,
+COGN3,KROT3,2000-01-01,2019-10-10,1,Kroton passa a se chamar Cogna
+COGN3,COGN3,2019-10-11,2099-12-31,1,
+YDUQ3,ESTC3,2000-01-01,2019-07-22,1,Estácio passa a se chamar Yduqs
+YDUQ3,YDUQ3,2019-07-23,2099-12-31,1,
+B3SA3,BVMF3,2000-01-01,2018-03-23,1,BM&FBovespa passa a negociar como B3 após a combinação com a Cetip
+B3SA3,B3SA3,2018-03-26,2099-12-31,1,
+SUZB3,SUZB5,2000-01-01,2017-11-09,1,Ações PNA convertidas em ON na migração para o Novo Mercado
+SUZB3,SUZB3,2017-11-10,2099-12-31,1,
+EGIE3,TBLE3,2000-01-01,2016-07-20,1,Tractebel Energia passa a se chamar Engie Brasil
+EGIE3,EGIE3,2016-07-21,2099-12-31,1,
+PRIO3,HRTP3,2000-01-01,2015-06-25,1,HRT passa a se chamar PetroRio
+PRIO3,PRIO3,2015-06-26,2099-12-31,1,
+RAIL3,RUMO3,2000-01-01,2017-03-10,1,Rumo muda o código de negociação
+RAIL3,RAIL3,2017-03-13,2099-12-31,1,

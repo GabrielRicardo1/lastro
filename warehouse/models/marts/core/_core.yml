@@ -1,0 +1,148 @@
+version: 2
+
+models:
+  - name: dim_calendario
+    description: Dias de pregão da B3 desde 2014, com marcações de fim de mês, trimestre e ano.
+    columns:
+      - name: data
+        tests: [unique, not_null]
+
+  - name: dim_empresa
+    description: Empresas e fundos do universo. Liga o emissor da B3 ao código e ao CNPJ da CVM.
+    columns:
+      - name: emissor
+        tests: [unique, not_null]
+
+  - name: dim_ativo
+    description: >
+      Ativos do universo (ações, units, ETFs e FIIs) com setor da classificação B3,
+      primeiro e último pregão e volume médio de 3 meses. Ativos que deixaram de
+      negociar continuam aqui (sem viés de sobrevivência no histórico).
+    columns:
+      - name: ticker
+        tests: [unique, not_null]
+      - name: classe
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['acao', 'etf', 'fii']
+
+  - name: fato_cotacao_diaria
+    description: >
+      Grão: ativo x pregão. Preços como negociados na B3 (não ajustados) e
+      fechamento ajustado por proventos e eventos (retorno total), calculado a
+      partir dos próprios dados da B3.
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [ticker, data]
+    columns:
+      - name: ticker
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ativo')
+                field: ticker
+      - name: fechamento
+        tests:
+          - not_null
+          - entre:
+              arguments: {minimo: 0.01, maximo: 100000}
+      - name: retorno_total
+        description: (P_t x m_t + D_t) / P_{t-1} - 1. Nulo no primeiro pregão de cada ativo.
+        tests:
+          - entre:
+              arguments: {minimo: -0.95, maximo: 10}
+      - name: fechamento_ajustado
+        description: Índice de retorno total reescalado para coincidir com o último fechamento.
+
+  - name: fato_provento
+    description: Grão ativo x data ex. Proventos em dinheiro por ação e yield sobre o fechamento da data-com.
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [ticker, data_ex]
+    columns:
+      - name: yield_evento
+        tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 0.6}
+
+  - name: fato_fundamento_trimestral
+    description: >
+      Grão empresa (código CVM) x trimestre. Contas padronizadas das DFP/ITR,
+      fluxos do trimestre e acumulados de 12 meses (TTM). data_divulgacao é a data
+      em que o documento chegou à CVM.
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [cd_cvm, trimestre]
+    columns:
+      - name: modelo_contabil
+        description: '"financeiro" para bancos e seguradoras (sem EBIT/EBITDA/margens); "geral" para as demais.'
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['financeiro', 'geral']
+      - name: roe
+        tests:
+          - entre:
+              arguments: {minimo: -5, maximo: 5}
+
+  - name: fato_multiplo_diario
+    description: >
+      Grão ação x pregão. Valor de mercado (soma das classes) e múltiplos com
+      fundamentos já públicos no dia (sem olhar o futuro).
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [ticker, data]
+    columns:
+      - name: p_vp
+        tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 200}
+      - name: dy_12m
+        tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 1}
+
+  - name: fato_macro_diario
+    description: Grão pregão. CDI (taxa diária e índice acumulado), Selic meta, dólar, euro e Ibovespa.
+    columns:
+      - name: data
+        tests: [unique, not_null]
+      - name: cdi_dia
+        tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 0.002}
+
+  - name: fato_macro_mensal
+    description: Grão mês. IPCA, IPCA 12m, IGP-M, CDI do mês, Selic meta e dólar de fim de mês, juro real ex-post.
+    columns:
+      - name: mes
+        tests: [unique, not_null]
+
+  - name: fato_curva_juros
+    description: Grão data x vértice (anos). Taxa nominal, real e inflação implícita a partir do Tesouro Direto.
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [data, prazo_anos]
+    columns:
+      - name: taxa_nominal
+        tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 0.4}
+      - name: taxa_real
+        tests:
+          - entre:
+              arguments: {minimo: -0.05, maximo: 0.2}
+
+  - name: fato_benchmark_diario
+    description: Grão benchmark x pregão. Todos como índice de retorno total (nivel) e retorno do dia.
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [benchmark, data]

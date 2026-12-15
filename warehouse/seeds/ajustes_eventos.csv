@@ -1,0 +1,4 @@
+ticker,data_ex,valor_por_acao,multiplicador,fonte,descricao
+BRAP4,2021-12-17,26.60,1,estimado pela variação de preço,"Redução de capital paga com ações da Vale. A B3 não publica proventos em espécie no histórico de dividendos; o valor é o salto de preço na data ex menos o dividendo em dinheiro do mesmo dia (55,78 - 23,14 - 6,04)."
+KNCR11,2014-07-01,0,10,validado pela variação de preço,"Desdobramento 1:10 da cota (queda de 90,2% no COTAHIST sem evento nas fontes)."
+KNRI11,2014-06-02,0,10,validado pela variação de preço,"Desdobramento 1:10 da cota (queda de 90,1% no COTAHIST sem evento nas fontes)."

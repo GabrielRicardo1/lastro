@@ -1,0 +1,47 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Dados como vieram das fontes, gravados pelo pipeline Python (pipeline/lastro/fontes).
+    loaded_at_field: null
+    tables:
+      - name: b3_cotahist
+        description: >
+          Série histórica oficial da B3 (arquivo COTAHIST anual). Mercado à vista,
+          BDI 02 (ações e units), 12 (FIIs) e 14 (ETFs). Preços não ajustados por
+          proventos nem por eventos.
+        columns:
+          - name: ticker
+            tests: [not_null]
+          - name: data_pregao
+            tests: [not_null]
+      - name: b3_provento
+        description: Dividendos, JCP e rendimentos em dinheiro por ação, com a data-com.
+      - name: b3_evento_acao
+        description: Desdobramentos, grupamentos e bonificações. Fator em % (desdobramento e bonificação) ou multiplicador (grupamento).
+      - name: b3_empresa
+        description: Cadastro das empresas e fundos do universo na B3, com quantidade de ações atual.
+      - name: b3_carteira_indice
+        description: Carteira teórica do dia dos índices B3 (composição e pesos).
+      - name: cvm_demonstracao
+        description: DFP e ITR da CVM, formato longo (uma linha por conta), só o exercício corrente de cada documento.
+      - name: cvm_composicao_capital
+        description: Quantidade de ações ON, PN e em tesouraria informada em cada DFP/ITR.
+      - name: cvm_documento
+        description: Índice das entregas DFP/ITR, com a data de recebimento (DT_RECEB) de cada versão.
+      - name: cvm_cadastro
+        description: Cadastro de companhias abertas da CVM.
+      - name: bcb_sgs
+        description: Séries temporais do Banco Central (SGS).
+      - name: bcb_focus
+        description: Expectativas anuais do boletim Focus (mediana, média, dispersão).
+      - name: tesouro_taxas
+        description: Taxas e PUs diários dos títulos do Tesouro Direto.
+      - name: yahoo_global
+        description: Índices internacionais, commodities, cripto e Ibovespa (fechamento).
+      - name: yahoo_evento
+        description: Desdobramentos, grupamentos e bonificações do Yahoo (multiplicador de ações na data ex). Só complementa a B3.
+      - name: yahoo_provento
+        description: Rendimentos de FIIs do Yahoo, usados só no período anterior ao que a B3 expõe.
+      - name: yahoo_ajustado
+        description: Fechamento ajustado do Yahoo, usado só na conciliação do retorno total calculado.

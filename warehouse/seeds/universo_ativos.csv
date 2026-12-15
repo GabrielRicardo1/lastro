@@ -1,0 +1,99 @@
+ticker,classe,emissor,setor,subsetor
+ITUB4,acao,ITUB,Financeiro,Bancos
+BBDC4,acao,BBDC,Financeiro,Bancos
+BBAS3,acao,BBAS,Financeiro,Bancos
+SANB11,acao,SANB,Financeiro,Bancos
+BPAC11,acao,BPAC,Financeiro,Bancos
+ABCB4,acao,ABCB,Financeiro,Bancos
+ITSA4,acao,ITSA,Financeiro,Holdings
+B3SA3,acao,B3SA,Financeiro,Serviços financeiros
+BBSE3,acao,BBSE,Financeiro,Seguros
+PSSA3,acao,PSSA,Financeiro,Seguros
+CXSE3,acao,CXSE,Financeiro,Seguros
+IRBR3,acao,IRBR,Financeiro,Seguros
+PETR4,acao,PETR,"Petróleo, gás e biocombustíveis",Exploração e refino
+PETR3,acao,PETR,"Petróleo, gás e biocombustíveis",Exploração e refino
+PRIO3,acao,PRIO,"Petróleo, gás e biocombustíveis",Exploração e refino
+RECV3,acao,RECV,"Petróleo, gás e biocombustíveis",Exploração e refino
+UGPA3,acao,UGPA,"Petróleo, gás e biocombustíveis",Distribuição de combustíveis
+VBBR3,acao,VBBR,"Petróleo, gás e biocombustíveis",Distribuição de combustíveis
+CSAN3,acao,CSAN,"Petróleo, gás e biocombustíveis",Distribuição de combustíveis
+VALE3,acao,VALE,Materiais básicos,Mineração
+CMIN3,acao,CMIN,Materiais básicos,Mineração
+BRAP4,acao,BRAP,Materiais básicos,Mineração
+GGBR4,acao,GGBR,Materiais básicos,Siderurgia
+GOAU4,acao,GOAU,Materiais básicos,Siderurgia
+CSNA3,acao,CSNA,Materiais básicos,Siderurgia
+USIM5,acao,USIM,Materiais básicos,Siderurgia
+SUZB3,acao,SUZB,Materiais básicos,Papel e celulose
+KLBN11,acao,KLBN,Materiais básicos,Papel e celulose
+BRKM5,acao,BRKM,Materiais básicos,Químicos
+AXIA3,acao,AXIA,Utilidade pública,Energia elétrica
+CMIG4,acao,CMIG,Utilidade pública,Energia elétrica
+CPLE3,acao,CPLE,Utilidade pública,Energia elétrica
+EQTL3,acao,EQTL,Utilidade pública,Energia elétrica
+EGIE3,acao,EGIE,Utilidade pública,Energia elétrica
+TAEE11,acao,TAEE,Utilidade pública,Energia elétrica
+ENGI11,acao,ENGI,Utilidade pública,Energia elétrica
+CPFE3,acao,CPFE,Utilidade pública,Energia elétrica
+SBSP3,acao,SBSP,Utilidade pública,Saneamento
+CSMG3,acao,CSMG,Utilidade pública,Saneamento
+SAPR11,acao,SAPR,Utilidade pública,Saneamento
+ABEV3,acao,ABEV,Consumo não cíclico,Bebidas
+BEEF3,acao,BEEF,Consumo não cíclico,Alimentos processados
+MBRF3,acao,MBRF,Consumo não cíclico,Alimentos processados
+SMTO3,acao,SMTO,Consumo não cíclico,Agropecuária
+SLCE3,acao,SLCE,Consumo não cíclico,Agropecuária
+ASAI3,acao,ASAI,Consumo não cíclico,Comércio e distribuição
+NATU3,acao,NATU,Consumo não cíclico,Produtos de uso pessoal
+LREN3,acao,LREN,Consumo cíclico,Comércio
+MGLU3,acao,MGLU,Consumo cíclico,Comércio
+BHIA3,acao,BHIA,Consumo cíclico,Comércio
+AZZA3,acao,AZZA,Consumo cíclico,Comércio
+VIVA3,acao,VIVA,Consumo cíclico,Comércio
+GRND3,acao,GRND,Consumo cíclico,Tecidos e calçados
+CYRE3,acao,CYRE,Consumo cíclico,Construção civil
+MRVE3,acao,MRVE,Consumo cíclico,Construção civil
+EZTC3,acao,EZTC,Consumo cíclico,Construção civil
+DIRR3,acao,DIRR,Consumo cíclico,Construção civil
+CURY3,acao,CURY,Consumo cíclico,Construção civil
+RENT3,acao,RENT,Consumo cíclico,Aluguel de carros
+YDUQ3,acao,YDUQ,Consumo cíclico,Educação
+COGN3,acao,COGN,Consumo cíclico,Educação
+MULT3,acao,MULT,Financeiro,Exploração de imóveis
+IGTI11,acao,IGTI,Financeiro,Exploração de imóveis
+ALOS3,acao,ALOS,Financeiro,Exploração de imóveis
+RADL3,acao,RADL,Saúde,Comércio e distribuição
+HYPE3,acao,HYPE,Saúde,Medicamentos
+FLRY3,acao,FLRY,Saúde,Serviços médicos
+RDOR3,acao,RDOR,Saúde,Serviços médicos
+HAPV3,acao,HAPV,Saúde,Serviços médicos
+WEGE3,acao,WEGE,Bens industriais,Máquinas e equipamentos
+EMBJ3,acao,EMBJ,Bens industriais,Material aeronáutico
+TUPY3,acao,TUPY,Bens industriais,Material de transporte
+RAPT4,acao,RAPT,Bens industriais,Material de transporte
+POMO4,acao,POMO,Bens industriais,Material de transporte
+RAIL3,acao,RAIL,Bens industriais,Transporte
+ECOR3,acao,ECOR,Bens industriais,Transporte
+MOTV3,acao,MOTV,Bens industriais,Transporte
+TOTS3,acao,TOTS,Tecnologia da informação,Programas e serviços
+LWSA3,acao,LWSA,Tecnologia da informação,Programas e serviços
+VIVT3,acao,VIVT,Comunicações,Telecomunicações
+TIMS3,acao,TIMS,Comunicações,Telecomunicações
+BOVA11,etf,BOVA,ETF,Ibovespa
+SMAL11,etf,SMAL,ETF,Small caps
+DIVO11,etf,DIVO,ETF,Dividendos
+IVVB11,etf,IVVB,ETF,S&P 500 em reais
+GOLD11,etf,GOLD,ETF,Ouro
+HGLG11,fii,HGLG,Fundo imobiliário,Logística
+BTLG11,fii,BTLG,Fundo imobiliário,Logística
+XPLG11,fii,XPLG,Fundo imobiliário,Logística
+KNRI11,fii,KNRI,Fundo imobiliário,Híbrido
+XPML11,fii,XPML,Fundo imobiliário,Shoppings
+VISC11,fii,VISC,Fundo imobiliário,Shoppings
+HGRU11,fii,HGRU,Fundo imobiliário,Renda urbana
+KNCR11,fii,KNCR,Fundo imobiliário,Recebíveis
+KNIP11,fii,KNIP,Fundo imobiliário,Recebíveis
+CPTS11,fii,CPTS,Fundo imobiliário,Recebíveis
+MXRF11,fii,MXRF,Fundo imobiliário,Recebíveis
+HGBS11,fii,HGBS,Fundo imobiliário,Shoppings

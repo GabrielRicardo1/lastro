@@ -1,0 +1,50 @@
+name: lastro
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: lastro
+      POSTGRES_USER: lastro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lastro}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lastro -d lastro"]
+      interval: 5s
+      retries: 20
+
+  # roda a carga completa: fontes -> raw -> dbt -> export
+  pipeline:
+    build:
+      context: .
+      dockerfile: pipeline/Dockerfile
+    profiles: ["pipeline"]
+    environment:
+      LASTRO_DB_URL: postgresql://lastro:${POSTGRES_PASSWORD:-lastro}@db:5432/lastro
+      DBT_HOST: db
+      DBT_PORT: 5432
+    volumes:
+      - ./dados:/app/dados
+      - ./web/public/data:/app/web/public/data
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "lastro", "tudo"]
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      LASTRO_DB_URL: postgresql://lastro:${POSTGRES_PASSWORD:-lastro}@db:5432/lastro
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
