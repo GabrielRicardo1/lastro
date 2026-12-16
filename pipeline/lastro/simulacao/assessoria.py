@@ -179,17 +179,32 @@ class Escritorio:
         ass['mes_saida'] = ass['mes_saida'].where(ass['mes_saida'] < nm)
 
         # ---- estado da simulação ----
+        # matrizes cliente x produto pré-alocadas; dobram de tamanho quando enchem
+        cap = 2048
+        saldo = np.zeros((cap, P))
         clientes = []
-        saldo = np.zeros((0, P))
-        cli_ass = []            # assessor atual de cada cliente
-        cli_ativo = []
-        cli_alvo = []           # pesos-alvo por produto
-        cli_W = []              # patrimônio total declarado (dentro e fora do escritório)
-        cli_ini_12 = []         # para rentabilidade móvel
-        movs, posicoes, receitas, historico, oport = [], [], [], [], []
+        cli_ass = np.zeros(cap, dtype=int)     # assessor atual de cada cliente
+        cli_ativo = np.zeros(cap, dtype=bool)
+        cli_t0 = np.zeros(cap, dtype=int)      # mês de entrada
+        cli_churn = np.full(cap, -1)           # mês de evasão programada (acompanha assessor)
+        cli_alvo = []                          # pesos-alvo por produto
+        cli_W = []                             # patrimônio total declarado
+        rent = np.full((cap, nm), np.nan)      # rentabilidade mensal de cada cliente
+        movs, posicoes, historico, oport = [], [], [], []
+        n_cli = 0
+        rv = classe_idx == CLASSES.index('Renda variável')
+        roa = self.produtos['roa'].values
+        tipo_rec = self.produtos['receita'].values
+        cdi_acum = np.cumprod(1 + self.cdi)
+
+        def crescer(m):
+            return np.concatenate([m, np.zeros_like(m)])
 
         def ativos_no_mes(t):
             return ass[(ass['mes_entrada'] <= t) & (ass['mes_saida'].isna() | (ass['mes_saida'] > t))]
+
+        def mov(c, p, t, tipo, valor):
+            movs.append((c + 1, int(cli_ass[c]), p + 1, t, int(r.integers(0, 27)), tipo, float(valor)))
 
         for t, mes in enumerate(self.meses):
             data_mes = mes.to_timestamp(how='end').normalize()
@@ -198,151 +213,143 @@ class Escritorio:
             saldo_ini = saldo.copy()
             entradas = np.zeros_like(saldo)
             saidas = np.zeros_like(saldo)
-            n_cli = saldo.shape[0]
 
             # 1. saídas de assessores: carteira redistribuída na equipe
-            sairam = ass[ass['mes_saida'] == t]
-            for _, a in sairam.iterrows():
+            for a in ass[ass['mes_saida'] == t].itertuples():
                 ficam = ativos_no_mes(t)
-                ficam = ficam[(ficam['id_equipe'] == a['id_equipe']) & (ficam['id_assessor'] != a['id_assessor'])]
+                ficam = ficam[(ficam['id_equipe'] == a.id_equipe) & (ficam['id_assessor'] != a.id_assessor)]
                 if ficam.empty:
                     ficam = ativos_no_mes(t)
-                for c in [i for i in range(n_cli) if cli_ass[i] == a['id_assessor'] and cli_ativo[i]]:
+                for c in np.nonzero((cli_ass[:n_cli] == a.id_assessor) & cli_ativo[:n_cli])[0]:
                     novo = int(r.choice(ficam['id_assessor'].values))
-                    historico.append({'id_cliente': c + 1, 'id_assessor_anterior': a['id_assessor'],
+                    historico.append({'id_cliente': c + 1, 'id_assessor_anterior': a.id_assessor,
                                       'id_assessor_novo': novo, 'data': data_mes, 'motivo': 'saída do assessor'})
                     cli_ass[c] = novo
                     # parte da carteira acompanha o assessor que saiu nos meses seguintes
                     if r.random() < 0.30:
-                        clientes[c]['churn_programado'] = t + int(r.integers(1, 7))
+                        cli_churn[c] = t + int(r.integers(1, 7))
 
             # 2. novos clientes (captação por transferência de outra instituição)
-            for _, a in ativos_no_mes(t).iterrows():
-                lam = {'Private': 0.9, 'Alta Renda': 2.2, 'Varejo': 4.5}[a['publico']]
-                lam *= min(1.0, 0.4 + (t - a['mes_entrada']) / 24)  # rampa do assessor novo
-                for _ in range(r.poisson(lam * a['habilidade'])):
-                    c = len(clientes)
+            for a in ativos_no_mes(t).itertuples():
+                lam = {'Private': 0.9, 'Alta Renda': 2.2, 'Varejo': 4.5}[a.publico]
+                lam *= min(1.0, 0.4 + (t - a.mes_entrada) / 24)  # rampa do assessor novo
+                for _ in range(r.poisson(lam * a.habilidade)):
+                    c = n_cli
+                    if c == saldo_ini.shape[0]:
+                        saldo_ini, entradas, saidas, rent = map(crescer, (saldo_ini, entradas, saidas, rent))
+                        rent[c:] = np.nan
+                        cli_ass, cli_ativo, cli_t0 = map(crescer, (cli_ass, cli_ativo, cli_t0))
+                        cli_churn = np.concatenate([cli_churn, np.full(len(cli_churn), -1)])
+                    n_cli += 1
                     perfil = r.choice(list(ALOCACAO), p=[0.22, 0.42, 0.26, 0.10])
-                    W = self._patrimonio(a['publico'])
+                    W = self._patrimonio(a.publico)
                     clientes.append({
-                        'id_cliente': c + 1, 'id_assessor_origem': a['id_assessor'],
+                        'id_cliente': c + 1, 'id_assessor_origem': a.id_assessor,
                         'perfil_suitability': perfil, 'segmento': self._segmento(W),
                         'patrimonio_declarado': round(W, 2), 'uf': r.choice(UFS),
                         'faixa_etaria': r.choice(['18-29', '30-39', '40-49', '50-59', '60+'], p=[.14, .27, .25, .19, .15]),
                         'canal_aquisicao': r.choice(['Indicação', 'Evento', 'Digital', 'Portabilidade'], p=[.42, .14, .26, .18]),
-                        'data_inicio': data_mes, 'data_saida': None, 'origem': ORIGEM,
-                        'churn_programado': None,
+                        'data_inicio': data_mes, 'data_saida': None, 'motivo_saida': None, 'origem': ORIGEM,
                     })
-                    cli_ass.append(a['id_assessor'])
-                    cli_ativo.append(True)
+                    cli_ass[c] = a.id_assessor
+                    cli_ativo[c] = True
+                    cli_t0[c] = t
                     cli_W.append(W)
-                    cli_alvo.append(self._alvo(perfil, a['id_equipe'], t, disp, classe_idx))
-                    saldo = np.vstack([saldo, np.zeros(P)])
-                    saldo_ini = np.vstack([saldo_ini, np.zeros(P)])
-                    entradas = np.vstack([entradas, np.zeros(P)])
-                    saidas = np.vstack([saidas, np.zeros(P)])
-                    cli_ini_12.append([])
+                    cli_alvo.append(self._alvo(perfil, a.id_equipe, t, disp, classe_idx))
                     v = W * r.uniform(0.25, 0.75)
                     aloc = v * cli_alvo[c]
                     entradas[c] += aloc
                     for p in np.nonzero(aloc)[0]:
-                        movs.append((c + 1, cli_ass[c], int(self.produtos['id_produto'][p]),
-                                     self._dia(mes), 'transferencia_entrada', aloc[p]))
+                        mov(c, p, t, 'transferencia_entrada', aloc[p])
                     # oportunidade ganha que originou o cliente
-                    oport.append(self._oportunidade(c + 1, a['id_assessor'], mes, 'Novo cliente', v, 'ganha'))
-            n_cli = saldo.shape[0]
+                    oport.append(self._oportunidade(c + 1, a.id_assessor, mes, 'Novo cliente', v, 'ganha'))
             if n_cli == 0:
+                saldo = saldo_ini
                 continue
-            ativos = np.array(cli_ativo)
 
             # 3. rendimento do mês sobre o saldo inicial (fluxos no fim do mês)
             rend = saldo_ini * ret
 
             # 4. aportes e resgates
             queda = self.ibov[t] < -0.07
-            for c in np.nonzero(ativos)[0]:
-                if clientes[c]['data_inicio'] == data_mes:
-                    continue
+            veteranos = np.nonzero(cli_ativo[:n_cli] & (cli_t0[:n_cli] < t))[0]
+            for c in veteranos:
                 W = cli_W[c]
-                seg = clientes[c]['segmento']
-                p_aporte = {'Varejo': 0.20, 'Alta Renda': 0.24, 'Private': 0.27}[seg]
+                p_aporte = {'Varejo': 0.20, 'Alta Renda': 0.24, 'Private': 0.27}[clientes[c]['segmento']]
                 if r.random() < p_aporte:
                     v = W * r.lognormal(np.log(0.025), 0.7)
-                    alvo = self._inclinacao_macro(cli_alvo[c], t, classe_idx)
-                    aloc = v * alvo
+                    aloc = v * self._inclinacao_macro(cli_alvo[c], t, classe_idx)
                     entradas[c] += aloc
                     for p in np.nonzero(aloc)[0]:
-                        movs.append((c + 1, cli_ass[c], int(self.produtos['id_produto'][p]), self._dia(mes), 'aporte', aloc[p]))
+                        mov(c, p, t, 'aporte', aloc[p])
                     if v > 200_000:
-                        oport.append(self._oportunidade(c + 1, cli_ass[c], mes, 'Aporte', v, 'ganha'))
+                        oport.append(self._oportunidade(c + 1, int(cli_ass[c]), mes, 'Aporte', v, 'ganha'))
                 base = saldo_ini[c] + rend[c] + entradas[c]
-                tot = base.sum()
-                if tot <= 0:
+                if base.sum() <= 0:
                     continue
-                p_resg = 0.08
                 frac = r.uniform(0.03, 0.22)
-                rv = classe_idx == CLASSES.index('Renda variável')
                 if queda and base[rv].sum() > 0 and r.random() < 0.25:
                     # resgate em pânico: vende parte da renda variável depois de um mês ruim
-                    v_rv = base * rv * r.uniform(0.2, 0.6)
-                    saidas[c] += v_rv
-                    for p in np.nonzero(v_rv)[0]:
-                        movs.append((c + 1, cli_ass[c], int(self.produtos['id_produto'][p]), self._dia(mes), 'resgate', v_rv[p]))
-                elif r.random() < p_resg:
+                    v_res = base * rv * r.uniform(0.2, 0.6)
+                elif r.random() < 0.08:
                     v_res = base * frac
-                    saidas[c] += v_res
-                    for p in np.nonzero(v_res > 1)[0]:
-                        movs.append((c + 1, cli_ass[c], int(self.produtos['id_produto'][p]), self._dia(mes), 'resgate', v_res[p]))
+                else:
+                    continue
+                v_res = np.where(v_res > 1, v_res, 0)
+                saidas[c] += v_res
+                for p in np.nonzero(v_res)[0]:
+                    mov(c, p, t, 'resgate', v_res[p])
 
             # 5. evasão (cliente leva tudo para outra instituição)
-            for c in np.nonzero(ativos)[0]:
-                if clientes[c]['data_inicio'] == data_mes:
-                    continue
-                hist = cli_ini_12[c]
-                perdeu_cdi = len(hist) >= 12 and (np.prod([1 + x for x in hist[-12:]]) - 1) < (np.prod(1 + self.cdi[t - 12:t]) - 1) - 0.04
+            for c in veteranos:
+                hist = rent[c, max(0, t - 12):t]
+                perdeu_cdi = (t - cli_t0[c] > 12 and not np.isnan(hist).any()
+                              and np.prod(1 + hist) - 1 < cdi_acum[t - 1] / cdi_acum[t - 13] - 1 - 0.04)
                 hazard = 0.0035 * (3 if perdeu_cdi else 1)
-                if clientes[c]['churn_programado'] == t or r.random() < hazard:
+                programado = cli_churn[c] == t
+                if programado or r.random() < hazard:
                     resto = saldo_ini[c] + rend[c] + entradas[c] - saidas[c]
                     saidas[c] += resto
                     for p in np.nonzero(resto > 1)[0]:
-                        movs.append((c + 1, cli_ass[c], int(self.produtos['id_produto'][p]), self._dia(mes), 'transferencia_saida', resto[p]))
+                        mov(c, p, t, 'transferencia_saida', resto[p])
                     cli_ativo[c] = False
                     clientes[c]['data_saida'] = data_mes
-                    clientes[c]['motivo_saida'] = ('acompanhou assessor' if clientes[c]['churn_programado'] == t
+                    clientes[c]['motivo_saida'] = ('acompanhou assessor' if programado
                                                    else 'desempenho' if perdeu_cdi else 'outros')
 
             # 6. fechamento do mês
             saldo = saldo_ini + rend + entradas - saidas
             saldo[np.abs(saldo) < 0.005] = 0
-            for c in range(n_cli):
-                if saldo_ini[c].sum() > 0:
-                    cli_ini_12[c].append(rend[c].sum() / saldo_ini[c].sum())
+            ini_tot = saldo_ini[:n_cli].sum(axis=1)
+            com_saldo = ini_tot > 0
+            rent[:n_cli][com_saldo, t] = rend[:n_cli][com_saldo].sum(axis=1) / ini_tot[com_saldo]
 
             # receita do escritório
             medio = (saldo_ini + saldo) / 2
-            roa = self.produtos['roa'].values
-            tipo_rec = self.produtos['receita'].values
             giro = 0.08 + 1.5 * abs(self.ibov[t])
             rec = np.where(tipo_rec == 'roa', medio * roa / 12, 0)
             rec += np.where(tipo_rec == 'corretagem', medio * giro * 0.0025 + medio * roa / 12 * 0.2, 0)
             rec += np.where(tipo_rec == 'upfront', entradas * roa, 0)
 
-            cs, ps = np.nonzero((saldo_ini > 0) | (saldo > 0) | (entradas > 0) | (saidas > 0))
-            for c, p in zip(cs, ps):
-                posicoes.append((data_mes, c + 1, cli_ass[c], int(self.produtos['id_produto'][p]),
-                                 saldo_ini[c, p], entradas[c, p], saidas[c, p], rend[c, p], saldo[c, p], rec[c, p]))
+            n = n_cli
+            cs, ps = np.nonzero((saldo_ini[:n] > 0) | (saldo[:n] > 0) | (entradas[:n] > 0) | (saidas[:n] > 0))
+            posicoes.append(pd.DataFrame({
+                'mes': data_mes, 'id_cliente': cs + 1, 'id_assessor': cli_ass[cs], 'id_produto': ps + 1,
+                'saldo_inicial': saldo_ini[cs, ps], 'entradas': entradas[cs, ps], 'saidas': saidas[cs, ps],
+                'rendimento': rend[cs, ps], 'saldo_final': saldo[cs, ps], 'receita': rec[cs, ps],
+            }))
 
             # oportunidades perdidas e em aberto (o funil não é só de ganhos)
-            for _, a in ativos_no_mes(t).iterrows():
-                for _ in range(r.poisson(3.0 / a['habilidade'])):
+            for a in ativos_no_mes(t).itertuples():
+                for _ in range(r.poisson(3.0 / a.habilidade)):
                     tipo = r.choice(['Novo cliente', 'Aporte', 'Renda variável', 'Previdência'], p=[.45, .25, .2, .1])
                     est = 'perdida' if t < nm - 3 else r.choice(['perdida', 'proposta', 'reunião', 'prospecção'])
-                    oport.append(self._oportunidade(None, a['id_assessor'], mes, tipo,
-                                                    self._patrimonio(a['publico']) * r.uniform(0.1, 0.6), est))
-            if t % 12 == 0:
-                log.info('%s: %s clientes ativos, AUC R$ %.0f mi', mes, sum(cli_ativo), saldo.sum() / 1e6)
+                    oport.append(self._oportunidade(None, a.id_assessor, mes, tipo,
+                                                    self._patrimonio(a.publico) * r.uniform(0.1, 0.6), est))
+            if t % 12 == 0 or t == nm - 1:
+                log.info('%s: %s clientes ativos, AUC R$ %.0f mi', mes, int(cli_ativo[:n].sum()), saldo.sum() / 1e6)
 
-        self._gravar(equipes, ass, clientes, movs, posicoes, historico, oport)
+        self._gravar(equipes, ass, clientes, movs, pd.concat(posicoes, ignore_index=True), historico, oport)
 
     # ---- regras auxiliares ----------------------------------------------------------
     def _novo_assessor(self, id_, equipe, mes, senior=False):
@@ -406,9 +413,6 @@ class Escritorio:
                 a[pos] += mov * a[pos] / a[pos].sum()
         return a / a.sum()
 
-    def _dia(self, mes):
-        return (mes.to_timestamp() + pd.Timedelta(days=int(self.rng.integers(0, 27)))).normalize()
-
     def _oportunidade(self, id_cliente, id_assessor, mes, tipo, valor, estagio):
         r = self.rng
         fim = mes.to_timestamp(how='end').normalize()
@@ -424,29 +428,28 @@ class Escritorio:
     @tarefa('Simulação (SIMULADO)', 'simulado.*')
     def _gravar(self, equipes, ass, clientes, movs, posicoes, historico, oport):
         n = 0
+        idx = self.meses
         prod = self.produtos.assign(origem=ORIGEM)
         prod['serie_sintetica'] = prod['fonte'].str.startswith('sim:')
         n += db.gravar(prod.drop(columns=['fonte']), 'produto', schema='simulado')
         n += db.gravar(pd.DataFrame(equipes), 'equipe', schema='simulado')
         a = ass.copy()
-        idx = self.meses
         a['data_entrada'] = [idx[int(m)].to_timestamp().normalize() for m in a['mes_entrada']]
         a['data_saida'] = [idx[int(m)].to_timestamp(how='end').normalize() if pd.notna(m) else None for m in a['mes_saida']]
         a['origem'] = ORIGEM
         n += db.gravar(a.drop(columns=['mes_entrada', 'mes_saida', 'publico']), 'assessor', schema='simulado')
-        cli = pd.DataFrame(clientes).drop(columns=['churn_programado'])
+        cli = pd.DataFrame(clientes)
         n += db.gravar(cli, 'cliente', schema='simulado')
-        mv = pd.DataFrame(movs, columns=['id_cliente', 'id_assessor', 'id_produto', 'data', 'tipo', 'valor'])
+        mv = pd.DataFrame(movs, columns=['id_cliente', 'id_assessor', 'id_produto', 't', 'dia', 'tipo', 'valor'])
+        inicio_mes = pd.Series(idx.to_timestamp()).values
+        mv.insert(3, 'data', inicio_mes[mv['t'].values] + pd.to_timedelta(mv['dia'].values, unit='D'))
+        mv = mv.drop(columns=['t', 'dia'])
         mv['valor'] = mv['valor'].round(2)
         mv = mv[mv['valor'] > 0]
         mv.insert(0, 'id_movimentacao', np.arange(1, len(mv) + 1))
         mv['origem'] = ORIGEM
         n += db.gravar(mv, 'movimentacao', schema='simulado')
-        pos = pd.DataFrame(posicoes, columns=['mes', 'id_cliente', 'id_assessor', 'id_produto', 'saldo_inicial',
-                                              'entradas', 'saidas', 'rendimento', 'saldo_final', 'receita'])
-        for c in ['saldo_inicial', 'entradas', 'saidas', 'rendimento', 'saldo_final', 'receita']:
-            pos[c] = pos[c].astype(float)
-        pos['origem'] = ORIGEM
+        pos = posicoes.assign(origem=ORIGEM)
         n += db.gravar(pos, 'posicao_mensal', schema='simulado')
         n += db.gravar(pd.DataFrame(historico, columns=['id_cliente', 'id_assessor_anterior', 'id_assessor_novo', 'data', 'motivo'])
                        .assign(origem=ORIGEM), 'troca_assessor', schema='simulado')

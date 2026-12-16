@@ -19,6 +19,8 @@ models:
     staging:
       +schema: staging
       +materialized: view
+      simulado:
+        +tags: ['pos_simulacao']
     intermediate:
       +schema: intermediate
       +materialized: table
@@ -26,9 +28,13 @@ models:
       core:
         +schema: core
         +materialized: table
+        simulado:
+          +tags: ['pos_simulacao']
       consumo:
         +schema: consumo
         +materialized: table
+        simulado:
+          +tags: ['pos_simulacao']
 
 seeds:
   lastro:
@@ -38,6 +44,10 @@ seeds:
         data_ex: date
         valor_por_acao: numeric
         multiplicador: numeric
+    alocacao_perfil:
+      +column_types:
+        peso_alvo: numeric
+        limite_risco_perfil: numeric
     sucessao_codigos:
       +column_types:
         valido_de: date

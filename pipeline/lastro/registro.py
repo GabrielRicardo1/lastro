@@ -4,6 +4,7 @@ tabela de destino, linhas gravadas, duração e erro. É daí que sai a linhagem
 import functools
 import json
 import logging
+import reprlib
 import time
 import traceback
 from datetime import datetime
@@ -41,13 +42,21 @@ def preparar():
     db.executar(DDL)
 
 
+_repr = reprlib.Repr(maxlist=5, maxstring=120, maxother=120)
+
+
+def _curto(v):
+    return v if isinstance(v, (int, float)) else _repr.repr(v)
+
+
 def tarefa(fonte, destino):
     """Decorador: registra início, fim, status e linhas de cada carga.
     A função decorada devolve o número de linhas gravadas."""
     def deco(fn):
         @functools.wraps(fn)
         def envolvida(*args, **kwargs):
-            params = {'args': [str(a) for a in args], **{k: str(v) for k, v in kwargs.items()}}
+            # só um resumo curto de cada argumento: métodos recebem listas enormes
+            params = {'args': [_curto(a) for a in args], **{k: _curto(v) for k, v in kwargs.items()}}
             with db.conectar() as con:
                 id_ = con.execute(
                     'insert into meta.execucao (tarefa, fonte, destino, parametros, inicio, status) '

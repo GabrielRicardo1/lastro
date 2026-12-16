@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: wm_auc_mensal
+    description: >
+      AUC mensal do escritório (TOTAL) e por equipe, decomposto em captação
+      líquida, efeito mercado e transferência interna. Captação líquida =
+      aportes + transferências de entrada - resgates - transferências de saída.
+      SIMULADO.
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [mes, id_equipe]
+  - name: wm_alocacao_classe
+    description: Alocação por classe no total e por perfil de suitability. SIMULADO.
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [mes, perfil, classe]
+  - name: wm_rentabilidade_perfil
+    description: Retorno ponderado pelo tempo das carteiras agregadas por perfil, contra o CDI. SIMULADO.
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [mes, perfil]
+  - name: wm_cliente_carteira
+    description: >
+      Foto do cliente na data-base: HHI por produto e por classe, número efetivo
+      de produtos (1/HHI), peso em risco (RV + FII + internacional) contra o
+      limite do perfil, distância à carteira modelo, TWR 12m contra o CDI,
+      receita e participação no patrimônio declarado. SIMULADO.
+    columns:
+      - name: id_cliente
+        tests: [unique, not_null]
+      - name: distancia_modelo
+        tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 1}
+  - name: wm_segmento
+    description: Resumo por segmento e por perfil na data-base. SIMULADO.
+  - name: bi_assessor_mensal
+    description: Decomposição do AUC e atingimento de meta por assessor e mês. SIMULADO.
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [mes, id_assessor]
+  - name: bi_scorecard_assessor
+    description: >
+      Scorecard de 12 meses dos assessores ativos. Score = média dos percentis
+      de captação líquida, receita, atingimento de meta, retenção, conversão do
+      funil e aderência das carteiras ao perfil. SIMULADO.
+    columns:
+      - name: id_assessor
+        tests: [unique, not_null]
+  - name: bi_funil
+    description: Funil comercial por trimestre, equipe e tipo de oportunidade. SIMULADO.
+  - name: bi_pipeline
+    description: Oportunidades em aberto por estágio e motivos de perda em 12 meses. SIMULADO.
+  - name: bi_retencao
+    description: Retenção de clientes e de AUC por safra trimestral de entrada. SIMULADO.
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [safra, meses_desde_entrada]

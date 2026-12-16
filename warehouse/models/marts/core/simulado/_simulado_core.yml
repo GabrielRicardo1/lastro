@@ -1,0 +1,108 @@
+version: 2
+
+models:
+  - name: dim_equipe
+    description: Equipes do escritório SIMULADO.
+    columns:
+      - name: id_equipe
+        tests: [unique, not_null]
+
+  - name: dim_assessor
+    description: Assessores SIMULADOS, com equipe, tempo de casa e situação na data-base.
+    columns:
+      - name: id_assessor
+        tests: [unique, not_null]
+      - name: id_equipe
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_equipe')
+                field: id_equipe
+
+  - name: dim_produto
+    description: >
+      Prateleira de produtos. Retornos reais de mercado (CDI, Tesouro, ações,
+      FIIs, ETFs), exceto quando serie_sintetica = true (multimercados, fundo de
+      ações e previdência), cujas séries são geradas e marcadas como simuladas.
+    columns:
+      - name: id_produto
+        tests: [unique, not_null]
+
+  - name: dim_cliente
+    description: Clientes SIMULADOS. Nenhum registro corresponde a pessoa real.
+    columns:
+      - name: id_cliente
+        tests: [unique, not_null]
+      - name: perfil_suitability
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Conservador', 'Moderado', 'Arrojado', 'Agressivo']
+      - name: id_assessor_atual
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_assessor')
+                field: id_assessor
+
+  - name: fato_posicao_mensal
+    description: >
+      Grão: cliente x produto x mês. Identidade contábil por linha:
+      saldo_final = saldo_inicial + entradas - saidas + rendimento
+      (teste identidade_contabil_posicao) e continuidade entre meses
+      (teste continuidade_saldo).
+    tests:
+      - chave_unica:
+          arguments:
+            colunas: [mes, id_cliente, id_produto]
+    columns:
+      - name: id_cliente
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_cliente')
+                field: id_cliente
+      - name: id_produto
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_produto')
+                field: id_produto
+      - name: saldo_final
+        tests:
+          - not_null
+          - entre:
+              arguments: {minimo: 0, maximo: 1e10}
+      - name: saldo_inicial
+        tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 1e10}
+
+  - name: fato_movimentacao
+    description: Aportes, resgates e transferências de entrada e saída, com data. SIMULADO.
+    columns:
+      - name: id_movimentacao
+        tests: [unique, not_null]
+      - name: tipo
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['aporte', 'resgate', 'transferencia_entrada', 'transferencia_saida']
+      - name: valor
+        tests:
+          - entre:
+              arguments: {minimo: 0.01, maximo: 1e10}
+
+  - name: fato_oportunidade
+    description: Oportunidades comerciais (ganhas, perdidas e em aberto). SIMULADO.
+    columns:
+      - name: id_oportunidade
+        tests: [unique, not_null]
+      - name: estagio
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['ganha', 'perdida', 'proposta', 'reunião', 'prospecção']
+
+  - name: fato_troca_assessor
+    description: Clientes redistribuídos quando o assessor sai do escritório. SIMULADO.

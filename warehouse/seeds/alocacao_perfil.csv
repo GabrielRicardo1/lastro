@@ -1,0 +1,33 @@
+perfil,classe,peso_alvo,limite_risco_perfil
+Conservador,Renda fixa pós,0.7,0.1
+Conservador,Renda fixa pré,0.05,0.1
+Conservador,Renda fixa inflação,0.15,0.1
+Conservador,Multimercado,0.05,0.1
+Conservador,Renda variável,0.0,0.1
+Conservador,Fundos imobiliários,0.0,0.1
+Conservador,Internacional,0.0,0.1
+Conservador,Previdência,0.05,0.1
+Moderado,Renda fixa pós,0.45,0.3
+Moderado,Renda fixa pré,0.08,0.3
+Moderado,Renda fixa inflação,0.15,0.3
+Moderado,Multimercado,0.1,0.3
+Moderado,Renda variável,0.1,0.3
+Moderado,Fundos imobiliários,0.05,0.3
+Moderado,Internacional,0.02,0.3
+Moderado,Previdência,0.05,0.3
+Arrojado,Renda fixa pós,0.25,0.55
+Arrojado,Renda fixa pré,0.08,0.55
+Arrojado,Renda fixa inflação,0.15,0.55
+Arrojado,Multimercado,0.12,0.55
+Arrojado,Renda variável,0.25,0.55
+Arrojado,Fundos imobiliários,0.07,0.55
+Arrojado,Internacional,0.05,0.55
+Arrojado,Previdência,0.03,0.55
+Agressivo,Renda fixa pós,0.12,0.85
+Agressivo,Renda fixa pré,0.05,0.85
+Agressivo,Renda fixa inflação,0.1,0.85
+Agressivo,Multimercado,0.1,0.85
+Agressivo,Renda variável,0.45,0.85
+Agressivo,Fundos imobiliários,0.08,0.85
+Agressivo,Internacional,0.08,0.85
+Agressivo,Previdência,0.02,0.85
