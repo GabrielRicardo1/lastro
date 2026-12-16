@@ -1,4 +1,4 @@
-# Testes unitários do pipeline e checagem de tipos/build do site.
+# Lint e testes do pipeline, validação do projeto dbt e build do site.
 name: testes
 
 on:
@@ -16,8 +16,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pipeline/pyproject.toml
       - run: pip install -e ".[dev]"
+      - run: ruff check . ../api
+      - run: ruff format --check . ../api
       - run: pytest -q
+
+  dbt:
+    # compila todos os modelos, testes e macros sem precisar de banco
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: warehouse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "dbt-core~=1.12.0" dbt-postgres
+      - run: dbt parse --profiles-dir .
 
   web:
     runs-on: ubuntu-latest
@@ -32,4 +50,5 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run build
