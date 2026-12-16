@@ -2,9 +2,11 @@
 
 Nenhum dado aqui é de cliente, assessor ou instituição real. Nomes, clientes,
 fluxos e receitas são gerados por regras explícitas (abaixo) com semente fixa.
-Os retornos dos produtos, por outro lado, são os retornos reais de mercado do
-mês, vindos dos marts (mercado.py). Assim AUC, rentabilidade e efeito mercado
-reagem ao ciclo de verdade (Covid em 2020, Selic a 13,75%, o 26/10/2026...).
+Os retornos dos produtos, por outro lado, vêm dos marts de mercado (mercado.py):
+CDI, Tesouro, ações, FIIs e ETFs rendem o que renderam de fato no mês, e só
+multimercado, fundo de ações e previdência usam séries sintéticas montadas a
+partir deles. Assim AUC, rentabilidade e efeito mercado reagem ao ciclo de
+verdade (Covid em 2020, Selic a 13,75% em 2023...).
 
 Identidade garantida por construção e verificada no dbt:
     saldo_final = saldo_inicial + entradas - saídas + rendimento
@@ -193,7 +195,8 @@ class Escritorio:
         movs, posicoes, historico, oport = [], [], [], []
         n_cli = 0
         rv = classe_idx == CLASSES.index('Renda variável')
-        roa = self.produtos['roa'].values
+        prev = classe_idx == CLASSES.index('Previdência')
+        roa =self.produtos['roa'].values
         tipo_rec = self.produtos['receita'].values
         cdi_acum = np.cumprod(1 + self.cdi)
 
@@ -279,11 +282,20 @@ class Escritorio:
                 if r.random() < p_aporte:
                     v = W * r.lognormal(np.log(0.025), 0.7)
                     aloc = v * self._inclinacao_macro(cli_alvo[c], t, classe_idx)
+                    if mes.month == 12 and aloc[prev].sum() > 0:
+                        # dezembro: metade do aporte vai para o PGBL por causa da dedução no IR
+                        resto = aloc[~prev].sum() * 0.5
+                        aloc[~prev] *= 0.5
+                        aloc[prev] += resto * aloc[prev] / aloc[prev].sum()
                     entradas[c] += aloc
                     for p in np.nonzero(aloc)[0]:
                         mov(c, p, t, 'aporte', aloc[p])
                     if v > 200_000:
-                        oport.append(self._oportunidade(c + 1, int(cli_ass[c]), mes, 'Aporte', v, 'ganha'))
+                        # a oportunidade leva o nome da classe que recebeu a maior parte
+                        por_classe = np.bincount(classe_idx, weights=aloc, minlength=len(CLASSES))
+                        classe_maior = CLASSES[int(np.argmax(por_classe))]
+                        tipo = classe_maior if classe_maior in ('Renda variável', 'Previdência') else 'Aporte'
+                        oport.append(self._oportunidade(c + 1, int(cli_ass[c]), mes, tipo, v, 'ganha'))
                 base = saldo_ini[c] + rend[c] + entradas[c]
                 if base.sum() <= 0:
                     continue

@@ -5,8 +5,9 @@ sources:
     description: >
       Operação SIMULADA de um escritório de assessoria, gerada por
       pipeline/lastro/simulacao/assessoria.py com semente fixa. Clientes,
-      assessores, fluxos e receitas são fictícios; os retornos dos produtos são
-      os retornos reais de mercado do mês. Toda linha carrega origem = 'SIMULADO'.
+      assessores, fluxos e receitas são fictícios; os produtos rendem o retorno
+      de mercado do mês (multimercado, fundo de ações e previdência com séries
+      sintéticas derivadas do mercado). Toda linha carrega origem = 'SIMULADO'.
     tables:
       - name: produto
       - name: equipe
