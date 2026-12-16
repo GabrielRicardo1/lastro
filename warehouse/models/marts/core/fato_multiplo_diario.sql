@@ -4,6 +4,11 @@
 -- com a quantidade do último formulário entregue à CVM. Classe sem negócio no
 -- dia usa o preço da outra classe da mesma empresa.
 --
+-- A CVM só publica a composição do capital a partir de 2020. Antes disso a
+-- quantidade sai do primeiro formulário, desfeita pelos eventos do papel
+-- (desdobramento, grupamento, bonificação) via índice de quantidade. Emissões e
+-- recompras do período não entram: capital_estimado = true marca esses dias.
+--
 -- Os fundamentos entram na data em que o ITR/DFP foi entregue à CVM, nunca na
 -- data de referência: o múltiplo de um dia só usa informação pública naquele dia.
 --
@@ -39,7 +44,20 @@ capital as (
     select cd_cvm, data_referencia,
            lead(data_referencia) over (partition by cd_cvm order by data_referencia) as proxima,
            acoes_on_circulacao, acoes_pn_circulacao
-    from {{ ref('stg_cvm__composicao_capital') }}
+    from {{ ref('int_capital_social') }}
+),
+primeiro_capital as (
+    select distinct on (cd_cvm) cd_cvm, data_referencia, acoes_on_circulacao, acoes_pn_circulacao
+    from {{ ref('int_capital_social') }}
+    order by cd_cvm, data_referencia
+),
+indice_no_primeiro as (
+    -- índice de quantidade do papel na data do primeiro formulário
+    select distinct on (d.ticker) d.ticker, d.indice_quantidade
+    from dias d
+    join acoes a using (ticker)
+    join primeiro_capital p on p.cd_cvm = a.cd_cvm and d.data <= p.data_referencia
+    order by d.ticker, d.data desc
 ),
 fund as (
     select f.*,
@@ -60,7 +78,9 @@ base as (
         -- preço de referência das classes: o próprio ativo do universo vale para a sua classe
         coalesce(pc.preco_on, case when a.especie = 'ON' then d.fechamento end, pc.preco_pn) as preco_on,
         coalesce(pc.preco_pn, case when a.especie = 'PN' then d.fechamento end, pc.preco_on) as preco_pn,
-        c.acoes_on_circulacao, c.acoes_pn_circulacao,
+        coalesce(c.acoes_on_circulacao, cap0.acoes_on_circulacao * d.indice_quantidade / ip.indice_quantidade) as acoes_on_circulacao,
+        coalesce(c.acoes_pn_circulacao, cap0.acoes_pn_circulacao * d.indice_quantidade / ip.indice_quantidade) as acoes_pn_circulacao,
+        (c.cd_cvm is null and cap0.cd_cvm is not null) as capital_estimado,
         f.trimestre as trimestre_referencia,
         f.data_divulgacao,
         f.modelo_contabil,
@@ -72,19 +92,22 @@ base as (
     left join precos_classe pc on pc.emissor = a.emissor and pc.data = d.data
     left join capital c on c.cd_cvm = a.cd_cvm and d.data >= c.data_referencia
                        and (c.proxima is null or d.data < c.proxima)
+    left join primeiro_capital cap0 on cap0.cd_cvm = a.cd_cvm and d.data < cap0.data_referencia
+    left join indice_no_primeiro ip on ip.ticker = d.ticker
     left join fund f on f.cd_cvm = a.cd_cvm and d.data >= f.data_divulgacao
                     and (f.proxima_divulgacao is null or d.data < f.proxima_divulgacao)
     left join dy on dy.ticker = d.ticker and dy.data = d.data
 ),
 calc as (
     select *,
-        coalesce(acoes_on_circulacao * preco_on, 0) + coalesce(acoes_pn_circulacao * preco_pn, 0) as valor_mercado
+        nullif(coalesce(acoes_on_circulacao * preco_on, 0) + coalesce(acoes_pn_circulacao * preco_pn, 0), 0) as valor_mercado
     from base
 )
 select
     ticker, data, fechamento, cd_cvm,
     trimestre_referencia, data_divulgacao, modelo_contabil,
-    nullif(valor_mercado, 0)                                               as valor_mercado,
+    valor_mercado,
+    capital_estimado,
     case when lucro_controladores_ttm > 0 then valor_mercado / lucro_controladores_ttm end as p_l,
     case when pl_controladores > 0 then valor_mercado / pl_controladores end              as p_vp,
     case when modelo_contabil = 'geral' and ebitda_ttm > 0

@@ -1,3 +1,4 @@
+{{ config(indexes=[{'columns': ['ticker', 'data']}]) }}
 -- Grão: ativo x pregão. Preços não ajustados como negociados na B3 e o
 -- fechamento ajustado (retorno total) calculado em int_retorno_diario.
 select

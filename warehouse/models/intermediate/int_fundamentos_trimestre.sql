@@ -7,6 +7,10 @@
 -- acumulado do ano; o 4º trimestre não tem ITR e sai da DFP anual menos o
 -- acumulado até setembro. A DFC só vem acumulada, então o trimestre é a diferença
 -- entre acumulados consecutivos.
+--
+-- Lucro dos controladores igual a zero com lucro consolidado diferente de zero é
+-- erro de preenchimento (ex.: Renner, DFP 2016, lançou tudo como não
+-- controladores). Nesses casos vale o lucro consolidado.
 with d as (
     select * from {{ ref('stg_cvm__demonstracoes') }}
 ),
@@ -30,13 +34,13 @@ dre as (
 dre_trimestral as (
     -- ITR: linhas de 3 meses
     select cd_cvm, fim_periodo as trimestre, receita, resultado_bruto, ebit, lucro_liquido,
-           coalesce(lucro_controladores, lucro_liquido) as lucro_controladores
+           coalesce(nullif(lucro_controladores, 0), lucro_liquido) as lucro_controladores
     from dre
     where documento = 'ITR' and inicio_periodo = date_trunc('quarter', fim_periodo)::date
 ),
 dre_anual as (
     select cd_cvm, fim_periodo as trimestre, receita, resultado_bruto, ebit, lucro_liquido,
-           coalesce(lucro_controladores, lucro_liquido) as lucro_controladores
+           coalesce(nullif(lucro_controladores, 0), lucro_liquido) as lucro_controladores
     from dre
     where documento = 'DFP' and extract(month from fim_periodo) = 12
 ),

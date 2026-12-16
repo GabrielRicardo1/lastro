@@ -1,0 +1,86 @@
+version: 2
+
+sources:
+  - name: quant
+    description: >
+      Saídas do laboratório quantitativo (pipeline/lastro/quant), calculadas
+      sobre os marts de mercado. Testadas aqui depois que o laboratório roda.
+    config:
+      tags: ['pos_quant']
+    tables:
+      - name: estrategia_metricas
+        columns:
+          - name: estrategia
+            tests: [unique, not_null]
+          - name: dsr
+            tests:
+              - entre:
+                  arguments: {minimo: 0, maximo: 1}
+      - name: estrategia_curva
+        tests:
+          - chave_unica:
+              arguments:
+                colunas: [data, estrategia]
+        columns:
+          - name: indice
+            tests:
+              - not_null
+              - entre:
+                  arguments: {minimo: 0.01, maximo: 100}
+      - name: cruzamento_grade
+        tests:
+          - chave_unica:
+              arguments:
+                colunas: [curto, longo]
+      - name: experimento_validacao
+        columns:
+          - name: valor
+            tests:
+              - entre:
+                  arguments: {minimo: 0, maximo: 1}
+      - name: importancia_feature
+        columns:
+          - name: feature
+            tests: [unique, not_null]
+      - name: sinal_atual
+        columns:
+          - name: ticker
+            tests: [unique, not_null]
+          - name: prob_meta
+            tests:
+              - entre:
+                  arguments: {minimo: 0, maximo: 1}
+      - name: var_diario
+        tests:
+          - chave_unica:
+              arguments:
+                colunas: [ticker, data]
+      - name: var_backtest
+        tests:
+          - chave_unica:
+              arguments:
+                colunas: [ticker, metodo, nivel]
+        columns:
+          - name: taxa_excecao
+            tests:
+              - entre:
+                  arguments: {minimo: 0, maximo: 0.2}
+          - name: metodo
+            tests:
+              - accepted_values:
+                  arguments:
+                    values: ['historico', 'ewma', 'fhs']
+      - name: fator_mensal
+        columns:
+          - name: mes
+            tests: [unique, not_null]
+      - name: fator_resumo
+      - name: fator_exposicao
+        columns:
+          - name: ticker
+            tests: [unique, not_null]
+          - name: r2
+            tests:
+              - entre:
+                  arguments: {minimo: 0, maximo: 1}
+      - name: fator_correlacao

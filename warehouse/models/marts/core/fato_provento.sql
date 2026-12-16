@@ -1,3 +1,4 @@
+{{ config(indexes=[{'columns': ['ticker']}]) }}
 -- Grão: ativo x data ex. Yield calculado sobre o fechamento da data-com
 -- (último pregão com direito, imediatamente anterior à data ex).
 with pregoes as (

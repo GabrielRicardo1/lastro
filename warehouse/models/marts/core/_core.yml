@@ -93,16 +93,25 @@ models:
   - name: fato_multiplo_diario
     description: >
       Grão ação x pregão. Valor de mercado (soma das classes) e múltiplos com
-      fundamentos já públicos no dia (sem olhar o futuro).
+      fundamentos já públicos no dia (sem olhar o futuro). Antes de 2020 a
+      quantidade de ações é estimada (capital_estimado).
     tests:
       - chave_unica:
           arguments:
             colunas: [ticker, data]
     columns:
+      - name: valor_mercado
+        tests:
+          - entre:
+              arguments: {minimo: 1e7, maximo: 5e12}
+      - name: p_l
+        tests:
+          - entre:
+              arguments: {minimo: 0.01, maximo: 100000}  # lucro perto de zero gera P/L enorme e correto (LWSA3 2021)
       - name: p_vp
         tests:
           - entre:
-              arguments: {minimo: 0, maximo: 200}
+              arguments: {minimo: 0.01, maximo: 200}
       - name: dy_12m
         tests:
           - entre:
