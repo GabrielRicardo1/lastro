@@ -46,5 +46,12 @@ services:
       db:
         condition: service_healthy
 
+  # site estático com os JSON já exportados em web/public/data
+  web:
+    build:
+      context: ./web
+    ports:
+      - "8080:80"
+
 volumes:
   pgdata:

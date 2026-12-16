@@ -1,0 +1,129 @@
+# Lastro
+
+Plataforma de análise de investimentos pensada para quem trabalha com isso: assessor, especialista de renda variável, wealth manager, gestor comercial. Junta dados públicos de mercado da B3, CVM, Banco Central e Tesouro com uma operação de assessoria simulada e um laboratório quantitativo.
+
+O projeto vai da ingestão até a tela: Python baixa e carrega as fontes, dbt modela e testa no Postgres, um export gera JSON estático e o front em React + TypeScript lê esses arquivos.
+
+![Visão geral](docs/img/visao.png)
+
+## O que tem
+
+| Tela | Para que serve |
+|---|---|
+| **Visão geral** | Ibovespa, CDI, pré de 2 anos, dólar, amplitude do mercado (% acima da MM200), classes em base 100, maiores altas e baixas, setores e curva de juros. |
+| **Mercado** | Monitor com filtros, screener com presets (valor, dividendos, qualidade, tendência, baixa vol) e campos livres, desempenho por setor e proventos dos últimos 12 meses. |
+| **Ativo** | Candles com médias, desempenho contra Ibovespa e CDI, drawdown, fundamentos trimestrais (TTM), histórico de múltiplos com faixa interquartil, proventos, VaR com backtest e betas de fatores. |
+| **Comparador** | Até 5 ativos lado a lado em datas alinhadas: retorno, CAGR, vol, Sharpe, drawdown, beta, VaR, ES, correlação e fundamentos. |
+| **Carteira** | O usuário monta a própria carteira (ou importa CSV) e vê histórico, risco, contribuição de cada ativo para o risco, concentração e proventos estimados. Fica só no navegador. |
+| **Wealth** | AUC, captação líquida, efeito mercado, receita e ROA por equipe; ponte do AUC no ano; rentabilidade por perfil contra o CDI; clientes fora do perfil de risco. **Dados simulados.** |
+| **Assessores** | Scorecard, decomposição mensal do AUC, funil de oportunidades, pipeline aberto e retenção por safra. **Dados simulados.** |
+| **Macro** | Curva nominal, real e inflação implícita, histórico dos vértices, inclinação, Focus, juro real ex-post, classes por ano e índices globais. |
+| **Laboratório** | O notebook do Kaggle reproduzido e criticado, meta-rotulagem, backtest fora da amostra com Deflated Sharpe, VaR histórico/EWMA/FHS e fatores no estilo NEFIN. |
+| **Método** | Fontes, linhagem dos 60 modelos dbt, dicionário de métricas, conciliação com fonte externa e limitações. |
+
+| | |
+|---|---|
+| ![Ativo](docs/img/ativo.png) | ![Comparador](docs/img/comparar.png) |
+| ![Carteira](docs/img/carteira.png) | ![Wealth](docs/img/wealth.png) |
+| ![Laboratório](docs/img/lab.png) | ![Linhagem](docs/img/linhagem.png) |
+| ![Screener](docs/img/mercado.png) | ![Macro](docs/img/macro.png) |
+
+## Laboratório: o que deu
+
+O ponto de partida foi o notebook *Building an Asset Trading Strategy*, que prevê se a média de 10 dias está acima da de 60 e chega a mais de 90% de acurácia. Aplicado às ações da B3:
+
+- O random forest acerta **96,4%** do alvo no walk-forward, mas acerta a **direção do preço em 20 pregões só 50,0%** das vezes, contra 54,1% de quem chuta sempre alta. O alvo é quase uma função das features do mesmo dia.
+- Com a regra do notebook como modelo primário e um meta-modelo filtrando os sinais (CUSUM, barreira tripla, pesos por unicidade), a AUC cai de 0,560 no k-fold embaralhado para 0,523 no walk-forward. Sobra um sinal pequeno.
+- No backtest de 2018 em diante, a melhor variante tem vol de 10% e drawdown de -10% (o Ibovespa teve -47%), mas o **Deflated Sharpe** fica em 60%: entre as 6 variantes testadas, o resultado é compatível com sorte.
+- No VaR 99%, a simulação histórica filtrada (FHS) é rejeitada pelo teste de Kupiec em 1% dos ativos. Histórico e EWMA, em cerca de 70%.
+
+Detalhes em [docs/laboratorio.md](docs/laboratorio.md).
+
+## Arquitetura
+
+```
+fontes públicas ──> Python (pipeline/) ──> Postgres raw ──> dbt (warehouse/) ──> marts
+                                                                  │
+                         simulação da assessoria <────────────────┤
+                         laboratório quant       <────────────────┘
+                                                                  │
+                                         export JSON ──> web/ (React)  ou  api/ (FastAPI)
+```
+
+- **pipeline/**: ingestão (`lastro/fontes`), simulação (`lastro/simulacao`), laboratório (`lastro/quant`), consultas e export.
+- **warehouse/**: projeto dbt com staging, intermediate, core e consumo. 99 testes, incluindo identidade contábil da simulação e ausência de look-ahead nos múltiplos.
+- **api/**: FastAPI que serve os mesmos pacotes do export direto do banco.
+- **web/**: Vite, React 19, TypeScript, React Router e Lightweight Charts. Os outros gráficos são SVG próprios.
+
+Mais em [docs/arquitetura.md](docs/arquitetura.md).
+
+## Fontes
+
+| Fonte | Uso |
+|---|---|
+| B3, arquivos COTAHIST | Cotações diárias de ações, FIIs e ETFs desde 2014 |
+| B3, proventos e eventos | Dividendos, JCP, desdobramentos e grupamentos |
+| CVM, DFP e ITR | Demonstrações trimestrais e composição do capital |
+| Banco Central (SGS e Focus) | CDI, Selic, IPCA, dólar, expectativas |
+| Tesouro Transparente | Taxas indicativas de LTN, NTN-F e NTN-B para a curva |
+| Yahoo Finance | Nível do Ibovespa, índices globais e conciliação |
+
+Os benchmarks de small caps, dividendos, S&P 500 em reais e ouro usam ETFs da B3 (SMAL11, DIVO11, IVVB11, GOLD11) para ter retorno total.
+
+## Dados simulados
+
+As telas **Wealth** e **Assessores** usam uma operação de assessoria inteiramente simulada: clientes, assessores, equipes, fluxos, oportunidades e receitas são gerados por regras explícitas com semente fixa, e toda linha carrega `origem = 'SIMULADO'`. Nenhum dado vem de instituição ou cliente real.
+
+O que é real é o mercado: CDI, Tesouro, ações, FIIs e ETFs rendem o que renderam de fato em cada mês. Multimercado, fundo de ações e previdência usam séries sintéticas montadas a partir dessas, e estão marcadas como tal. Regras em [docs/simulacao.md](docs/simulacao.md).
+
+## Como rodar
+
+### Só o site
+
+Os JSON já exportados estão em `web/public/data`, então basta:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Ou com Docker: `docker compose up web` e abrir `http://localhost:8080`.
+
+### Pipeline completo
+
+Precisa de Postgres. Com Docker:
+
+```bash
+docker compose up -d db
+docker compose --profile pipeline run --rm pipeline
+```
+
+Sem Docker, com um Postgres local e Python 3.11+:
+
+```bash
+cd pipeline
+pip install -e ".[api,dev]"
+export LASTRO_DB_URL=postgresql://lastro:lastro@localhost:5433/lastro
+python -m lastro tudo
+```
+
+Cada etapa também roda sozinha: `carregar`, `transformar`, `simular`, `quant`, `exportar`. A primeira carga baixa cerca de 1 GB de arquivos da B3 e da CVM e leva um bom tempo; depois fica tudo em cache em `dados/`.
+
+Testes: `pytest` em `pipeline/` e `dbt build` em `warehouse/`.
+
+## Limitações
+
+- O universo tem 98 ativos líquidos (81 ações, 12 FIIs e 5 ETFs), não a bolsa inteira.
+- Fundamentos de bancos e seguradoras não seguem o mesmo plano de contas; margens e dívida/EBITDA não se aplicam a eles.
+- Valor de mercado antes de 2020 é estimado a partir do capital social informado.
+- O backtest não modela impacto de mercado nem restrição de aluguel.
+
+Nada aqui é recomendação de investimento.
+
+## Créditos
+
+- Notebook *Building an Asset Trading Strategy* (Kaggle), ponto de partida do laboratório.
+- López de Prado, *Advances in Financial Machine Learning* (2018), e Bailey e López de Prado, *The Deflated Sharpe Ratio* (2014).
+- Metodologia de fatores inspirada no NEFIN (FEA-USP).
+- Gráficos de candle com [Lightweight Charts](https://github.com/tradingview/lightweight-charts), licença Apache 2.0.
