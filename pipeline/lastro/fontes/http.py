@@ -22,7 +22,7 @@ def baixar(url, timeout=120, tentativas=4):
         except requests.RequestException as e:
             if i == tentativas - 1:
                 raise
-            espera = 2 ** i
+            espera = 2**i
             log.warning('falha em %s (%s), nova tentativa em %ss', url[:90], e, espera)
             time.sleep(espera)
 

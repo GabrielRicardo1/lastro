@@ -11,7 +11,7 @@ def test_barreira_tripla_toca_ganho_stop_e_prazo():
     precos = np.array([100, 101, 103, 106, 100, 99, 96, 95, 100, 100, 100, 100.0])
     rot = rotulos.barreira_tripla(precos, np.array([0, 3, 8]), np.array([0.05, 0.05, 0.05]), horizonte=3)
     assert list(rot['toque']) == ['ganho', 'stop', 'prazo']
-    assert list(rot['i1']) == [3, 4, 11]      # 106 -> 100 já passa do stop de 5% no dia seguinte
+    assert list(rot['i1']) == [3, 4, 11]  # 106 -> 100 já passa do stop de 5% no dia seguinte
     assert rot['retorno'].iloc[0] == pytest.approx(0.06)
 
 
@@ -83,6 +83,6 @@ def test_carteira_de_operacoes_cdi_quando_vazia():
     ops = pd.DataFrame({'ticker': ['AAAA3'], 'i0': [0], 'i1': [2]})
     r, _ = bt.carteira_de_operacoes(ops, ret, cdi, vagas=1, custo=0.001)
     assert r.iloc[0] == pytest.approx(0.0004)
-    assert r.iloc[1] == pytest.approx(0.01 - 0.001)      # entra: retorno do papel menos custo
-    assert r.iloc[2] == pytest.approx(0.02 - 0.001)      # sai no fechamento de i1
+    assert r.iloc[1] == pytest.approx(0.01 - 0.001)  # entra: retorno do papel menos custo
+    assert r.iloc[2] == pytest.approx(0.02 - 0.001)  # sai no fechamento de i1
     assert r.iloc[3] == pytest.approx(0.0004)

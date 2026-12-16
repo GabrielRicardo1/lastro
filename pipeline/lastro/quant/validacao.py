@@ -7,6 +7,7 @@ blocos contíguos e, no treino,
 - aplicar embargo: descartar também os que começam logo depois do teste.
 No modo walk_forward o treino usa só o passado (o que se faria de verdade).
 """
+
 import numpy as np
 
 
@@ -16,7 +17,7 @@ def dobras_purgadas(t0, t1, n_dobras=5, embargo=0.01, walk_forward=False):
     datas = np.unique(t0)
     blocos = np.array_split(datas, n_dobras)
     n_emb = int(len(datas) * embargo)
-    for k, bloco in enumerate(blocos):
+    for bloco in blocos:
         ini, fim = bloco[0], bloco[-1]
         teste = (t0 >= ini) & (t0 <= fim)
         fim_rotulos = t1[teste].max()

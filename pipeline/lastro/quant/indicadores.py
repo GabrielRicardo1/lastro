@@ -7,6 +7,7 @@ de um único ativo; aqui viram razões e osciladores, sem escala, para que um
 mesmo modelo possa ser treinado no painel de ações. Momentum normalizado é o
 próprio ROC, então ficou só o ROC.
 """
+
 import numpy as np
 import pandas as pd
 

@@ -7,6 +7,7 @@ Convenções:
 - custo por lado de 10 bps: emolumentos e liquidação da B3 (~0,03%) mais
   derrapagem estimada; corretagem zero, como na maioria das corretoras hoje.
 """
+
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -18,7 +19,7 @@ EULER = 0.5772156649
 def sharpe_probabilistico(sr, sr_ref, n, assimetria, curtose):
     """P(SR verdadeiro > sr_ref) dado o SR observado em n períodos (não anualizado).
     curtose aqui é a de Pearson (normal = 3)."""
-    den = np.sqrt(max(1e-12, 1 - assimetria * sr + (curtose - 1) / 4 * sr ** 2))
+    den = np.sqrt(max(1e-12, 1 - assimetria * sr + (curtose - 1) / 4 * sr**2))
     return float(stats.norm.cdf((sr - sr_ref) * np.sqrt(n - 1) / den))
 
 
@@ -36,8 +37,9 @@ def sharpe_deflacionado(r_excesso, srs_tentativas):
     r = np.asarray(r_excesso, dtype=float)
     r = r[~np.isnan(r)]
     sr = r.mean() / r.std(ddof=1)
-    return sharpe_probabilistico(sr, sharpe_minimo_esperado(srs_tentativas), len(r),
-                                 stats.skew(r), stats.kurtosis(r, fisher=False))
+    return sharpe_probabilistico(
+        sr, sharpe_minimo_esperado(srs_tentativas), len(r), stats.skew(r), stats.kurtosis(r, fisher=False)
+    )
 
 
 def sr_diario(r, rf):
@@ -56,12 +58,14 @@ def metricas(r, rf, giro=None, srs_tentativas=None, freq=252):
     sr = ex.mean() / ex.std(ddof=1)
     neg = np.minimum(ex, 0)
     m = {
-        'inicio': r.index[0].date(), 'fim': r.index[-1].date(), 'pregoes': len(r),
+        'inicio': r.index[0].date(),
+        'fim': r.index[-1].date(),
+        'pregoes': len(r),
         'retorno_total': idx.iloc[-1] - 1,
         'cagr': cagr,
         'volatilidade': r.std(ddof=1) * np.sqrt(freq),
         'sharpe': sr * np.sqrt(freq),
-        'sortino': ex.mean() * freq / (np.sqrt((neg ** 2).mean()) * np.sqrt(freq)),
+        'sortino': ex.mean() * freq / (np.sqrt((neg**2).mean()) * np.sqrt(freq)),
         'max_drawdown': dd.min(),
         'calmar': cagr / abs(dd.min()) if dd.min() < 0 else np.nan,
         'dias_positivos': (r > 0).mean(),
@@ -69,7 +73,8 @@ def metricas(r, rf, giro=None, srs_tentativas=None, freq=252):
         'curtose': stats.kurtosis(ex, fisher=False),
         'psr': sharpe_probabilistico(sr, 0, len(ex), stats.skew(ex), stats.kurtosis(ex, fisher=False)),
         'giro_anual': giro.reindex(r.index).fillna(0).sum() / anos if giro is not None else np.nan,
-        'dsr': np.nan, 'tentativas': np.nan,
+        'dsr': np.nan,
+        'tentativas': np.nan,
     }
     if srs_tentativas is not None and len(srs_tentativas) > 1:
         m['dsr'] = sharpe_deflacionado(ex.values, srs_tentativas)
@@ -103,14 +108,14 @@ def carteira_de_operacoes(ops, ret, cdi, vagas=20, custo=CUSTO_LADO):
     col = {t: k for k, t in enumerate(ret.columns)}
     R = np.nan_to_num(ret.values)
     ativos = np.zeros(n + 1)
-    for i0, i1 in zip(ops['i0'], ops['i1']):
+    for i0, i1 in zip(ops['i0'], ops['i1'], strict=True):
         ativos[i0 + 1] += 1
         ativos[i1 + 1] -= 1
     ativos = np.cumsum(ativos)[:n]
     peso = 1 / np.maximum(vagas, ativos)
     soma = np.zeros(n)
     custos = np.zeros(n)
-    for t, i0, i1 in zip(ops['ticker'], ops['i0'], ops['i1']):
+    for t, i0, i1 in zip(ops['ticker'], ops['i0'], ops['i1'], strict=True):
         d = slice(i0 + 1, i1 + 1)
         soma[d] += peso[d] * R[d, col[t]]
         custos[i0 + 1] += peso[i0 + 1] * custo

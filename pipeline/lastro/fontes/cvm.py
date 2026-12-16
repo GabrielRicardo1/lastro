@@ -3,6 +3,7 @@
 Só a versão mais recente de cada documento e só o exercício corrente
 (ORDEM_EXERC = 'ÚLTIMO'), das empresas do universo. A DRE do ITR vem
 acumulada no ano; a desacumulação para trimestre é feita no dbt."""
+
 import io
 import logging
 import zipfile
@@ -18,14 +19,27 @@ log = logging.getLogger('lastro.cvm')
 
 BASE = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC'
 DEMONSTRACOES = ['DRE', 'BPA', 'BPP', 'DFC_MI', 'DFC_MD']
-COLUNAS = ['CNPJ_CIA', 'CD_CVM', 'DENOM_CIA', 'DT_REFER', 'VERSAO', 'GRUPO_DFP', 'ESCALA_MOEDA',
-           'DT_INI_EXERC', 'DT_FIM_EXERC', 'CD_CONTA', 'DS_CONTA', 'VL_CONTA']
+COLUNAS = [
+    'CNPJ_CIA',
+    'CD_CVM',
+    'DENOM_CIA',
+    'DT_REFER',
+    'VERSAO',
+    'GRUPO_DFP',
+    'ESCALA_MOEDA',
+    'DT_INI_EXERC',
+    'DT_FIM_EXERC',
+    'CD_CONTA',
+    'DS_CONTA',
+    'VL_CONTA',
+]
 
 
 def _ler(doc, ano, codigos_cvm):
     corrente = ano >= FIM.year
-    bruto = em_cache(f'cvm/{doc}_{ano}.zip', f'{BASE}/{doc.upper()}/DADOS/{doc}_cia_aberta_{ano}.zip',
-                     timeout=600, renovar=corrente)
+    bruto = em_cache(
+        f'cvm/{doc}_{ano}.zip', f'{BASE}/{doc.upper()}/DADOS/{doc}_cia_aberta_{ano}.zip', timeout=600, renovar=corrente
+    )
     partes = []
     with zipfile.ZipFile(io.BytesIO(bruto)) as z:
         for dem in DEMONSTRACOES:
@@ -58,8 +72,9 @@ def demonstracoes(codigos_cvm, anos=None):
             except Exception as e:
                 log.warning('%s %s indisponível: %s', doc, ano, e)
                 continue
-            total += db.gravar(df, 'cvm_demonstracao', substituir_onde='documento = %s and ano_arquivo = %s',
-                               params=(doc.upper(), ano))
+            total += db.gravar(
+                df, 'cvm_demonstracao', substituir_onde='documento = %s and ano_arquivo = %s', params=(doc.upper(), ano)
+            )
     return total
 
 
@@ -74,8 +89,9 @@ def composicao_capital(codigos_cvm, anos=None):
         for doc in ['dfp', 'itr']:
             caminho = f'cvm/{doc}_{ano}.zip'
             try:
-                bruto = em_cache(caminho, f'{BASE}/{doc.upper()}/DADOS/{doc}_cia_aberta_{ano}.zip',
-                                 timeout=600, renovar=False)
+                bruto = em_cache(
+                    caminho, f'{BASE}/{doc.upper()}/DADOS/{doc}_cia_aberta_{ano}.zip', timeout=600, renovar=False
+                )
             except Exception as e:
                 log.warning('%s %s indisponível: %s', doc, ano, e)
                 continue
@@ -102,8 +118,12 @@ def documentos(codigos_cvm, anos=None):
     for ano in anos or ANOS:
         for doc in ['dfp', 'itr']:
             try:
-                bruto = em_cache(f'cvm/{doc}_{ano}.zip', f'{BASE}/{doc.upper()}/DADOS/{doc}_cia_aberta_{ano}.zip',
-                                 timeout=600, renovar=False)
+                bruto = em_cache(
+                    f'cvm/{doc}_{ano}.zip',
+                    f'{BASE}/{doc.upper()}/DADOS/{doc}_cia_aberta_{ano}.zip',
+                    timeout=600,
+                    renovar=False,
+                )
             except Exception as e:
                 log.warning('%s %s indisponível: %s', doc, ano, e)
                 continue

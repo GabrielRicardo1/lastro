@@ -4,7 +4,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
 DADOS = Path(os.getenv('LASTRO_DADOS', RAIZ / 'dados'))
-BRUTOS = DADOS / 'brutos'          # arquivos baixados das fontes, como vieram
+BRUTOS = DADOS / 'brutos'  # arquivos baixados das fontes, como vieram
 EXPORT = Path(os.getenv('LASTRO_EXPORT', RAIZ / 'web' / 'public' / 'data'))
 WAREHOUSE = RAIZ / 'warehouse'
 

@@ -84,7 +84,7 @@ export const opcoesBase = (formato: (v: number) => string) => ({
   autoSize: true,
 })
 
-type Leitura = { data: string; x: number; y: number; valores: { nome: string; cor: string; v: number; f: (v: number) => string }[] }
+type Leitura = { data: string; x: number; y: number; larg: number; valores: { nome: string; cor: string; v: number; f: (v: number) => string }[] }
 
 export function GraficoSerie(props: {
   series: SerieLW[]
@@ -158,7 +158,7 @@ export function GraficoSerie(props: {
           return d?.value === undefined ? null : { nome: def.nome, cor: def.cor, v: d.value, f: def.formato ?? formato }
         })
         .filter((v): v is NonNullable<typeof v> => v !== null)
-      setLeitura({ data: String(param.time), x: param.point.x, y: param.point.y, valores })
+      setLeitura({ data: String(param.time), x: param.point.x, y: param.point.y, larg: caixa.current?.clientWidth ?? 0, valores })
     }
     g.subscribeCrosshairMove(mover)
     return () => {
@@ -168,7 +168,7 @@ export function GraficoSerie(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.series, props.altura, props.logaritmica, ocultas])
 
-  const larg = caixa.current?.clientWidth ?? 0
+  const larg = leitura?.larg ?? 0
   return (
     <div>
       {props.legenda !== false && props.series.length > 1 && (

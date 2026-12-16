@@ -17,6 +17,7 @@ Risco: VaR histórico, EWMA e FHS e ES de 1 dia por ativo, com backtest de Kupie
 Fatores: MKT, SMB, HML, WML e IML construídos no universo; exposições por ativo
     no modelo de quatro fatores (Carhart) e beta de mercado.
 """
+
 import logging
 
 import numpy as np
@@ -45,7 +46,7 @@ INICIO_AMOSTRA = pd.Timestamp('2015-01-01')
 INICIO_OOS = pd.Timestamp('2018-01-01')
 CURTOS, LONGOS = [5, 10, 20, 50], [60, 100, 150, 200]
 HORIZONTES, LIMIARES = [10, 20], [0.50, 0.55, 0.60]
-PRINCIPAL = (20, 0.50)       # configuração escolhida antes de ver o resultado
+PRINCIPAL = (20, 0.50)  # configuração escolhida antes de ver o resultado
 VAGAS = 20
 
 
@@ -68,7 +69,7 @@ class Lab:
         X = ind.empilhar(self.fk)
         y = ind.sinal_cruzamento(f, 10, 60).stack(future_stack=True).rename('alvo')
         fwd = (f.shift(-20) / f - 1).stack(future_stack=True).rename('fwd20')
-        df = X.join(y).join(fwd).dropna(subset=list(X.columns) + ['alvo'])
+        df = X.join(y).join(fwd).dropna(subset=[*X.columns, 'alvo'])
         # um pregão a cada cinco: vizinhos são quase iguais e o custo cai 5x
         amostra = self.datas[self.datas >= INICIO_AMOSTRA][::5]
         df = df[df.index.get_level_values('data').isin(amostra)]
@@ -119,13 +120,19 @@ class Lab:
         grade = []
         for (c, lg), (rr, giro) in res.items():
             m = bt.metricas(rr, self.cdi, giro)
-            grade.append({'curto': c, 'longo': lg, **{k: m[k] for k in
-                          ('cagr', 'volatilidade', 'sharpe', 'max_drawdown', 'giro_anual', 'psr')}})
+            grade.append(
+                {
+                    'curto': c,
+                    'longo': lg,
+                    **{k: m[k] for k in ('cagr', 'volatilidade', 'sharpe', 'max_drawdown', 'giro_anual', 'psr')},
+                }
+            )
         grade = pd.DataFrame(grade)
         melhor = grade.sort_values('sharpe', ascending=False).iloc[0]
         self.tabelas['cruzamento_grade'] = grade.assign(
             escolhida=lambda d: (d['curto'] == melhor['curto']) & (d['longo'] == melhor['longo']),
-            notebook=lambda d: (d['curto'] == 10) & (d['longo'] == 60))
+            notebook=lambda d: (d['curto'] == 10) & (d['longo'] == 60),
+        )
         self.srs_cruzamento = srs
         self.curvas = {
             'cruzamento_10_60': res[(10, 60)],
@@ -143,7 +150,7 @@ class Lab:
             p = f[t].values
             v = vol[t].values
             ev = rotulos.cusum(np.log(p), 2 * v)
-            ev = ev[sinal[t].values[ev] == 1]                       # primário: comprado
+            ev = ev[sinal[t].values[ev] == 1]  # primário: comprado
             ev = ev[self.datas[ev] >= INICIO_AMOSTRA]
             rot = rotulos.barreira_tripla(p, ev, v[ev] * np.sqrt(horizonte), horizonte)
             if rot.empty:
@@ -163,9 +170,15 @@ class Lab:
 
     @staticmethod
     def modelo_meta():
-        return RandomForestClassifier(n_estimators=300, max_depth=6, min_samples_leaf=50,
-                                      max_features='sqrt', class_weight='balanced_subsample',
-                                      n_jobs=-1, random_state=SEMENTE)
+        return RandomForestClassifier(
+            n_estimators=300,
+            max_depth=6,
+            min_samples_leaf=50,
+            max_features='sqrt',
+            class_weight='balanced_subsample',
+            n_jobs=-1,
+            random_state=SEMENTE,
+        )
 
     def validacao_meta(self, e):
         X, y, w = e[self.cols_meta].values, e['y'].values, e['peso'].values
@@ -179,9 +192,12 @@ class Lab:
             for k, (tr, te) in enumerate(dobras):
                 m = self.modelo_meta().fit(X[tr], y[tr], sample_weight=w[tr])
                 p = m.predict_proba(X[te])[:, 1]
-                met = {'auc': roc_auc_score(y[te], p), 'acuracia': accuracy_score(y[te], p > 0.5),
-                       'precisao': precision_score(y[te], p > 0.5, zero_division=0),
-                       'taxa_base': float(y[te].mean())}
+                met = {
+                    'auc': roc_auc_score(y[te], p),
+                    'acuracia': accuracy_score(y[te], p > 0.5),
+                    'precisao': precision_score(y[te], p > 0.5, zero_division=0),
+                    'taxa_base': float(y[te].mean()),
+                }
                 for mt, v in met.items():
                     self.validacao.append(('B_meta_rotulagem', 'random_forest', esquema, k, mt, float(v), len(te)))
             log.info('B validação %s ok', esquema)
@@ -200,7 +216,7 @@ class Lab:
                 continue
             m = self.modelo_meta().fit(X[tr], y[tr], sample_weight=w[tr])
             e.loc[te, 'prob'] = m.predict_proba(X[te])[:, 1]
-            ultimo = (m, X[te], y[te])   # modelo do último ano e só os eventos que ele não viu
+            ultimo = (m, X[te], y[te])  # modelo do último ano e só os eventos que ele não viu
         return e, ultimo
 
     @staticmethod
@@ -209,7 +225,7 @@ class Lab:
         manter = []
         for _, g in ops.sort_values('i0').groupby('ticker'):
             fim = -1
-            for idx, i0, i1 in zip(g.index, g['i0'], g['i1']):
+            for idx, i0, i1 in zip(g.index, g['i0'], g['i1'], strict=True):
                 if i0 > fim:
                     manter.append(idx)
                     fim = i1
@@ -244,15 +260,18 @@ class Lab:
     def importancias(self, modelo, X_teste, y_teste):
         """MDI do modelo mais recente e importância por permutação (queda de AUC)
         medida nos eventos do último ano, fora do treino desse modelo."""
-        pi = permutation_importance(modelo, X_teste, y_teste, scoring='roc_auc',
-                                    n_repeats=10, random_state=SEMENTE, n_jobs=-1)
-        self.tabelas['importancia_feature'] = pd.DataFrame({
-            'feature': self.cols_meta,
-            'origem': ['notebook' if c in self.fk else 'extra' for c in self.cols_meta],
-            'importancia_mdi': modelo.feature_importances_,
-            'importancia_permutacao_auc': pi.importances_mean,
-            'desvio_permutacao': pi.importances_std,
-        }).sort_values('importancia_permutacao_auc', ascending=False)
+        pi = permutation_importance(
+            modelo, X_teste, y_teste, scoring='roc_auc', n_repeats=10, random_state=SEMENTE, n_jobs=-1
+        )
+        self.tabelas['importancia_feature'] = pd.DataFrame(
+            {
+                'feature': self.cols_meta,
+                'origem': ['notebook' if c in self.fk else 'extra' for c in self.cols_meta],
+                'importancia_mdi': modelo.feature_importances_,
+                'importancia_permutacao_auc': pi.importances_mean,
+                'desvio_permutacao': pi.importances_std,
+            }
+        ).sort_values('importancia_permutacao_auc', ascending=False)
 
     # ------------------------------------------------------------- resultados
     def consolidar(self):
@@ -295,13 +314,21 @@ class Lab:
             linhas.append({'estrategia': nome, 'descricao': descricao, 'principal': nome == principal, **m})
         self.tabelas['estrategia_metricas'] = pd.DataFrame(linhas)
         curvas = []
-        for nome in ['cdi', 'ibovespa', 'igual_ponderada', 'cruzamento_10_60',
-                     next(k for k in self.curvas if k.endswith('_melhor')), f'primario_h{h}', principal]:
+        for nome in [
+            'cdi',
+            'ibovespa',
+            'igual_ponderada',
+            'cruzamento_10_60',
+            next(k for k in self.curvas if k.endswith('_melhor')),
+            f'primario_h{h}',
+            principal,
+        ]:
             rr = todas[nome][0].fillna(0)
             curvas.append(pd.DataFrame({'data': rr.index, 'estrategia': nome, 'indice': (1 + rr).cumprod().values}))
         self.tabelas['estrategia_curva'] = pd.concat(curvas, ignore_index=True)
         self.tabelas['experimento_validacao'] = pd.DataFrame(
-            self.validacao, columns=['experimento', 'modelo', 'validacao', 'dobra', 'metrica', 'valor', 'amostras'])
+            self.validacao, columns=['experimento', 'modelo', 'validacao', 'dobra', 'metrica', 'valor', 'amostras']
+        )
 
     def sinal_atual(self):
         """Foto técnica de cada ação na data-base e a probabilidade do meta-modelo
@@ -327,19 +354,26 @@ class Lab:
                 if x.notna().all():
                     prob = float(modelo.predict_proba(x.values.reshape(1, -1))[0, 1])
             cruz = mudou[t][mudou[t]]
-            linhas.append({
-                'ticker': t, 'data': ult.date(), 'fechamento_ajustado': s.iloc[-1],
-                'sma10': ind.sma(s, 10).iloc[-1], 'sma60': ind.sma(s, 60).iloc[-1],
-                'comprado': bool(sinal[t].iloc[-1] == 1),
-                'pregoes_desde_cruzamento': int(len(f.loc[cruz.index[-1]:]) - 1) if len(cruz) else None,
-                'rsi14': ind.rsi(s, 14).iloc[-1],
-                'estocastico_k14': ind.estocastico(s, self.pan['minima'][t].dropna(), self.pan['maxima'][t].dropna(), 14)[0].iloc[-1],
-                'roc20': ind.roc(s, 20).iloc[-1],
-                'vol20': self.fx['vol20'][t].iloc[-1],
-                'dist_max252': self.fx['dist_max252'][t].iloc[-1],
-                'evento_recente': bool(ev),
-                'prob_meta': prob,
-            })
+            linhas.append(
+                {
+                    'ticker': t,
+                    'data': ult.date(),
+                    'fechamento_ajustado': s.iloc[-1],
+                    'sma10': ind.sma(s, 10).iloc[-1],
+                    'sma60': ind.sma(s, 60).iloc[-1],
+                    'comprado': bool(sinal[t].iloc[-1] == 1),
+                    'pregoes_desde_cruzamento': int(len(f.loc[cruz.index[-1] :]) - 1) if len(cruz) else None,
+                    'rsi14': ind.rsi(s, 14).iloc[-1],
+                    'estocastico_k14': ind.estocastico(
+                        s, self.pan['minima'][t].dropna(), self.pan['maxima'][t].dropna(), 14
+                    )[0].iloc[-1],
+                    'roc20': ind.roc(s, 20).iloc[-1],
+                    'vol20': self.fx['vol20'][t].iloc[-1],
+                    'dist_max252': self.fx['dist_max252'][t].iloc[-1],
+                    'evento_recente': bool(ev),
+                    'prob_meta': prob,
+                }
+            )
         self.tabelas['sinal_atual'] = pd.DataFrame(linhas)
 
 
@@ -354,16 +388,28 @@ def _risco():
         if len(s) < 300:
             continue
         v = {
-            ('historico', 0.99): risco.var_historico(s, 0.99), ('historico', 0.95): risco.var_historico(s, 0.95),
-            ('ewma', 0.99): risco.var_ewma(s, 0.99), ('ewma', 0.95): risco.var_ewma(s, 0.95),
-            ('fhs', 0.99): risco.var_fhs(s, 0.99), ('fhs', 0.95): risco.var_fhs(s, 0.95),
+            ('historico', 0.99): risco.var_historico(s, 0.99),
+            ('historico', 0.95): risco.var_historico(s, 0.95),
+            ('ewma', 0.99): risco.var_ewma(s, 0.99),
+            ('ewma', 0.95): risco.var_ewma(s, 0.95),
+            ('fhs', 0.99): risco.var_fhs(s, 0.99),
+            ('fhs', 0.95): risco.var_fhs(s, 0.95),
         }
         es = risco.es_historico(s, 0.975)
-        d = pd.DataFrame({'ticker': t, 'data': s.index, 'retorno': s.values,
-                          'var99_historico': v[('historico', 0.99)].values, 'var95_historico': v[('historico', 0.95)].values,
-                          'var99_ewma': v[('ewma', 0.99)].values, 'var95_ewma': v[('ewma', 0.95)].values,
-                          'var99_fhs': v[('fhs', 0.99)].values, 'var95_fhs': v[('fhs', 0.95)].values,
-                          'es975_historico': es.values})
+        d = pd.DataFrame(
+            {
+                'ticker': t,
+                'data': s.index,
+                'retorno': s.values,
+                'var99_historico': v[('historico', 0.99)].values,
+                'var95_historico': v[('historico', 0.95)].values,
+                'var99_ewma': v[('ewma', 0.99)].values,
+                'var95_ewma': v[('ewma', 0.95)].values,
+                'var99_fhs': v[('fhs', 0.99)].values,
+                'var95_fhs': v[('fhs', 0.95)].values,
+                'es975_historico': es.values,
+            }
+        )
         diario.append(d[d['data'] >= INICIO_AMOSTRA])
         for (metodo, nivel), serie in v.items():
             resumo.append({'ticker': t, 'metodo': metodo, 'nivel': nivel, **risco.backtest(s, serie, nivel)})
@@ -400,6 +446,13 @@ def rodar():
     var_d, var_b, ret = _risco()
     log.info('fatores')
     fat, fat_res, fat_exp, fat_corr = _fatores(ret)
-    tabelas = {**lab.tabelas, 'var_diario': var_d, 'var_backtest': var_b, 'fator_mensal': fat,
-               'fator_resumo': fat_res, 'fator_exposicao': fat_exp, 'fator_correlacao': fat_corr}
+    tabelas = {
+        **lab.tabelas,
+        'var_diario': var_d,
+        'var_backtest': var_b,
+        'fator_mensal': fat,
+        'fator_resumo': fat_res,
+        'fator_exposicao': fat_exp,
+        'fator_correlacao': fat_corr,
+    }
     _gravar(tabelas)

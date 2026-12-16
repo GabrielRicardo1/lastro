@@ -1,4 +1,5 @@
 """Acesso ao Postgres. Carga em massa via COPY, sem ORM."""
+
 import io
 from contextlib import contextmanager
 

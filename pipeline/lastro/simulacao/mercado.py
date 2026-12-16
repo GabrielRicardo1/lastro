@@ -2,6 +2,9 @@
 
 Tudo aqui vem dos marts de mercado (B3, BCB, Tesouro). A operação da assessoria
 é simulada, mas cada real investido rende o que o mercado de fato rendeu."""
+
+from itertools import pairwise
+
 import numpy as np
 import pandas as pd
 
@@ -37,11 +40,14 @@ def ativos_mensais():
 def tesouro_prazo_constante(titulo, prazo_anos):
     """Retorno mensal de uma carteira que, a cada mês, segura o título do tipo
     pedido com vencimento mais próximo do prazo-alvo (rolagem mensal)."""
-    df = db.consultar("""
+    df = db.consultar(
+        """
         select vencimento, data, pu_base
         from staging.stg_tesouro__taxas
         where titulo = %s and pu_base > 0 and data >= '2018-11-01'
-    """, (titulo,))
+    """,
+        (titulo,),
+    )
     df['data'] = pd.to_datetime(df['data'])
     df['vencimento'] = pd.to_datetime(df['vencimento'])
     df['mes'] = df['data'].dt.to_period('M')
@@ -49,7 +55,7 @@ def tesouro_prazo_constante(titulo, prazo_anos):
     pu = fim_mes.pivot(index='mes', columns='vencimento', values='pu_base')
     saida = {}
     idx = list(pu.index)
-    for a, b in zip(idx[:-1], idx[1:]):
+    for a, b in pairwise(idx):
         ok = pu.loc[a].notna() & pu.loc[b].notna()
         if not ok.any():
             continue

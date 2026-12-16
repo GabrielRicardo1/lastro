@@ -1,10 +1,11 @@
 """Uso:
-    python -m lastro carregar [b3 proventos carteiras cvm bcb tesouro yahoo]
-    python -m lastro simular
-    python -m lastro transformar
-    python -m lastro exportar
-    python -m lastro tudo
+python -m lastro carregar [b3 proventos carteiras cvm bcb tesouro yahoo]
+python -m lastro simular
+python -m lastro transformar
+python -m lastro exportar
+python -m lastro tudo
 """
+
 import argparse
 import logging
 import os
@@ -26,8 +27,8 @@ def universo():
 
 
 def carregar(fontes):
-    from .fontes import b3, bcb, cvm, tesouro, yahoo
     from . import db
+    from .fontes import b3, bcb, cvm, tesouro, yahoo
 
     uni = universo()
     if 'b3' in fontes:
@@ -63,7 +64,7 @@ def dbt(*args):
     env = {**os.environ, 'DBT_PROFILES_DIR': str(WAREHOUSE)}
     cmd = [sys.executable, '-m', 'dbt.cli.main', *args, '--project-dir', str(WAREHOUSE)]
     log.info('dbt %s', ' '.join(args))
-    r = subprocess.run(cmd, env=env)
+    r = subprocess.run(cmd, env=env, check=False)
     if r.returncode:
         raise SystemExit(f'dbt {args[0]} falhou')
 
@@ -84,14 +85,17 @@ def main(argv=None):
         dbt('build', '--exclude', 'tag:pos_simulacao', 'tag:pos_quant')
     if a.etapa in ('simular', 'tudo'):
         from .simulacao import assessoria
+
         assessoria.gerar()
     if a.etapa in ('quant', 'tudo'):
         from .quant import laboratorio
+
         laboratorio.rodar()
     if a.etapa in ('transformar', 'simular', 'quant', 'tudo'):
         dbt('build', '--select', 'tag:pos_simulacao', 'tag:pos_quant')
     if a.etapa in ('exportar', 'tudo'):
         from . import exportar
+
         exportar.tudo()
 
 

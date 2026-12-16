@@ -6,6 +6,7 @@ arquivos estáticos (padrão) ou esta API (VITE_API=1 no build do front).
 
     uvicorn main:app --reload        (com pipeline/ no PYTHONPATH)
 """
+
 from functools import lru_cache
 
 from fastapi import FastAPI, HTTPException
@@ -17,7 +18,7 @@ app = FastAPI(
     title='Lastro API',
     version='1.0.0',
     description='Leitura dos marts do Lastro. Dados de mercado públicos (B3, CVM, BCB, Tesouro); '
-                'dados de assessoria (wealth/*, bi/*) são SIMULADOS.',
+    'dados de assessoria (wealth/*, bi/*) são SIMULADOS.',
 )
 app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['GET'])
 
@@ -38,5 +39,5 @@ def saude():
 def ler(caminho: str):
     try:
         return _pacote(caminho.removesuffix('.json'))
-    except KeyError:
-        raise HTTPException(404, f'conjunto desconhecido: {caminho}')
+    except KeyError as e:
+        raise HTTPException(404, f'conjunto desconhecido: {caminho}') from e

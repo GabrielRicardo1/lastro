@@ -11,6 +11,7 @@ verdade (Covid em 2020, Selic a 13,75% em 2023...).
 Identidade garantida por construção e verificada no dbt:
     saldo_final = saldo_inicial + entradas - saídas + rendimento
 """
+
 import logging
 
 import numpy as np
@@ -39,21 +40,37 @@ PRODUTOS_BASE = [
     ('TES_PRE', 'Tesouro Prefixado (~3 anos)', 'Renda fixa pré', 'Título público', 'ltn', 0.0005, 'roa'),
     ('CDB_PRE', 'CDB prefixado', 'Renda fixa pré', 'Bancário', 'ltn+:0.005', 0.0100, 'upfront'),
     ('TES_IPCA', 'Tesouro IPCA+ (~5 anos)', 'Renda fixa inflação', 'Título público', 'ntnb', 0.0005, 'roa'),
-    ('DEB_INC', 'Debênture incentivada IPCA+', 'Renda fixa inflação', 'Crédito privado isento', 'ntnb+:0.009', 0.0200, 'upfront'),
+    (
+        'DEB_INC',
+        'Debênture incentivada IPCA+',
+        'Renda fixa inflação',
+        'Crédito privado isento',
+        'ntnb+:0.009',
+        0.0200,
+        'upfront',
+    ),
     ('MM_MACRO', 'Multimercado macro', 'Multimercado', 'Fundo', 'sim:mm_macro', 0.0080, 'roa'),
     ('MM_QUANT', 'Multimercado quantitativo', 'Multimercado', 'Fundo', 'sim:mm_quant', 0.0070, 'roa'),
     ('FIA_LO', 'Fundo de ações long only', 'Renda variável', 'Fundo de ações', 'sim:fia', 0.0090, 'roa'),
     ('PREV_MOD', 'Previdência moderada (PGBL/VGBL)', 'Previdência', 'Fundo previdenciário', 'sim:prev', 0.0070, 'roa'),
 ]
-CLASSES = ['Renda fixa pós', 'Renda fixa pré', 'Renda fixa inflação', 'Multimercado',
-           'Renda variável', 'Fundos imobiliários', 'Internacional', 'Previdência']
+CLASSES = [
+    'Renda fixa pós',
+    'Renda fixa pré',
+    'Renda fixa inflação',
+    'Multimercado',
+    'Renda variável',
+    'Fundos imobiliários',
+    'Internacional',
+    'Previdência',
+]
 
 # alocação-alvo por perfil de suitability (soma 1)
 ALOCACAO = {
     'Conservador': [0.70, 0.05, 0.15, 0.05, 0.00, 0.00, 0.00, 0.05],
-    'Moderado':    [0.45, 0.08, 0.15, 0.10, 0.10, 0.05, 0.02, 0.05],
-    'Arrojado':    [0.25, 0.08, 0.15, 0.12, 0.25, 0.07, 0.05, 0.03],
-    'Agressivo':   [0.12, 0.05, 0.10, 0.10, 0.45, 0.08, 0.08, 0.02],
+    'Moderado': [0.45, 0.08, 0.15, 0.10, 0.10, 0.05, 0.02, 0.05],
+    'Arrojado': [0.25, 0.08, 0.15, 0.12, 0.25, 0.07, 0.05, 0.03],
+    'Agressivo': [0.12, 0.05, 0.10, 0.10, 0.45, 0.08, 0.08, 0.02],
 }
 
 EQUIPES = [
@@ -65,13 +82,78 @@ EQUIPES = [
     ('MRV', 'Mesa de Renda Variável', 'Alta Renda', 4, 0.8),
 ]
 
-NOMES = ['Ana', 'Bruno', 'Camila', 'Daniel', 'Eduarda', 'Felipe', 'Gabriela', 'Henrique', 'Isabela', 'João',
-         'Larissa', 'Lucas', 'Mariana', 'Marcelo', 'Natália', 'Otávio', 'Paula', 'Rafael', 'Renata', 'Rodrigo',
-         'Sofia', 'Thiago', 'Vanessa', 'Vinícius', 'Beatriz', 'Caio', 'Fernanda', 'Gustavo', 'Juliana', 'Leonardo',
-         'Letícia', 'Mateus', 'Patrícia', 'Pedro', 'Priscila', 'Ricardo', 'Tatiana', 'André', 'Carolina', 'Diego']
-SOBRENOMES = ['Almeida', 'Barros', 'Cardoso', 'Duarte', 'Esteves', 'Farias', 'Guimarães', 'Lacerda', 'Machado',
-              'Nogueira', 'Pacheco', 'Queiroz', 'Rezende', 'Siqueira', 'Teixeira', 'Valadares', 'Xavier', 'Moura',
-              'Prado', 'Vasconcelos', 'Bastos', 'Coelho', 'Fontes', 'Leal', 'Matos', 'Pires', 'Sales', 'Torres']
+NOMES = [
+    'Ana',
+    'Bruno',
+    'Camila',
+    'Daniel',
+    'Eduarda',
+    'Felipe',
+    'Gabriela',
+    'Henrique',
+    'Isabela',
+    'João',
+    'Larissa',
+    'Lucas',
+    'Mariana',
+    'Marcelo',
+    'Natália',
+    'Otávio',
+    'Paula',
+    'Rafael',
+    'Renata',
+    'Rodrigo',
+    'Sofia',
+    'Thiago',
+    'Vanessa',
+    'Vinícius',
+    'Beatriz',
+    'Caio',
+    'Fernanda',
+    'Gustavo',
+    'Juliana',
+    'Leonardo',
+    'Letícia',
+    'Mateus',
+    'Patrícia',
+    'Pedro',
+    'Priscila',
+    'Ricardo',
+    'Tatiana',
+    'André',
+    'Carolina',
+    'Diego',
+]
+SOBRENOMES = [
+    'Almeida',
+    'Barros',
+    'Cardoso',
+    'Duarte',
+    'Esteves',
+    'Farias',
+    'Guimarães',
+    'Lacerda',
+    'Machado',
+    'Nogueira',
+    'Pacheco',
+    'Queiroz',
+    'Rezende',
+    'Siqueira',
+    'Teixeira',
+    'Valadares',
+    'Xavier',
+    'Moura',
+    'Prado',
+    'Vasconcelos',
+    'Bastos',
+    'Coelho',
+    'Fontes',
+    'Leal',
+    'Matos',
+    'Pires',
+    'Sales',
+    'Torres',
+]
 
 UFS = ['SP', 'SP', 'SP', 'RJ', 'RJ', 'MG', 'MG', 'PR', 'RS', 'SC', 'DF', 'GO', 'BA', 'PE', 'ES']
 
@@ -131,7 +213,7 @@ class Escritorio:
     def _montar_produtos(self):
         uni = pd.read_csv(__import__('lastro.config', fromlist=['x']).WAREHOUSE / 'seeds' / 'universo_ativos.csv')
         linhas = list(PRODUTOS_BASE)
-        for t, classe, setor in uni[['ticker', 'classe', 'setor']].itertuples(index=False):
+        for t, classe in uni[['ticker', 'classe']].itertuples(index=False):
             if t not in self.ret_ativos.columns:
                 continue
             if classe == 'acao':
@@ -144,7 +226,9 @@ class Escritorio:
                 linhas.append((t, t, 'Internacional', 'ETF ouro', f'ticker:{t}', 0.0030, 'corretagem'))
             else:
                 linhas.append((t, t, 'Renda variável', 'ETF', f'ticker:{t}', 0.0030, 'corretagem'))
-        self.produtos = pd.DataFrame(linhas, columns=['codigo', 'nome', 'classe', 'subclasse', 'fonte', 'roa', 'receita'])
+        self.produtos = pd.DataFrame(
+            linhas, columns=['codigo', 'nome', 'classe', 'subclasse', 'fonte', 'roa', 'receita']
+        )
         self.produtos['id_produto'] = np.arange(1, len(self.produtos) + 1)
         self.ret_produtos = np.vstack([self._retorno_fonte(f) for f in self.produtos['fonte']]).T  # meses x produtos
         self.disponivel = ~np.isnan(self.ret_produtos)
@@ -152,7 +236,7 @@ class Escritorio:
 
     # ---- pessoas ----------------------------------------------------------------
     def _nome(self):
-        return f"{self.rng.choice(NOMES)} {self.rng.choice(SOBRENOMES)}"
+        return f'{self.rng.choice(NOMES)} {self.rng.choice(SOBRENOMES)}'
 
     def gerar(self):
         r = self.rng
@@ -163,8 +247,9 @@ class Escritorio:
         assessores, equipes = [], []
         id_ass = 0
         for cod, nome, perfil, n0, contrat in EQUIPES:
-            equipes.append({'id_equipe': cod, 'equipe': nome, 'publico_alvo': perfil,
-                            'gestor': self._nome(), 'origem': ORIGEM})
+            equipes.append(
+                {'id_equipe': cod, 'equipe': nome, 'publico_alvo': perfil, 'gestor': self._nome(), 'origem': ORIGEM}
+            )
             for _ in range(n0):
                 id_ass += 1
                 assessores.append(self._novo_assessor(id_ass, cod, 0, senior=True))
@@ -185,18 +270,18 @@ class Escritorio:
         cap = 2048
         saldo = np.zeros((cap, P))
         clientes = []
-        cli_ass = np.zeros(cap, dtype=int)     # assessor atual de cada cliente
+        cli_ass = np.zeros(cap, dtype=int)  # assessor atual de cada cliente
         cli_ativo = np.zeros(cap, dtype=bool)
-        cli_t0 = np.zeros(cap, dtype=int)      # mês de entrada
-        cli_churn = np.full(cap, -1)           # mês de evasão programada (acompanha assessor)
-        cli_alvo = []                          # pesos-alvo por produto
-        cli_W = []                             # patrimônio total declarado
-        rent = np.full((cap, nm), np.nan)      # rentabilidade mensal de cada cliente
+        cli_t0 = np.zeros(cap, dtype=int)  # mês de entrada
+        cli_churn = np.full(cap, -1)  # mês de evasão programada (acompanha assessor)
+        cli_alvo = []  # pesos-alvo por produto
+        cli_W = []  # patrimônio total declarado
+        rent = np.full((cap, nm), np.nan)  # rentabilidade mensal de cada cliente
         movs, posicoes, historico, oport = [], [], [], []
         n_cli = 0
         rv = classe_idx == CLASSES.index('Renda variável')
         prev = classe_idx == CLASSES.index('Previdência')
-        roa =self.produtos['roa'].values
+        roa = self.produtos['roa'].values
         tipo_rec = self.produtos['receita'].values
         cdi_acum = np.cumprod(1 + self.cdi)
 
@@ -225,8 +310,15 @@ class Escritorio:
                     ficam = ativos_no_mes(t)
                 for c in np.nonzero((cli_ass[:n_cli] == a.id_assessor) & cli_ativo[:n_cli])[0]:
                     novo = int(r.choice(ficam['id_assessor'].values))
-                    historico.append({'id_cliente': c + 1, 'id_assessor_anterior': a.id_assessor,
-                                      'id_assessor_novo': novo, 'data': data_mes, 'motivo': 'saída do assessor'})
+                    historico.append(
+                        {
+                            'id_cliente': c + 1,
+                            'id_assessor_anterior': a.id_assessor,
+                            'id_assessor_novo': novo,
+                            'data': data_mes,
+                            'motivo': 'saída do assessor',
+                        }
+                    )
                     cli_ass[c] = novo
                     # parte da carteira acompanha o assessor que saiu nos meses seguintes
                     if r.random() < 0.30:
@@ -246,14 +338,26 @@ class Escritorio:
                     n_cli += 1
                     perfil = r.choice(list(ALOCACAO), p=[0.22, 0.42, 0.26, 0.10])
                     W = self._patrimonio(a.publico)
-                    clientes.append({
-                        'id_cliente': c + 1, 'id_assessor_origem': a.id_assessor,
-                        'perfil_suitability': perfil, 'segmento': self._segmento(W),
-                        'patrimonio_declarado': round(W, 2), 'uf': r.choice(UFS),
-                        'faixa_etaria': r.choice(['18-29', '30-39', '40-49', '50-59', '60+'], p=[.14, .27, .25, .19, .15]),
-                        'canal_aquisicao': r.choice(['Indicação', 'Evento', 'Digital', 'Portabilidade'], p=[.42, .14, .26, .18]),
-                        'data_inicio': data_mes, 'data_saida': None, 'motivo_saida': None, 'origem': ORIGEM,
-                    })
+                    clientes.append(
+                        {
+                            'id_cliente': c + 1,
+                            'id_assessor_origem': a.id_assessor,
+                            'perfil_suitability': perfil,
+                            'segmento': self._segmento(W),
+                            'patrimonio_declarado': round(W, 2),
+                            'uf': r.choice(UFS),
+                            'faixa_etaria': r.choice(
+                                ['18-29', '30-39', '40-49', '50-59', '60+'], p=[0.14, 0.27, 0.25, 0.19, 0.15]
+                            ),
+                            'canal_aquisicao': r.choice(
+                                ['Indicação', 'Evento', 'Digital', 'Portabilidade'], p=[0.42, 0.14, 0.26, 0.18]
+                            ),
+                            'data_inicio': data_mes,
+                            'data_saida': None,
+                            'motivo_saida': None,
+                            'origem': ORIGEM,
+                        }
+                    )
                     cli_ass[c] = a.id_assessor
                     cli_ativo[c] = True
                     cli_t0[c] = t
@@ -314,9 +418,12 @@ class Escritorio:
 
             # 5. evasão (cliente leva tudo para outra instituição)
             for c in veteranos:
-                hist = rent[c, max(0, t - 12):t]
-                perdeu_cdi = (t - cli_t0[c] > 12 and not np.isnan(hist).any()
-                              and np.prod(1 + hist) - 1 < cdi_acum[t - 1] / cdi_acum[t - 13] - 1 - 0.04)
+                hist = rent[c, max(0, t - 12) : t]
+                perdeu_cdi = (
+                    t - cli_t0[c] > 12
+                    and not np.isnan(hist).any()
+                    and np.prod(1 + hist) - 1 < cdi_acum[t - 1] / cdi_acum[t - 13] - 1 - 0.04
+                )
                 hazard = 0.0035 * (3 if perdeu_cdi else 1)
                 programado = cli_churn[c] == t
                 if programado or r.random() < hazard:
@@ -326,8 +433,9 @@ class Escritorio:
                         mov(c, p, t, 'transferencia_saida', resto[p])
                     cli_ativo[c] = False
                     clientes[c]['data_saida'] = data_mes
-                    clientes[c]['motivo_saida'] = ('acompanhou assessor' if programado
-                                                   else 'desempenho' if perdeu_cdi else 'outros')
+                    clientes[c]['motivo_saida'] = (
+                        'acompanhou assessor' if programado else 'desempenho' if perdeu_cdi else 'outros'
+                    )
 
             # 6. fechamento do mês
             saldo = saldo_ini + rend + entradas - saidas
@@ -345,19 +453,35 @@ class Escritorio:
 
             n = n_cli
             cs, ps = np.nonzero((saldo_ini[:n] > 0) | (saldo[:n] > 0) | (entradas[:n] > 0) | (saidas[:n] > 0))
-            posicoes.append(pd.DataFrame({
-                'mes': data_mes, 'id_cliente': cs + 1, 'id_assessor': cli_ass[cs], 'id_produto': ps + 1,
-                'saldo_inicial': saldo_ini[cs, ps], 'entradas': entradas[cs, ps], 'saidas': saidas[cs, ps],
-                'rendimento': rend[cs, ps], 'saldo_final': saldo[cs, ps], 'receita': rec[cs, ps],
-            }))
+            posicoes.append(
+                pd.DataFrame(
+                    {
+                        'mes': data_mes,
+                        'id_cliente': cs + 1,
+                        'id_assessor': cli_ass[cs],
+                        'id_produto': ps + 1,
+                        'saldo_inicial': saldo_ini[cs, ps],
+                        'entradas': entradas[cs, ps],
+                        'saidas': saidas[cs, ps],
+                        'rendimento': rend[cs, ps],
+                        'saldo_final': saldo[cs, ps],
+                        'receita': rec[cs, ps],
+                    }
+                )
+            )
 
             # oportunidades perdidas e em aberto (o funil não é só de ganhos)
             for a in ativos_no_mes(t).itertuples():
                 for _ in range(r.poisson(3.0 / a.habilidade)):
-                    tipo = r.choice(['Novo cliente', 'Aporte', 'Renda variável', 'Previdência'], p=[.45, .25, .2, .1])
+                    tipo = r.choice(
+                        ['Novo cliente', 'Aporte', 'Renda variável', 'Previdência'], p=[0.45, 0.25, 0.2, 0.1]
+                    )
                     est = 'perdida' if t < nm - 3 else r.choice(['perdida', 'proposta', 'reunião', 'prospecção'])
-                    oport.append(self._oportunidade(None, a.id_assessor, mes, tipo,
-                                                    self._patrimonio(a.publico) * r.uniform(0.1, 0.6), est))
+                    oport.append(
+                        self._oportunidade(
+                            None, a.id_assessor, mes, tipo, self._patrimonio(a.publico) * r.uniform(0.1, 0.6), est
+                        )
+                    )
             if t % 12 == 0 or t == nm - 1:
                 log.info('%s: %s clientes ativos, AUC R$ %.0f mi', mes, int(cli_ativo[:n].sum()), saldo.sum() / 1e6)
 
@@ -369,15 +493,23 @@ class Escritorio:
         publico = next(e[2] for e in EQUIPES if e[0] == equipe)
         if equipe == 'PRV':
             publico = 'Private'
-        return {'id_assessor': id_, 'nome': self._nome(), 'id_equipe': equipe, 'publico': publico,
-                'mes_entrada': mes, 'mes_saida': None,
-                'senioridade': 'Sênior' if senior else r.choice(['Júnior', 'Pleno', 'Sênior'], p=[.5, .35, .15]),
-                'certificacao': 'CNPI' if equipe == 'MRV' else r.choice(['AAI', 'CEA', 'CFP'], p=[.5, .35, .15]),
-                'habilidade': float(np.clip(r.lognormal(0, 0.35), 0.4, 2.5)),
-                'meta_captacao_mensal': {'PRV': 6e6, 'ARC': 2.5e6, 'ARS': 2.5e6, 'DIG': 8e5, 'MRV': 2e6}[equipe]}
+        return {
+            'id_assessor': id_,
+            'nome': self._nome(),
+            'id_equipe': equipe,
+            'publico': publico,
+            'mes_entrada': mes,
+            'mes_saida': None,
+            'senioridade': 'Sênior' if senior else r.choice(['Júnior', 'Pleno', 'Sênior'], p=[0.5, 0.35, 0.15]),
+            'certificacao': 'CNPI' if equipe == 'MRV' else r.choice(['AAI', 'CEA', 'CFP'], p=[0.5, 0.35, 0.15]),
+            'habilidade': float(np.clip(r.lognormal(0, 0.35), 0.4, 2.5)),
+            'meta_captacao_mensal': {'PRV': 6e6, 'ARC': 2.5e6, 'ARS': 2.5e6, 'DIG': 8e5, 'MRV': 2e6}[equipe],
+        }
 
     def _patrimonio(self, publico):
-        mu, s = {'Private': (np.log(6e6), 0.7), 'Alta Renda': (np.log(9e5), 0.6), 'Varejo': (np.log(1.2e5), 0.8)}[publico]
+        mu, s = {'Private': (np.log(6e6), 0.7), 'Alta Renda': (np.log(9e5), 0.6), 'Varejo': (np.log(1.2e5), 0.8)}[
+            publico
+        ]
         return float(self.rng.lognormal(mu, s))
 
     @staticmethod
@@ -429,13 +561,20 @@ class Escritorio:
         r = self.rng
         fim = mes.to_timestamp(how='end').normalize()
         criada = fim - pd.Timedelta(days=int(r.integers(10, 90)))
-        return {'id_cliente': id_cliente, 'id_assessor': id_assessor, 'tipo': tipo,
-                'valor_estimado': round(valor * r.uniform(0.8, 1.3), 2),
-                'valor_realizado': round(valor, 2) if estagio == 'ganha' else None,
-                'estagio': estagio, 'data_criacao': criada,
-                'data_fechamento': fim if estagio in ('ganha', 'perdida') else None,
-                'motivo_perda': r.choice(['Taxa/condição', 'Concorrência', 'Timing', 'Sem retorno do cliente'])
-                if estagio == 'perdida' else None, 'origem': ORIGEM}
+        return {
+            'id_cliente': id_cliente,
+            'id_assessor': id_assessor,
+            'tipo': tipo,
+            'valor_estimado': round(valor * r.uniform(0.8, 1.3), 2),
+            'valor_realizado': round(valor, 2) if estagio == 'ganha' else None,
+            'estagio': estagio,
+            'data_criacao': criada,
+            'data_fechamento': fim if estagio in ('ganha', 'perdida') else None,
+            'motivo_perda': r.choice(['Taxa/condição', 'Concorrência', 'Timing', 'Sem retorno do cliente'])
+            if estagio == 'perdida'
+            else None,
+            'origem': ORIGEM,
+        }
 
     @tarefa('Simulação (SIMULADO)', 'simulado.*')
     def _gravar(self, equipes, ass, clientes, movs, posicoes, historico, oport):
@@ -447,7 +586,9 @@ class Escritorio:
         n += db.gravar(pd.DataFrame(equipes), 'equipe', schema='simulado')
         a = ass.copy()
         a['data_entrada'] = [idx[int(m)].to_timestamp().normalize() for m in a['mes_entrada']]
-        a['data_saida'] = [idx[int(m)].to_timestamp(how='end').normalize() if pd.notna(m) else None for m in a['mes_saida']]
+        a['data_saida'] = [
+            idx[int(m)].to_timestamp(how='end').normalize() if pd.notna(m) else None for m in a['mes_saida']
+        ]
         a['origem'] = ORIGEM
         n += db.gravar(a.drop(columns=['mes_entrada', 'mes_saida', 'publico']), 'assessor', schema='simulado')
         cli = pd.DataFrame(clientes)
@@ -463,8 +604,13 @@ class Escritorio:
         n += db.gravar(mv, 'movimentacao', schema='simulado')
         pos = posicoes.assign(origem=ORIGEM)
         n += db.gravar(pos, 'posicao_mensal', schema='simulado')
-        n += db.gravar(pd.DataFrame(historico, columns=['id_cliente', 'id_assessor_anterior', 'id_assessor_novo', 'data', 'motivo'])
-                       .assign(origem=ORIGEM), 'troca_assessor', schema='simulado')
+        n += db.gravar(
+            pd.DataFrame(
+                historico, columns=['id_cliente', 'id_assessor_anterior', 'id_assessor_novo', 'data', 'motivo']
+            ).assign(origem=ORIGEM),
+            'troca_assessor',
+            schema='simulado',
+        )
         op = pd.DataFrame(oport)
         op.insert(0, 'id_oportunidade', np.arange(1, len(op) + 1))
         n += db.gravar(op, 'oportunidade', schema='simulado')

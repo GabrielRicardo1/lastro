@@ -1,4 +1,5 @@
 """Banco Central: séries do SGS e expectativas do boletim Focus (Olinda)."""
+
 import json
 import logging
 from datetime import date
@@ -29,8 +30,10 @@ def _sgs(codigo, inicio, fim):
     partes, ini = [], inicio
     while ini <= fim:
         fim_bloco = min(date(ini.year + 9, 12, 31), fim)
-        url = (f'https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados?formato=json'
-               f'&dataInicial={ini:%d/%m/%Y}&dataFinal={fim_bloco:%d/%m/%Y}')
+        url = (
+            f'https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados?formato=json'
+            f'&dataInicial={ini:%d/%m/%Y}&dataFinal={fim_bloco:%d/%m/%Y}'
+        )
         partes += json.loads(baixar(url))
         ini = date(fim_bloco.year + 1, 1, 1)
     return partes
@@ -41,8 +44,16 @@ def sgs():
     linhas = []
     for codigo, (nome, descricao, unidade) in SERIES.items():
         for p in _sgs(codigo, INICIO, FIM):
-            linhas.append({'codigo_sgs': codigo, 'serie': nome, 'descricao': descricao, 'unidade': unidade,
-                           'data': p['data'], 'valor': float(p['valor'])})
+            linhas.append(
+                {
+                    'codigo_sgs': codigo,
+                    'serie': nome,
+                    'descricao': descricao,
+                    'unidade': unidade,
+                    'data': p['data'],
+                    'valor': float(p['valor']),
+                }
+            )
     return db.gravar(pd.DataFrame(linhas), 'bcb_sgs')
 
 
@@ -55,12 +66,23 @@ def focus():
     partes = []
     for ind in FOCUS_INDICADORES:
         filtro = f"Indicador eq '{ind}' and Data ge '2018-01-01' and baseCalculo eq 0"
-        url = (f"{base}/ExpectativasMercadoAnuais?$filter={filtro}"
-               '&$select=Indicador,Data,DataReferencia,Media,Mediana,DesvioPadrao,Minimo,Maximo,numeroRespondentes'
-               '&$format=json&$top=100000').replace(' ', '%20')
+        url = (
+            f'{base}/ExpectativasMercadoAnuais?$filter={filtro}'
+            '&$select=Indicador,Data,DataReferencia,Media,Mediana,DesvioPadrao,Minimo,Maximo,numeroRespondentes'
+            '&$format=json&$top=100000'
+        ).replace(' ', '%20')
         partes += json.loads(baixar(url, timeout=300))['value']
-    df = pd.DataFrame(partes).rename(columns={
-        'Indicador': 'indicador', 'Data': 'data', 'DataReferencia': 'ano_referencia', 'Media': 'media',
-        'Mediana': 'mediana', 'DesvioPadrao': 'desvio_padrao', 'Minimo': 'minimo', 'Maximo': 'maximo',
-        'numeroRespondentes': 'respondentes'})
+    df = pd.DataFrame(partes).rename(
+        columns={
+            'Indicador': 'indicador',
+            'Data': 'data',
+            'DataReferencia': 'ano_referencia',
+            'Media': 'media',
+            'Mediana': 'mediana',
+            'DesvioPadrao': 'desvio_padrao',
+            'Minimo': 'minimo',
+            'Maximo': 'maximo',
+            'numeroRespondentes': 'respondentes',
+        }
+    )
     return db.gravar(df, 'bcb_focus')

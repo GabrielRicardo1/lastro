@@ -18,6 +18,9 @@ perto de 0,75). Com os dois na mesma regressão os betas explodem em sinais
 opostos, então as exposições usam o modelo de quatro fatores (MKT, SMB, HML,
 WML) e o IML fica publicado como série.
 """
+
+from itertools import pairwise
+
 import numpy as np
 import pandas as pd
 
@@ -58,8 +61,10 @@ def _mensal():
         from m left join fim f using (ticker, mes)
     """)
     df['mes'] = pd.to_datetime(df['mes'])
-    return {c: df.pivot(index='mes', columns='ticker', values=c) for c in
-            ['retorno', 'amihud', 'pregoes', 'valor_mercado', 'p_vp']}
+    return {
+        c: df.pivot(index='mes', columns='ticker', values=c)
+        for c in ['retorno', 'amihud', 'pregoes', 'valor_mercado', 'p_vp']
+    }
 
 
 def _tercis(x):
@@ -76,7 +81,7 @@ def construir(cdi_mensal):
     mcap = p['valor_mercado']
     linhas = []
     meses = ret.index
-    for t, prox in zip(meses[:-1], meses[1:]):
+    for t, prox in pairwise(meses):
         r1 = ret.loc[prox]
         ok = mcap.loc[t].notna() & r1.notna() & (p['pregoes'].loc[t] >= 10)
         if ok.sum() < MIN_EMPRESAS:
@@ -84,8 +89,12 @@ def construir(cdi_mensal):
         lin = {'mes': prox, 'empresas': int(ok.sum())}
         w = mcap.loc[t][ok]
         lin['MKT'] = float((r1[ok] * w).sum() / w.sum() - cdi_mensal.get(prox, np.nan))
-        for nome, carac, sinal in [('SMB', mcap.loc[t], -1), ('HML', bm.loc[t], 1),
-                                   ('WML', momentum.loc[t], 1), ('IML', amihud.loc[t], 1)]:
+        for nome, carac, sinal in [
+            ('SMB', mcap.loc[t], -1),
+            ('HML', bm.loc[t], 1),
+            ('WML', momentum.loc[t], 1),
+            ('IML', amihud.loc[t], 1),
+        ]:
             x = carac[ok].dropna()
             if len(x) < MIN_EMPRESAS:
                 lin[nome] = np.nan
@@ -101,11 +110,17 @@ def resumo(fat):
     linhas = []
     for f in FATORES:
         x = fat[f].dropna()
-        linhas.append({'fator': f, 'meses': len(x),
-                       'media_anual': x.mean() * 12, 'vol_anual': x.std() * np.sqrt(12),
-                       'sharpe': x.mean() / x.std() * np.sqrt(12),
-                       't_media': x.mean() / (x.std() / np.sqrt(len(x))),
-                       'retorno_acumulado': (1 + x).prod() - 1})
+        linhas.append(
+            {
+                'fator': f,
+                'meses': len(x),
+                'media_anual': x.mean() * 12,
+                'vol_anual': x.std() * np.sqrt(12),
+                'sharpe': x.mean() / x.std() * np.sqrt(12),
+                't_media': x.mean() / (x.std() / np.sqrt(len(x))),
+                'retorno_acumulado': (1 + x).prod() - 1,
+            }
+        )
     return pd.DataFrame(linhas)
 
 
@@ -135,9 +150,16 @@ def exposicoes(ret_mensal, cdi_mensal, fat, janela=60, minimo=36):
         if ok.sum() < minimo:
             continue
         b, tt, r2 = _ols(y.values[ok], F.values[ok])
-        b1, t1, r2_1 = _ols(y.values[ok], F[['MKT']].values[ok])
-        lin = {'ticker': t, 'meses': int(ok.sum()), 'alfa_anual': b[0] * 12, 't_alfa': tt[0], 'r2': r2,
-               'beta_capm': b1[1], 'r2_capm': r2_1}
+        b1, _, r2_1 = _ols(y.values[ok], F[['MKT']].values[ok])
+        lin = {
+            'ticker': t,
+            'meses': int(ok.sum()),
+            'alfa_anual': b[0] * 12,
+            't_alfa': tt[0],
+            'r2': r2,
+            'beta_capm': b1[1],
+            'r2_capm': r2_1,
+        }
         for k, f in enumerate(REGRESSAO, start=1):
             lin[f'beta_{f.lower()}'] = b[k]
             lin[f't_{f.lower()}'] = tt[k]

@@ -7,6 +7,7 @@ Machine Learning, caps. 2 a 4).
 - unicidade média: rótulos que se sobrepõem no tempo carregam informação
   repetida e recebem peso menor no treino.
 """
+
 import numpy as np
 import pandas as pd
 
@@ -48,11 +49,11 @@ def barreira_tripla(fech, eventos, alvo, horizonte, pt=1.0, sl=1.0):
     """
     n = len(fech)
     linhas = []
-    for i, a in zip(eventos, alvo):
+    for i, a in zip(eventos, alvo, strict=True):
         fim = i + horizonte
         if fim >= n or not np.isfinite(a) or a <= 0:
             continue
-        caminho = fech[i + 1:fim + 1] / fech[i] - 1
+        caminho = fech[i + 1 : fim + 1] / fech[i] - 1
         if np.isnan(caminho).any():
             continue
         acima = np.nonzero(caminho >= pt * a)[0]

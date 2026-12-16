@@ -6,6 +6,7 @@ A API em api/ serve as mesmas consultas para quem preferir rodar o backend.
 Formato de tabela: {"colunas": [...], "dados": [[...], ...]}, números com 6
 algarismos significativos, datas ISO, nulos como null.
 """
+
 import json
 import logging
 import math
@@ -15,6 +16,7 @@ from decimal import Decimal
 
 import numpy as np
 import pandas as pd
+import psycopg
 
 from . import consultas
 from .config import DATA_BASE, EXPORT, WAREHOUSE
@@ -68,7 +70,7 @@ def linhagem_dbt():
         return None
     m = json.loads(arq.read_text(encoding='utf-8'))
     nos, arestas, testes = [], [], {}
-    for uid, n in m['nodes'].items():
+    for n in m['nodes'].values():
         if n['resource_type'] == 'test':
             for dep in n.get('depends_on', {}).get('nodes', []):
                 testes[dep] = testes.get(dep, 0) + 1
@@ -76,18 +78,28 @@ def linhagem_dbt():
         tipo = n['resource_type']
         if tipo not in ('model', 'seed', 'source'):
             continue
-        nos.append({
-            'id': uid, 'nome': n['name'] if tipo != 'source' else f"{n['source_name']}.{n['name']}",
-            'tipo': tipo, 'schema': n.get('schema'), 'camada': _camada(n),
-            'descricao': (n.get('description') or '').strip(), 'tags': n.get('tags', []),
-            'materializacao': n.get('config', {}).get('materialized'),
-            'testes': 0,
-        })
+        nos.append(
+            {
+                'id': uid,
+                'nome': n['name'] if tipo != 'source' else f'{n["source_name"]}.{n["name"]}',
+                'tipo': tipo,
+                'schema': n.get('schema'),
+                'camada': _camada(n),
+                'descricao': (n.get('description') or '').strip(),
+                'tags': n.get('tags', []),
+                'materializacao': n.get('config', {}).get('materialized'),
+                'testes': 0,
+            }
+        )
         for dep in n.get('depends_on', {}).get('nodes', []):
             arestas.append({'de': dep, 'para': uid})
     for no in nos:
         no['testes'] = testes.get(no['id'], 0)
-    return {'nos': nos, 'arestas': arestas, 'total_testes': sum(1 for n in m['nodes'].values() if n['resource_type'] == 'test')}
+    return {
+        'nos': nos,
+        'arestas': arestas,
+        'total_testes': sum(1 for n in m['nodes'].values() if n['resource_type'] == 'test'),
+    }
 
 
 def _camada(n):
@@ -103,17 +115,26 @@ def _camada(n):
 
 
 def pacote_ativo(ticker):
-    return {k: (tabela(v) if isinstance(v, pd.DataFrame) else
-                {c: _valor(x) for c, x in v.items()} if isinstance(v, dict) else v)
-            for k, v in consultas.ativo(ticker).items()}
+    return {
+        k: (
+            tabela(v)
+            if isinstance(v, pd.DataFrame)
+            else {c: _valor(x) for c, x in v.items()}
+            if isinstance(v, dict)
+            else v
+        )
+        for k, v in consultas.ativo(ticker).items()
+    }
 
 
 def indice(tickers=None):
     return {
         'gerado_em': datetime.now().isoformat(timespec='seconds'),
         'data_base': DATA_BASE.isoformat(),
-        'conjuntos': [{'nome': n, 'descricao': d, 'simulado': n.split('/')[0] in ('wealth', 'bi')}
-                      for n, (_, d) in consultas.CONJUNTOS.items()],
+        'conjuntos': [
+            {'nome': n, 'descricao': d, 'simulado': n.split('/')[0] in ('wealth', 'bi')}
+            for n, (_, d) in consultas.CONJUNTOS.items()
+        ],
         'ativos': tickers if tickers is not None else consultas.tickers(),
     }
 
@@ -147,7 +168,7 @@ def tudo():
     for nome in nomes:
         try:
             obj = pacote(nome)
-        except Exception as e:  # etapa opcional ainda não gerada (ex.: quant)
+        except psycopg.errors.UndefinedTable as e:  # etapa opcional ainda não gerada (ex.: quant)
             log.warning('%s não exportado: %s', nome, e)
             continue
         if obj is not None:

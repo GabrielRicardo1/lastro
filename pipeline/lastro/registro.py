@@ -1,6 +1,7 @@
 """Log das execuções. Cada carga vira uma linha em meta.execucao, com fonte,
 tabela de destino, linhas gravadas, duração e erro. É daí que sai a linhagem
 "de onde veio esse número" exibida no app."""
+
 import functools
 import json
 import logging
@@ -52,6 +53,7 @@ def _curto(v):
 def tarefa(fonte, destino):
     """Decorador: registra início, fim, status e linhas de cada carga.
     A função decorada devolve o número de linhas gravadas."""
+
     def deco(fn):
         @functools.wraps(fn)
         def envolvida(*args, **kwargs):
@@ -80,5 +82,7 @@ def tarefa(fonte, destino):
             )
             log.info('%s -> %s: %s linhas em %.1fs', fn.__name__, destino, linhas, time.perf_counter() - t0)
             return linhas
+
         return envolvida
+
     return deco

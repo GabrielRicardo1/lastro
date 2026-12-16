@@ -2,6 +2,7 @@
 (índices internacionais, commodities, cripto e o nível do Ibovespa) e o preço
 ajustado do Yahoo, usado apenas para conferir o retorno total calculado a partir
 da B3. Não é fonte primária de nada que aparece como dado da B3."""
+
 import logging
 
 import pandas as pd
@@ -31,8 +32,15 @@ GLOBAIS = {
 
 
 def _baixar(tickers, auto_adjust):
-    df = yf.download(tickers, start=str(INICIO), end=str(FIM + pd.Timedelta(days=1)),
-                     auto_adjust=auto_adjust, progress=False, threads=False, group_by='column')
+    df = yf.download(
+        tickers,
+        start=str(INICIO),
+        end=str(FIM + pd.Timedelta(days=1)),
+        auto_adjust=auto_adjust,
+        progress=False,
+        threads=False,
+        group_by='column',
+    )
     return df
 
 
@@ -45,8 +53,11 @@ def globais():
         if s.empty:
             log.warning('sem dados no Yahoo: %s', t)
             continue
-        linhas.append(pd.DataFrame({'codigo': t, 'nome': nome, 'grupo': grupo, 'moeda': moeda,
-                                    'data': s.index, 'fechamento': s.values}))
+        linhas.append(
+            pd.DataFrame(
+                {'codigo': t, 'nome': nome, 'grupo': grupo, 'moeda': moeda, 'data': s.index, 'fechamento': s.values}
+            )
+        )
     return db.gravar(pd.concat(linhas), 'yahoo_global')
 
 
