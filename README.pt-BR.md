@@ -1,5 +1,7 @@
 # Lastro
 
+[English](README.md) · **Português** · [Site no ar](https://gabrielricardo1.github.io/lastro/)
+
 Plataforma de análise de investimentos pensada para quem trabalha com isso: assessor, especialista de renda variável, wealth manager, gestor comercial. Junta dados públicos de mercado da B3, CVM, Banco Central e Tesouro com uma operação de assessoria simulada e um laboratório quantitativo.
 
 O projeto vai da ingestão até a tela: Python baixa e carrega as fontes, dbt modela e testa no Postgres, um export gera JSON estático e o front em React + TypeScript lê esses arquivos.
@@ -57,6 +59,32 @@ fontes públicas ──> Python (pipeline/) ──> Postgres raw ──> dbt (wa
 
 Mais em [docs/arquitetura.md](docs/arquitetura.md).
 
+## Exemplos de consulta
+
+Os marts ficam no schema `consumo`. Screener de dividendos com qualidade e liquidez:
+
+```sql
+select ticker, setor, p_l, dy_12m, roe, vol_12m
+from consumo.equity_painel
+where classe = 'acao'
+  and p_l between 0 and 10
+  and dy_12m >= 0.06
+  and roe >= 0.15
+  and volume_medio_21d >= 20e6   -- R$ 20 mi por dia
+order by dy_12m desc;
+```
+
+Captação líquida contra efeito mercado por ano, na operação simulada:
+
+```sql
+select extract(year from mes)::int as ano,
+       round(sum(captacao_liquida)::numeric / 1e6) as captacao_liquida_mi,
+       round(sum(efeito_mercado)::numeric / 1e6)   as efeito_mercado_mi
+from consumo.wm_auc_mensal
+where id_equipe = 'TOTAL'
+group by 1 order by 1;
+```
+
 ## Fontes
 
 | Fonte | Uso |
@@ -112,6 +140,17 @@ Cada etapa também roda sozinha: `carregar`, `transformar`, `simular`, `quant`, 
 
 Testes: `pytest` em `pipeline/` e `dbt build` em `warehouse/`.
 
+## Qualidade
+
+- **dbt:** 99 testes de dados (unicidade, nulos, relações, faixas, identidade contábil da simulação, conciliação com fonte externa).
+- **Python:** testes unitários com pytest, lint e formatação com Ruff, hooks de pre-commit.
+- **CI no GitHub Actions:**
+  - lint e testes do pipeline;
+  - `dbt parse` para validar todos os modelos;
+  - lint e build do front;
+  - deploy do site no GitHub Pages.
+- **Reprodutibilidade:** cache das fontes em `dados/`, semente fixa na simulação, variáveis em `.env.example` e Docker Compose para subir tudo.
+
 ## Limitações
 
 - O universo tem 98 ativos líquidos (81 ações, 12 FIIs e 5 ETFs), não a bolsa inteira.
@@ -121,9 +160,19 @@ Testes: `pytest` em `pipeline/` e `dbt build` em `warehouse/`.
 
 Nada aqui é recomendação de investimento.
 
+## Próximos passos
+
+- Atualização diária agendada (GitHub Actions ou um job na nuvem) em vez de rodar o pipeline à mão.
+- Teste de integração do pipeline contra um Postgres de CI com uma amostra pequena de dados.
+- Ampliar o universo para todas as ações com liquidez mínima.
+
 ## Créditos
 
 - Notebook *Building an Asset Trading Strategy* (Kaggle), ponto de partida do laboratório.
 - López de Prado, *Advances in Financial Machine Learning* (2018), e Bailey e López de Prado, *The Deflated Sharpe Ratio* (2014).
 - Metodologia de fatores inspirada no NEFIN (FEA-USP).
 - Gráficos de candle com [Lightweight Charts](https://github.com/tradingview/lightweight-charts), licença Apache 2.0.
+
+## Licença
+
+[MIT](LICENSE)
