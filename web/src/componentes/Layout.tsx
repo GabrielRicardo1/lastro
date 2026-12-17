@@ -92,7 +92,13 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="app">
-      <aside className={`lateral ${menu ? 'aberta' : ''}`} id="lateral" ref={lateral}>
+      <aside
+        className={`lateral ${menu ? 'aberta' : ''}`}
+        id="lateral"
+        ref={lateral}
+        // qualquer link fecha a gaveta, inclusive o da tela em que já se está
+        onClick={(e) => (e.target as HTMLElement).closest('a') && setMenu(false)}
+      >
         <NavLink to="/" className="logo" aria-label="Lastro, início">
           <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden>
             <rect width="32" height="32" rx="7" fill="#171f30" />
