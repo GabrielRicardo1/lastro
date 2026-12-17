@@ -59,7 +59,7 @@ export function GraficoVelas(props: {
   useEffect(() => {
     if (!caixa.current) return
     // o formatador da localização vale para as duas escalas; preço nunca passa de 100 mil, volume sim
-    const g = createChart(caixa.current, { ...opcoesBase((v) => (Math.abs(v) >= 1e5 ? compacto(v) : num(v, 2))), height: props.altura ?? 420 })
+    const g = createChart(caixa.current, opcoesBase((v) => (Math.abs(v) >= 1e5 ? compacto(v) : num(v, 2))))
     grafico.current = g
     return () => {
       g.remove()
@@ -107,6 +107,8 @@ export function GraficoVelas(props: {
     }
     g.subscribeCrosshairMove(mover)
     return () => {
+      // gráfico já destruído pelo efeito de cima quando a tela sai: nada a limpar
+      if (grafico.current !== g) return
       g.unsubscribeCrosshairMove(mover)
       marcadores.detach()
       for (const s of [c, vol, ...linhas]) g.removeSeries(s)

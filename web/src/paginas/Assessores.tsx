@@ -138,6 +138,7 @@ function Funil({ funil }: { funil: Linha[] }) {
         />
       </Cartao>
       <Cartao className="c5" titulo="Conversão por tipo" sub="Últimos 4 trimestres completos, oportunidades já fechadas">
+        <div className="rolagem-x">
         <table className="tabela">
           <thead>
             <tr>
@@ -164,6 +165,7 @@ function Funil({ funil }: { funil: Linha[] }) {
             })}
           </tbody>
         </table>
+        </div>
       </Cartao>
     </>
   )

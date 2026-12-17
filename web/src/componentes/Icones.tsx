@@ -10,6 +10,7 @@ export const Icone = {
   macro: () => (<svg {...base}><path d="M3 19c3-9 6-12 9-12s5 2 9 0" /><path d="M3 21h18" /></svg>),
   laboratorio: () => (<svg {...base}><path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3" /><path d="M7.5 15h9" /></svg>),
   metodo: () => (<svg {...base}><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5v-15z" /><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20" /><path d="M9 8h7M9 12h5" /></svg>),
+  menu: () => (<svg {...base}><path d="M4 7h16M4 12h16M4 17h16" /></svg>),
   busca: () => (<svg {...base}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>),
   desk: () => (<svg {...base}><path d="M3 3v18h18" /><path d="M7 15l3-4 3 2 5-7" /></svg>),
 }

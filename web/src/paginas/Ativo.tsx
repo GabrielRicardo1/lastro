@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Abas, Cartao, Carregando, Erro, Kpi, Segmentado, Var, Vazio } from '../componentes/base'
+import { Abas, Cartao, Carregando, Kpi, Segmentado, Var, Vazio } from '../componentes/base'
 import { GraficoSerie, type SerieLW } from '../componentes/graficos/Serie'
 import { GraficoVelas } from '../componentes/graficos/Velas'
 import { Barras, BarrasH } from '../componentes/graficos/svg'
@@ -32,7 +32,16 @@ export default function Ativo() {
     }
   }, [ticker])
 
-  if (erro) return <Erro mensagem={`ativo ${ticker} fora do universo acompanhado`} />
+  if (erro)
+    return (
+      <div className="estado erro" role="alert">
+        <strong>{ticker.toUpperCase()} não está entre os ativos acompanhados.</strong>
+        <span>O Lastro cobre as ações e fundos listados no Equity desk.</span>
+        <Link className="botao" to="/mercado">
+          Abrir o Equity desk
+        </Link>
+      </div>
+    )
   if (!pacote) return <Carregando />
   const pn = pacote.painel
   const acao = pn.classe === 'acao'

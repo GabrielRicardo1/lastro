@@ -101,7 +101,8 @@ export function GraficoSerie(props: {
 
   useEffect(() => {
     if (!caixa.current) return
-    const g = createChart(caixa.current, { ...opcoesBase(formato), height: props.altura ?? 300 })
+    // a altura vem do contêiner (autoSize); passar height junto gera aviso da biblioteca
+    const g = createChart(caixa.current, opcoesBase(formato))
     grafico.current = g
     return () => {
       g.remove()
@@ -114,7 +115,6 @@ export function GraficoSerie(props: {
     const g = grafico.current
     if (!g) return
     g.applyOptions({
-      height: props.altura ?? 300,
       rightPriceScale: { mode: props.logaritmica ? 1 : 0 },
       leftPriceScale: { visible: props.series.some((s) => s.escala === 'left') },
       localization: { locale: 'pt-BR', priceFormatter: formato, dateFormat: 'dd/MM/yyyy' },
@@ -162,6 +162,9 @@ export function GraficoSerie(props: {
     }
     g.subscribeCrosshairMove(mover)
     return () => {
+      // ao sair da tela o efeito de cima já destruiu o gráfico (as limpezas rodam na
+      // ordem em que os efeitos foram declarados); mexer nele de novo lança erro
+      if (grafico.current !== g) return
       g.unsubscribeCrosshairMove(mover)
       for (const { s } of criadas) g.removeSeries(s)
     }

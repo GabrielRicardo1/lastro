@@ -213,6 +213,7 @@ function ClientesRevisar({ cli, nomeAssessor, total }: { cli: Linha[]; nomeAsses
         />
       </Cartao>
       <Cartao className="c5" titulo="Por perfil de suitability">
+        <div className="rolagem-x">
         <table className="tabela">
           <thead>
             <tr>
@@ -239,6 +240,7 @@ function ClientesRevisar({ cli, nomeAssessor, total }: { cli: Linha[]; nomeAsses
             })}
           </tbody>
         </table>
+        </div>
         {total && <p className="cartao-nota">Na base toda, {pct(total.pct_acima_cdi_12m, 0)} dos clientes com 12 meses de histórico bateram o CDI.</p>}
       </Cartao>
       <Cartao

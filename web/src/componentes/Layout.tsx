@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useJson, type Indice } from '../lib/dados'
 import { data as fmtData } from '../lib/formato'
@@ -41,6 +41,10 @@ const TITULOS: Record<string, string> = {
 
 export function Layout({ children }: { children: ReactNode }) {
   const [busca, setBusca] = useState(false)
+  // no celular o menu lateral vira gaveta
+  const [menu, setMenu] = useState(false)
+  const botaoMenu = useRef<HTMLButtonElement>(null)
+  const lateral = useRef<HTMLElement>(null)
   const indice = useJson<Indice>('indice')
   const loc = useLocation()
   const secao = loc.pathname.split('/')[1] ?? ''
@@ -63,9 +67,32 @@ export function Layout({ children }: { children: ReactNode }) {
     document.title = `${TITULOS[secao] ?? 'Lastro'} · Lastro`
   }, [loc.pathname, secao])
 
+  // fecha a gaveta ao trocar de tela
+  const [rotaAnterior, setRotaAnterior] = useState(loc.pathname)
+  if (rotaAnterior !== loc.pathname) {
+    setRotaAnterior(loc.pathname)
+    setMenu(false)
+  }
+
+  useEffect(() => {
+    if (!menu) return
+    lateral.current?.querySelector<HTMLElement>('.nav-link.ativo, .nav-link')?.focus()
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setMenu(false)
+      botaoMenu.current?.focus()
+    }
+    window.addEventListener('keydown', tecla)
+    document.body.classList.add('sem-rolagem')
+    return () => {
+      window.removeEventListener('keydown', tecla)
+      document.body.classList.remove('sem-rolagem')
+    }
+  }, [menu])
+
   return (
     <div className="app">
-      <aside className="lateral">
+      <aside className={`lateral ${menu ? 'aberta' : ''}`} id="lateral" ref={lateral}>
         <NavLink to="/" className="logo" aria-label="Lastro, início">
           <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden>
             <rect width="32" height="32" rx="7" fill="#171f30" />
@@ -100,15 +127,26 @@ export function Layout({ children }: { children: ReactNode }) {
           investimento.
         </div>
       </aside>
+      <div className={`veu ${menu ? 'aberta' : ''}`} onClick={() => setMenu(false)} aria-hidden />
       <div className="principal">
         <header className="topo">
+          <button
+            ref={botaoMenu}
+            className="topo-menu"
+            onClick={() => setMenu((m) => !m)}
+            aria-expanded={menu}
+            aria-controls="lateral"
+            aria-label={menu ? 'Fechar menu' : 'Abrir menu'}
+          >
+            <Icone.menu />
+          </button>
           <div>
             <div className="topo-titulo">{TITULOS[secao] ?? 'Lastro'}</div>
           </div>
           <div className="topo-espaco" />
           <button className="busca-botao" onClick={() => setBusca(true)} aria-label="Buscar (Ctrl+K)">
             <Icone.busca />
-            Buscar ativo ou tela
+            <span className="rotulo">Buscar ativo ou tela</span>
             <span className="tecla">Ctrl K</span>
           </button>
           {indice.dados && (
