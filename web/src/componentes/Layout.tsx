@@ -67,12 +67,13 @@ export function Layout({ children }: { children: ReactNode }) {
     document.title = `${TITULOS[secao] ?? 'Lastro'} · Lastro`
   }, [loc.pathname, secao])
 
-  // fecha a gaveta ao trocar de tela
-  const [rotaAnterior, setRotaAnterior] = useState(loc.pathname)
-  if (rotaAnterior !== loc.pathname) {
-    setRotaAnterior(loc.pathname)
-    setMenu(false)
-  }
+  // voltar ou avançar no navegador também fecha a gaveta (os links fecham no clique;
+  // amarrar isso à troca de rota fecharia a gaveta reaberta enquanto a tela carrega)
+  useEffect(() => {
+    const fechar = () => setMenu(false)
+    window.addEventListener('popstate', fechar)
+    return () => window.removeEventListener('popstate', fechar)
+  }, [])
 
   useEffect(() => {
     if (!menu) return
