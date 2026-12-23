@@ -2,7 +2,7 @@
 
 Os módulos Wealth management e Advisor BI precisam de clientes, assessores, aportes e oportunidades. Dado real disso não existe em fonte pública (e não deveria). Então a operação é **inteiramente simulada**, com semente fixa e regras explícitas em `pipeline/lastro/simulacao/assessoria.py`. Toda tabela carrega `origem = 'SIMULADO'` e as telas mostram o selo.
 
-O que **não** é inventado é o mercado: cada produto rende o retorno do mês tirado dos marts de mercado. A operação sente a Covid em 2020, a Selic a 13,75% e as quedas da bolsa porque o dinheiro dos clientes está aplicado no mercado de verdade.
+O mercado vem dos dados reais: cada produto rende o retorno do mês tirado dos marts de mercado. Por isso a operação sente a Covid em 2020, a Selic a 13,75% e as quedas da bolsa.
 
 ## Produtos
 
