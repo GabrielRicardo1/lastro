@@ -92,7 +92,7 @@ function Conteudo(p: { auc: Linha[]; aloc: Linha[]; rent: Linha[]; seg: Linha[];
       </div>
 
       <div className="grade">
-        <Cartao className="c7" titulo="Ponte do AUC em 12 meses" sub="Da posição inicial à final: fluxos de clientes e efeito de mercado" nota="Troca de assessor dentro da casa não é captação: aparece separada na visão por equipe e some no total.">
+        <Cartao className="c7" titulo="Ponte do AUC em 12 meses" sub="Da posição inicial à final: fluxos de clientes e efeito de mercado" nota="Troca de assessor dentro da casa fica fora da captação: aparece separada na visão por equipe e some no total.">
           <Cascata passos={passos} formato={(v) => compacto(v)} altura={280} />
         </Cartao>
         <Cartao className="c5" titulo="Captação líquida e mercado" sub="Últimos 24 meses">

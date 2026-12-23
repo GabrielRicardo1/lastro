@@ -157,7 +157,7 @@ function Conteudo(p: { painel: Linha[]; bench: Linha[]; setores: Linha[]; curva:
         <Cartao className="c6" titulo="Laboratório quant" sub="Fora da amostra desde 2018, com custos" acoes={<Link className="botao fantasma" to="/laboratorio">Abrir</Link>}>
           <div className="linha-kpis" style={{ marginBottom: 0 }}>
             <div><div className="kpi-rotulo">Sharpe da estratégia principal</div><div className="destaque-numero num">{num(principal?.sharpe, 2)}</div></div>
-            <div><div className="kpi-rotulo">Melhor variante (Sharpe e DSR)</div><div className="destaque-numero num">{num(melhor?.sharpe, 2)} <span className="fraco" style={{ fontSize: 14 }}>({pct(melhor?.dsr, 0)})</span></div></div>
+            <div><div className="kpi-rotulo">Sharpe da melhor variante</div><div className="destaque-numero num">{num(melhor?.sharpe, 2)} <span className="fraco" style={{ fontSize: 14 }}>DSR {pct(melhor?.dsr, 0)}</span></div></div>
             <div><div className="kpi-rotulo">Ibovespa no período</div><div className="destaque-numero num">{num(ibovEstr?.sharpe, 2)}</div></div>
           </div>
           <p className="cartao-nota">Nenhuma variante passa em 95% no Deflated Sharpe: o resultado está dentro do que se espera do acaso dado o número de tentativas.</p>

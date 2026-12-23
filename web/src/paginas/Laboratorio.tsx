@@ -23,7 +23,7 @@ export default function Laboratorio() {
     <>
       <Cabecalho
         titulo="Laboratório quant"
-        descricao="O notebook de estratégia por cruzamento de médias levado para a B3 e testado com o rigor que costuma faltar: validação purgada, backtest fora da amostra com custos e Sharpe corrigido pelo número de tentativas."
+        descricao="O notebook de estratégia por cruzamento de médias aplicado às ações da B3, com validação purgada, backtest fora da amostra com custos e Sharpe corrigido pelo número de tentativas."
       />
       <Abas
         abas={[
@@ -76,16 +76,15 @@ function Notebook({ valid }: { valid: Linha[] }) {
       <Cartao className="c5" titulo="O que o notebook faz">
         <div className="texto">
           <p>
-            O notebook original ensina um classificador a prever se a <strong>média de 10 dias está acima da de 60</strong>, usando como features médias
+            O notebook original ensina um classificador a prever se a média de 10 dias está acima da de 60, usando como variáveis médias
             exponenciais, IFR, estocástico e taxa de variação. As acurácias passam de 90% e parecem um achado.
           </p>
           <p>
-            O problema é que o alvo é quase uma função das próprias features: médias e osciladores de hoje já dizem onde estão as médias de hoje. O modelo
+            O problema é que o alvo é quase uma função das próprias variáveis: médias e osciladores de hoje já dizem onde estão as médias de hoje. O modelo
             aprende a recalcular a regra, não a prever o mercado.
           </p>
           <p>
-            Aqui o mesmo pipeline roda nas ações da B3 desde 2015, com k-fold embaralhado (como no notebook) e com walk-forward. Além da acurácia no alvo, mede-se o que interessa para quem opera:
-            <strong> o sinal acerta a direção do preço nos 20 pregões seguintes?</strong>
+            Aqui o mesmo pipeline roda nas ações da B3 desde 2015, com k-fold embaralhado (como no notebook) e com walk-forward. Além da acurácia no alvo, mede-se o que interessa para quem opera: se o sinal acerta a direção do preço nos 20 pregões seguintes.
           </p>
         </div>
       </Cartao>
@@ -95,7 +94,7 @@ function Notebook({ valid }: { valid: Linha[] }) {
           <Kpi rotulo="Acerto da direção em 20 dias" valor={pct(dirWf, 1)} detalhe="mesmo modelo, mesmo período" />
           <Kpi rotulo="Taxa de alta em 20 dias" valor={pct(base, 1)} detalhe="chutar sempre alta acerta isso" />
         </div>
-        <Cartao titulo="Acurácia alta, previsão nenhuma" sub="Média das dobras, ponderada pelo tamanho">
+        <Cartao titulo="Acerto no alvo e na direção do preço" sub="Média das dobras, ponderada pelo tamanho">
           <Barras
             categorias={modelos}
             rotulo={(c) => MODELOS[c]}
@@ -113,7 +112,7 @@ function Notebook({ valid }: { valid: Linha[] }) {
       <Cartao className="c12" titulo="Conclusão do experimento A" nota="Por isso a etapa 2 troca a pergunta: em vez de prever a média, decide se vale entrar quando o cruzamento acontece.">
         <div className="texto">
           <p>
-            A acurácia no alvo é alta em qualquer esquema de validação, inclusive o walk-forward, porque não há vazamento: há tautologia. Quando a pergunta vira
+            A acurácia no alvo é alta em qualquer esquema de validação, inclusive o walk-forward, porque o alvo é calculado com os mesmos dados das variáveis, sem precisar de vazamento. Quando a pergunta vira
             a direção do preço, o acerto cai para perto de {pct(dirWf, 0)}, abaixo de simplesmente apostar em alta ({pct(base, 0)}).
           </p>
         </div>
@@ -137,7 +136,7 @@ function Meta({ valid, imp }: { valid: Linha[]; imp: Linha[] }) {
           <li><strong>Eventos:</strong> filtro CUSUM simétrico com limiar de 2 volatilidades diárias. Só se olha o mercado quando algo se moveu.</li>
           <li><strong>Modelo primário:</strong> no evento, se SMA10 está acima da SMA60, há sinal de compra (a regra do notebook).</li>
           <li><strong>Rótulo:</strong> barreira tripla. Alvo de lucro e stop a 1 volatilidade vezes raiz do horizonte, saída por tempo em 10 ou 20 pregões. O rótulo é 1 se a operação terminou no lucro.</li>
-          <li><strong>Meta-modelo:</strong> random forest que decide se vale seguir o sinal, com features do notebook e de contexto (volatilidade, distância da máxima, regime do Ibovespa).</li>
+          <li><strong>Meta-modelo:</strong> random forest que decide se vale seguir o sinal, com as variáveis do notebook e de contexto (volatilidade, distância da máxima, regime do Ibovespa).</li>
           <li><strong>Pesos por unicidade:</strong> rótulos que se sobrepõem no tempo pesam menos.</li>
           <li><strong>Validação purgada:</strong> tira do treino os eventos cujo rótulo cruza o período de teste e aplica embargo depois dele.</li>
         </ol>
@@ -176,9 +175,9 @@ function Meta({ valid, imp }: { valid: Linha[]; imp: Linha[] }) {
       </Cartao>
       <Cartao
         className="c12"
-        titulo="Importância das features"
-        sub="Queda de AUC ao embaralhar cada feature, medida nos eventos do último ano, fora do treino do modelo"
-        nota="Azul: features do notebook. Laranja: features de contexto adicionadas aqui. MDI (impureza) aparece na dica; ela favorece variáveis contínuas e não é medida fora da amostra."
+        titulo="Importância das variáveis"
+        sub="Queda de AUC ao embaralhar cada variável, medida nos eventos do último ano, fora do treino do modelo"
+        nota="Azul: variáveis do notebook. Laranja: variáveis de contexto adicionadas aqui. MDI (impureza) aparece na dica; ela favorece variáveis contínuas e não é medida fora da amostra."
       >
         <BarrasH
           itens={ordem.map((l) => ({

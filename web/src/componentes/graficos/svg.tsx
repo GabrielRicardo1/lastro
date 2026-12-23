@@ -152,6 +152,10 @@ export function Barras(props: {
 // ------------------------------------------------------- barras horizontais
 export type ItemH = { rotulo: string; valor: number | null; cor?: string; detalhe?: ReactNode; aoClicar?: () => void }
 
+// nomes de setor da B3 longos demais para a coluna de rótulos
+const CURTOS: Record<string, string> = { 'Petróleo, gás e biocombustíveis': 'Petróleo e gás', 'Tecnologia da informação': 'Tecnologia' }
+const curto = (r: string) => { const c = CURTOS[r] ?? r; return c.length > 22 ? c.slice(0, 21) + '…' : c }
+
 export function BarrasH(props: { itens: ItemH[]; formato?: Fmt; corPorSinal?: boolean; larguraRotulo?: number; alturaLinha?: number; cor?: string }) {
   const [ref, largura] = useLargura()
   const [foco, setFoco] = useState<number | null>(null)
@@ -174,7 +178,7 @@ export function BarrasH(props: { itens: ItemH[]; formato?: Fmt; corPorSinal?: bo
             return (
               <g key={it.rotulo + i} onMouseEnter={() => setFoco(i)} onClick={it.aoClicar} style={{ cursor: it.aoClicar ? 'pointer' : undefined }} opacity={foco === null || foco === i ? 1 : 0.6}>
                 <rect x={0} y={y - 2} width={largura} height={al} fill="transparent" />
-                <text x={lr} y={y + al / 2} textAnchor="end" style={{ fill: 'var(--texto)' }}>{it.rotulo.length > 22 ? it.rotulo.slice(0, 21) + '…' : it.rotulo}</text>
+                <text x={lr} y={y + al / 2} textAnchor="end" style={{ fill: 'var(--texto)' }}>{curto(it.rotulo)}</text>
                 {v !== null && <path d={barraH(y + 3, xS(0), xS(v), al - 10)} fill={cor} />}
                 <text x={v !== null && v < 0 ? xS(0) + 6 : xS(v ?? 0) + 6} y={y + al / 2} className="num">{v === null ? '-' : f(v)}</text>
               </g>

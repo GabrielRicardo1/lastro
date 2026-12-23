@@ -52,7 +52,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .logo { display: flex; align-items: center; gap: 10px; padding: 2px 8px 20px; }
 .logo-nome { font-size: 17px; font-weight: 650; letter-spacing: 0.01em; }
-.logo-sub { font-size: 11px; color: var(--texto-3); letter-spacing: 0.06em; text-transform: uppercase; }
+.logo-sub { font-size: 12px; color: var(--texto-3); }
 .nav-grupo { margin-top: 14px; }
 .nav-titulo {
   font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em;

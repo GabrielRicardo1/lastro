@@ -108,7 +108,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </svg>
           <div>
             <div className="logo-nome">Lastro</div>
-            <div className="logo-sub">Investment intelligence</div>
+            <div className="logo-sub">Mercado e assessoria</div>
           </div>
         </NavLink>
         <nav aria-label="Principal">
