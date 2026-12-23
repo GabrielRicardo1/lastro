@@ -5,6 +5,9 @@ import { GraficoSerie, type SerieLW } from '../componentes/graficos/Serie'
 import { Barras, BarrasH, MapaCalor } from '../componentes/graficos/svg'
 import { Cabecalho } from '../componentes/Layout'
 import { Tabela, type Coluna } from '../componentes/Tabela'
+import { useI18n } from '../i18n/contexto'
+import { cat, dic } from '../i18n/estado'
+import { Rico } from '../i18n/Rico'
 import { divergente, MARCA, NEUTRO, SERIES } from '../lib/cores'
 import { useTabelas, type Linha } from '../lib/dados'
 import { data, inteiro, num, pct } from '../lib/formato'
@@ -15,6 +18,7 @@ type Aba = 'notebook' | 'meta' | 'backtest' | 'risco' | 'fatores' | 'sinais'
 export default function Laboratorio() {
   const [busca, setBusca] = useSearchParams()
   const aba = (busca.get('aba') as Aba) ?? 'notebook'
+  const { t } = useI18n()
   const estado = useTabelas([
     'quant/estrategias', 'quant/curvas', 'quant/grade_cruzamento', 'quant/validacao', 'quant/importancia', 'quant/var_backtest',
     'quant/fatores_mensal', 'quant/fatores_resumo', 'quant/fatores_exposicao', 'quant/fatores_correlacao', 'quant/sinais',
@@ -22,18 +26,11 @@ export default function Laboratorio() {
   return (
     <>
       <Cabecalho
-        titulo="Laboratório quant"
-        descricao="O notebook de estratégia por cruzamento de médias aplicado às ações da B3, com validação purgada, backtest fora da amostra com custos e Sharpe corrigido pelo número de tentativas."
+        titulo={t.layout.titulos.laboratorio}
+        descricao={t.lab.descricao}
       />
       <Abas
-        abas={[
-          { valor: 'notebook', rotulo: '1. O notebook' },
-          { valor: 'meta', rotulo: '2. Meta-rotulagem' },
-          { valor: 'backtest', rotulo: '3. Backtest' },
-          { valor: 'risco', rotulo: 'VaR' },
-          { valor: 'fatores', rotulo: 'Fatores' },
-          { valor: 'sinais', rotulo: 'Sinais na data-base' },
-        ]}
+        abas={(['notebook', 'meta', 'backtest', 'risco', 'fatores', 'sinais'] as const).map((valor) => ({ valor, rotulo: t.lab.abas[valor] }))}
         valor={aba}
         onChange={(v) => setBusca({ aba: v }, { replace: true })}
       />
@@ -61,60 +58,51 @@ function medias(valid: Linha[], exp: string) {
   return m
 }
 
-const MODELOS: Record<string, string> = { arvore: 'Árvore', lda: 'LDA', random_forest: 'Random forest', regressao_logistica: 'Logística' }
+const MODELOS = ['arvore', 'lda', 'random_forest', 'regressao_logistica']
 
 // --------------------------------------------------------------- notebook
 function Notebook({ valid }: { valid: Linha[] }) {
   const m = medias(valid, 'A_notebook')
-  const modelos = Object.keys(MODELOS)
+  const modelos = MODELOS
+  const { t } = useI18n()
+  const L = t.lab
   const v = (mod: string, val: string, met: string) => m.get(`${mod}|${val}|${met}`) ?? null
   const acWf = v('random_forest', 'walk_forward', 'acuracia_alvo')
   const dirWf = v('random_forest', 'walk_forward', 'acerto_direcao_20d')
   const base = v('random_forest', 'walk_forward', 'taxa_alta_20d')
   return (
     <div className="grade">
-      <Cartao className="c5" titulo="O que o notebook faz">
+      <Cartao className="c5" titulo={L.oQueFaz}>
         <div className="texto">
-          <p>
-            O notebook original ensina um classificador a prever se a média de 10 dias está acima da de 60, usando como variáveis médias
-            exponenciais, IFR, estocástico e taxa de variação. As acurácias passam de 90% e parecem um achado.
-          </p>
-          <p>
-            O problema é que o alvo é quase uma função das próprias variáveis: médias e osciladores de hoje já dizem onde estão as médias de hoje. O modelo
-            aprende a recalcular a regra, não a prever o mercado.
-          </p>
-          <p>
-            Aqui o mesmo pipeline roda nas ações da B3 desde 2015, com k-fold embaralhado (como no notebook) e com walk-forward. Além da acurácia no alvo, mede-se o que interessa para quem opera: se o sinal acerta a direção do preço nos 20 pregões seguintes.
-          </p>
+          {L.notebookTexto.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
         </div>
       </Cartao>
       <div className="c7 pilha">
         <div className="linha-kpis" style={{ marginBottom: 0 }}>
-          <Kpi rotulo="Acurácia no alvo (walk-forward)" valor={pct(acWf, 1)} detalhe="random forest" />
-          <Kpi rotulo="Acerto da direção em 20 dias" valor={pct(dirWf, 1)} detalhe="mesmo modelo, mesmo período" />
-          <Kpi rotulo="Taxa de alta em 20 dias" valor={pct(base, 1)} detalhe="chutar sempre alta acerta isso" />
+          <Kpi rotulo={L.acuraciaWf} valor={pct(acWf, 1)} detalhe={L.randomForest} />
+          <Kpi rotulo={L.acertoDirecao} valor={pct(dirWf, 1)} detalhe={L.mesmoModelo} />
+          <Kpi rotulo={L.taxaAlta} valor={pct(base, 1)} detalhe={L.chutar} />
         </div>
-        <Cartao titulo="Acerto no alvo e na direção do preço" sub="Média das dobras, ponderada pelo tamanho">
+        <Cartao titulo={L.acertoAlvo} sub={L.acertoAlvoSub}>
           <Barras
             categorias={modelos}
-            rotulo={(c) => MODELOS[c]}
+            rotulo={(c) => L.modelos[c]}
             series={[
-              { nome: 'Alvo, k-fold embaralhado', cor: SERIES[0], valores: modelos.map((x) => v(x, 'kfold_embaralhado', 'acuracia_alvo')) },
-              { nome: 'Alvo, walk-forward', cor: SERIES[1], valores: modelos.map((x) => v(x, 'walk_forward', 'acuracia_alvo')) },
-              { nome: 'Direção em 20d, walk-forward', cor: SERIES[2], valores: modelos.map((x) => v(x, 'walk_forward', 'acerto_direcao_20d')) },
+              { nome: L.alvoKfold, cor: SERIES[0], valores: modelos.map((x) => v(x, 'kfold_embaralhado', 'acuracia_alvo')) },
+              { nome: L.alvoWf, cor: SERIES[1], valores: modelos.map((x) => v(x, 'walk_forward', 'acuracia_alvo')) },
+              { nome: L.direcaoWf, cor: SERIES[2], valores: modelos.map((x) => v(x, 'walk_forward', 'acerto_direcao_20d')) },
             ]}
-            linhaRef={base !== null ? { valor: base, rotulo: 'taxa de alta' } : undefined}
+            linhaRef={base !== null ? { valor: base, rotulo: L.taxaAltaRef } : undefined}
             formato={(x) => pct(x, 0)}
             altura={260}
           />
         </Cartao>
       </div>
-      <Cartao className="c12" titulo="Conclusão do experimento A" nota="Por isso a etapa 2 troca a pergunta: em vez de prever a média, decide se vale entrar quando o cruzamento acontece.">
+      <Cartao className="c12" titulo={L.conclusao} nota={L.conclusaoNota}>
         <div className="texto">
-          <p>
-            A acurácia no alvo é alta em qualquer esquema de validação, inclusive o walk-forward, porque o alvo é calculado com os mesmos dados das variáveis, sem precisar de vazamento. Quando a pergunta vira
-            a direção do preço, o acerto cai para perto de {pct(dirWf, 0)}, abaixo de simplesmente apostar em alta ({pct(base, 0)}).
-          </p>
+          <p>{L.conclusaoTexto(pct(dirWf, 0), pct(base, 0))}</p>
         </div>
       </Cartao>
     </div>
@@ -122,48 +110,47 @@ function Notebook({ valid }: { valid: Linha[] }) {
 }
 
 // ------------------------------------------------------------------- meta
-const VALIDACOES: Record<string, string> = { kfold_embaralhado: 'k-fold embaralhado', kfold_purgado_embargo: 'k-fold purgado + embargo', walk_forward: 'walk-forward' }
+const VALIDACOES = ['kfold_embaralhado', 'kfold_purgado_embargo', 'walk_forward']
 
 function Meta({ valid, imp }: { valid: Linha[]; imp: Linha[] }) {
   const m = medias(valid, 'B_meta_rotulagem')
-  const vals = Object.keys(VALIDACOES)
+  const vals = VALIDACOES
   const v = (val: string, met: string) => m.get(`random_forest|${val}|${met}`) ?? null
   const ordem = [...imp].sort((a, b) => b.importancia_permutacao_auc - a.importancia_permutacao_auc)
+  const { t } = useI18n()
+  const L = t.lab
   return (
     <div className="grade">
-      <Cartao className="c6" titulo="Como o problema foi reformulado">
+      <Cartao className="c6" titulo={L.reformulado}>
         <ol className="lista-simples">
-          <li><strong>Eventos:</strong> filtro CUSUM simétrico com limiar de 2 volatilidades diárias. Só se olha o mercado quando algo se moveu.</li>
-          <li><strong>Modelo primário:</strong> no evento, se SMA10 está acima da SMA60, há sinal de compra (a regra do notebook).</li>
-          <li><strong>Rótulo:</strong> barreira tripla. Alvo de lucro e stop a 1 volatilidade vezes raiz do horizonte, saída por tempo em 10 ou 20 pregões. O rótulo é 1 se a operação terminou no lucro.</li>
-          <li><strong>Meta-modelo:</strong> random forest que decide se vale seguir o sinal, com as variáveis do notebook e de contexto (volatilidade, distância da máxima, regime do Ibovespa).</li>
-          <li><strong>Pesos por unicidade:</strong> rótulos que se sobrepõem no tempo pesam menos.</li>
-          <li><strong>Validação purgada:</strong> tira do treino os eventos cujo rótulo cruza o período de teste e aplica embargo depois dele.</li>
+          {L.passos.map((p) => (
+            <li key={p}><Rico texto={p} /></li>
+          ))}
         </ol>
       </Cartao>
-      <Cartao className="c6" titulo="AUC do meta-modelo por esquema de validação" sub="Embaralhar as dobras infla o resultado; purgar e andar para frente devolve o número honesto">
+      <Cartao className="c6" titulo={L.aucValidacao} sub={L.aucValidacaoSub}>
         <Barras
           categorias={vals}
-          rotulo={(c) => VALIDACOES[c]}
+          rotulo={(c) => L.validacoes[c]}
           series={[{ nome: 'AUC', cor: SERIES[0], valores: vals.map((x) => v(x, 'auc')) }]}
-          linhaRef={{ valor: 0.5, rotulo: 'acaso' }}
+          linhaRef={{ valor: 0.5, rotulo: L.acaso }}
           formato={(x) => num(x, 3)}
           altura={220}
         />
         <table className="tabela espaco-acima">
           <thead>
             <tr>
-              <th>Validação</th>
+              <th>{L.validacao}</th>
               <th className="direita">AUC</th>
-              <th className="direita">Precisão</th>
-              <th className="direita">Taxa base</th>
-              <th className="direita">Ganho</th>
+              <th className="direita">{L.precisao}</th>
+              <th className="direita">{L.taxaBase}</th>
+              <th className="direita">{L.ganho}</th>
             </tr>
           </thead>
           <tbody>
             {vals.map((x) => (
               <tr key={x}>
-                <td>{VALIDACOES[x]}</td>
+                <td>{L.validacoes[x]}</td>
                 <td className="direita">{num(v(x, 'auc'), 3)}</td>
                 <td className="direita">{pct(v(x, 'precisao'), 1)}</td>
                 <td className="direita">{pct(v(x, 'taxa_base'), 1)}</td>
@@ -175,9 +162,9 @@ function Meta({ valid, imp }: { valid: Linha[]; imp: Linha[] }) {
       </Cartao>
       <Cartao
         className="c12"
-        titulo="Importância das variáveis"
-        sub="Queda de AUC ao embaralhar cada variável, medida nos eventos do último ano, fora do treino do modelo"
-        nota="Azul: variáveis do notebook. Laranja: variáveis de contexto adicionadas aqui. MDI (impureza) aparece na dica; ela favorece variáveis contínuas e não é medida fora da amostra."
+        titulo={L.importancia}
+        sub={L.importanciaSub}
+        nota={L.importanciaNota}
       >
         <BarrasH
           itens={ordem.map((l) => ({
@@ -187,8 +174,8 @@ function Meta({ valid, imp }: { valid: Linha[]; imp: Linha[] }) {
             detalhe: (
               <>
                 <div className="dica-titulo">{l.feature}</div>
-                <div>Permutação: {num(l.importancia_permutacao_auc, 4)} ± {num(l.desvio_permutacao, 4)}</div>
-                <div>MDI: {num(l.importancia_mdi, 4)}</div>
+                <div>{L.permutacao(num(l.importancia_permutacao_auc, 4), num(l.desvio_permutacao, 4))}</div>
+                <div>{L.mdi(num(l.importancia_mdi, 4))}</div>
               </>
             ),
           }))}
@@ -202,16 +189,13 @@ function Meta({ valid, imp }: { valid: Linha[]; imp: Linha[] }) {
 }
 
 // --------------------------------------------------------------- backtest
-const NOMES_ESTR: Record<string, string> = {
-  cdi: 'CDI', ibovespa: 'Ibovespa', igual_ponderada: 'Igual ponderada', cruzamento_10_60: 'Notebook 10/60', cruzamento_5_60_melhor: 'Melhor cruzamento 5/60',
-  primario_h20: 'Primário h20', meta_h20_p050: 'Meta h20 p0,50 (principal)',
-}
 /** meta_h10_p055 -> Meta h10 p0,55 */
 function nomeEstr(id: string) {
-  if (NOMES_ESTR[id]) return NOMES_ESTR[id]
+  const L = dic().lab
+  if (L.estrategias[id]) return L.estrategias[id]
   const m = id.match(/^(meta|primario)_h(\d+)(?:_p(\d)(\d+))?$/)
   if (!m) return id
-  return `${m[1] === 'meta' ? 'Meta' : 'Primário'} h${m[2]}${m[3] ? ` p${m[3]},${m[4]}` : ''}`
+  return `${m[1] === 'meta' ? 'Meta' : L.primario} h${m[2]}${m[3] ? ` p${num(+`${m[3]}.${m[4]}`, m[4].length)}` : ''}`
 }
 const COR_ESTR: Record<string, string> = {
   meta_h20_p050: SERIES[0], primario_h20: SERIES[1], cruzamento_10_60: SERIES[2], cruzamento_5_60_melhor: SERIES[3], igual_ponderada: SERIES[4], ibovespa: SERIES[5], cdi: NEUTRO,
@@ -219,44 +203,47 @@ const COR_ESTR: Record<string, string> = {
 
 function Backtest({ estr, curvas, grade }: { estr: Linha[]; curvas: Linha[]; grade: Linha[] }) {
   const [log, setLog] = useState(true)
+  const { t } = useI18n()
+  const L = t.lab
   const series = useMemo<SerieLW[]>(() => {
     const g = agrupar(curvas, (l) => l.estrategia)
     return Object.keys(COR_ESTR)
       .filter((k) => g.has(k))
       .map((k) => ({ nome: nomeEstr(k), cor: COR_ESTR[k], pontos: pontos(g.get(k)!, 'data', 'indice'), tracejada: k === 'cdi', largura: k === 'meta_h20_p050' ? 2 : 1 }))
-  }, [curvas])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [curvas, t])
   const curtos = [...new Set(grade.map((l) => l.curto as number))].sort((a, b) => a - b)
   const longos = [...new Set(grade.map((l) => l.longo as number))].sort((a, b) => a - b)
   const celula = new Map(grade.map((l) => [`${l.curto}|${l.longo}`, l]))
   const cols: Coluna[] = [
-    { chave: 'estrategia', titulo: 'Estratégia', render: (l) => <span className={l.principal ? 'marca' : ''} title={l.descricao}>{nomeEstr(l.estrategia)}</span> },
+    { chave: 'estrategia', titulo: L.estrategia, valor: (l) => nomeEstr(l.estrategia), render: (l) => <span className={l.principal ? 'marca' : ''} title={cat(l.descricao)}>{nomeEstr(l.estrategia)}</span> },
     { chave: 'cagr', titulo: 'CAGR', numero: true, render: (l) => <Var x={l.cagr} /> },
-    { chave: 'volatilidade', titulo: 'Vol', numero: true, render: (l) => pct(l.volatilidade) },
-    { chave: 'sharpe', titulo: 'Sharpe', numero: true, dica: 'Excesso sobre o CDI, anualizado', render: (l) => num(l.sharpe, 2) },
+    { chave: 'volatilidade', titulo: L.vol, numero: true, render: (l) => pct(l.volatilidade) },
+    { chave: 'sharpe', titulo: 'Sharpe', numero: true, dica: t.comum.excessoCdi, render: (l) => num(l.sharpe, 2) },
     { chave: 'sortino', titulo: 'Sortino', numero: true, render: (l) => num(l.sortino, 2) },
-    { chave: 'max_drawdown', titulo: 'Drawdown', numero: true, render: (l) => <span className="baixa">{pct(l.max_drawdown)}</span> },
+    { chave: 'max_drawdown', titulo: L.drawdown, numero: true, render: (l) => <span className="baixa">{pct(l.max_drawdown)}</span> },
     { chave: 'calmar', titulo: 'Calmar', numero: true, render: (l) => num(l.calmar, 2) },
-    { chave: 'giro_anual', titulo: 'Giro/ano', numero: true, render: (l) => (l.giro_anual === null ? '-' : num(l.giro_anual, 1) + 'x') },
-    { chave: 'psr', titulo: 'PSR', numero: true, dica: 'Probabilidade de o Sharpe verdadeiro ser maior que zero, dado assimetria e curtose', render: (l) => pct(l.psr, 0) },
-    { chave: 'tentativas', titulo: 'Tentativas', numero: true, render: (l) => l.tentativas ?? '-' },
-    { chave: 'dsr', titulo: 'DSR', numero: true, dica: 'Deflated Sharpe: PSR contra o melhor Sharpe esperado entre N tentativas ao acaso', render: (l) => (l.dsr === null ? '-' : <b className={l.dsr >= 0.95 ? 'alta' : ''}>{pct(l.dsr, 0)}</b>) },
+    { chave: 'giro_anual', titulo: L.giro, numero: true, render: (l) => (l.giro_anual === null ? '-' : num(l.giro_anual, 1) + 'x') },
+    { chave: 'psr', titulo: 'PSR', numero: true, dica: L.psrDica, render: (l) => pct(l.psr, 0) },
+    { chave: 'tentativas', titulo: L.tentativas, numero: true, render: (l) => l.tentativas ?? '-' },
+    { chave: 'dsr', titulo: 'DSR', numero: true, dica: L.dsrDica, render: (l) => (l.dsr === null ? '-' : <b className={l.dsr >= 0.95 ? 'alta' : ''}>{pct(l.dsr, 0)}</b>) },
   ]
   const principal = estr.find((l) => l.principal)
   return (
     <div className="grade">
       <div className="c12 linha-kpis" style={{ marginBottom: 0 }}>
-        <Kpi rotulo="Período fora da amostra" valor={`${data(principal?.inicio).slice(6)} a ${data(principal?.fim).slice(6)}`} detalhe={`${inteiro(principal?.pregoes)} pregões, retreino anual`} />
-        <Kpi rotulo="Custo por operação" valor="0,10%" detalhe="por lado, mais caixa remunerado a CDI" />
-        <Kpi rotulo="Configuração principal" valor="h20, p ≥ 0,50" detalhe="fixada antes de ver o resultado" />
-        <Kpi rotulo="DSR mais alto" valor={pct(Math.max(...estr.map((l) => l.dsr ?? 0)), 0)} detalhe="nenhuma variante chega a 95%" />
+        <Kpi rotulo={L.foraAmostra} valor={L.intervalo(data(principal?.inicio).slice(6), data(principal?.fim).slice(6))} detalhe={L.pregoesRetreino(inteiro(principal?.pregoes))} />
+        <Kpi rotulo={L.custo} valor={pct(0.001, 2)} detalhe={L.custoDetalhe} />
+        <Kpi rotulo={L.configuracao} valor={`h20, p ≥ ${num(0.5, 2)}`} detalhe={L.configuracaoDetalhe} />
+        <Kpi rotulo={L.dsrAlto} valor={pct(Math.max(...estr.map((l) => l.dsr ?? 0)), 0)} detalhe={L.dsrAltoDetalhe} />
       </div>
-      <Cartao className="c12" titulo="Curvas fora da amostra" sub="Base 1 em 2018; carteira de até 20 posições" acoes={<Segmentado opcoes={[{ valor: 'log', rotulo: 'Log' }, { valor: 'linear', rotulo: 'Linear' }]} valor={log ? 'log' : 'linear'} onChange={(v) => setLog(v === 'log')} />}>
+      <Cartao className="c12" titulo={L.curvas} sub={L.curvasSub} acoes={<Segmentado opcoes={[{ valor: 'log', rotulo: L.log }, { valor: 'linear', rotulo: L.linear }]} valor={log ? 'log' : 'linear'} onChange={(v) => setLog(v === 'log')} />}>
         <GraficoSerie series={series} altura={360} logaritmica={log} formato={(v) => num(v, 2)} />
       </Cartao>
-      <Cartao className="c12" titulo="Métricas" nota="A melhor variante do meta-modelo foi escolhida olhando o resultado; por isso o DSR desconta as seis configurações testadas. A principal foi fixada antes.">
+      <Cartao className="c12" titulo={L.metricas} nota={L.metricasNota}>
         <Tabela linhas={estr} colunas={cols} ordemInicial={{ chave: 'sharpe', desc: true }} nomeCsv="lastro_estrategias" />
       </Cartao>
-      <Cartao className="c7" titulo="Os 16 pares de médias testados" sub="Sharpe de cada combinação de média curta e longa">
+      <Cartao className="c7" titulo={L.pares} sub={L.paresSub}>
         <MapaCalor
           linhas={curtos.map((c) => `SMA ${c}`)}
           colunas={longos.map(String)}
@@ -271,25 +258,20 @@ function Backtest({ estr, curvas, grade }: { estr: Linha[]; curvas: Linha[]; gra
             const c = celula.get(`${curtos[i]}|${longos[j]}`)
             return c ? (
               <>
-                <div className="dica-titulo">SMA {c.curto} / SMA {c.longo}{c.notebook ? ' (notebook)' : ''}{c.escolhida ? ' (melhor)' : ''}</div>
-                <div>CAGR {pct(c.cagr)}, vol {pct(c.volatilidade)}</div>
-                <div>Drawdown {pct(c.max_drawdown)}, PSR {pct(c.psr, 0)}</div>
+                <div className="dica-titulo">SMA {c.curto} / SMA {c.longo}{c.notebook ? L.doNotebook : ''}{c.escolhida ? L.melhor : ''}</div>
+                <div>{L.cagrVol(pct(c.cagr), pct(c.volatilidade))}</div>
+                <div>{L.drawdownPsr(pct(c.max_drawdown), pct(c.psr, 0))}</div>
               </>
             ) : null
           }}
         />
       </Cartao>
-      <Cartao className="c5" titulo="Por que deflacionar">
+      <Cartao className="c5" titulo={L.deflacionar}>
         <div className="texto">
           <p>
-            Testar 16 pares e ficar com o melhor é uma seleção. Mesmo sem nenhum poder preditivo, o maior Sharpe entre 16 sorteios tende a ser positivo. O
-            <strong> Deflated Sharpe Ratio</strong> (Bailey e López de Prado) calcula esse máximo esperado a partir da variância dos Sharpes testados e pergunta
-            se o vencedor o supera, considerando assimetria, curtose e tamanho da amostra.
+            <Rico texto={L.deflacionarTexto} />
           </p>
-          <p>
-            Resultado: o melhor par fica com DSR de {pct(estr.find((l) => l.estrategia === 'cruzamento_5_60_melhor')?.dsr, 0)}. É uma moeda viciada, não uma
-            estratégia. A versão do notebook ({pct(estr.find((l) => l.estrategia === 'cruzamento_10_60')?.dsr, 0)}) também não passa.
-          </p>
+          <p>{L.resultado(pct(estr.find((l) => l.estrategia === 'cruzamento_5_60_melhor')?.dsr, 0), pct(estr.find((l) => l.estrategia === 'cruzamento_10_60')?.dsr, 0))}</p>
         </div>
       </Cartao>
     </div>
@@ -297,10 +279,12 @@ function Backtest({ estr, curvas, grade }: { estr: Linha[]; curvas: Linha[]; gra
 }
 
 // ------------------------------------------------------------------ risco
-const METODOS: Record<string, string> = { historico: 'Histórico 250d', ewma: 'EWMA λ 0,94', fhs: 'Histórica filtrada (FHS)' }
+const METODOS = ['historico', 'ewma', 'fhs']
 
 function Risco({ vb }: { vb: Linha[] }) {
   const nav = useNavigate()
+  const { t } = useI18n()
+  const L = t.lab
   const grupos = agrupar(vb, (l) => `${l.metodo}|${l.nivel}`)
   const resumo = [...grupos].map(([k, ls]) => {
     const [metodo, nivel] = k.split('|')
@@ -313,38 +297,38 @@ function Risco({ vb }: { vb: Linha[] }) {
       verde: z('verde'), amarela: z('amarela'), vermelha: z('vermelha'),
     }
   })
-  const ordemM = Object.keys(METODOS)
+  const ordemM = METODOS
   resumo.sort((a, b) => ordemM.indexOf(a.metodo) - ordemM.indexOf(b.metodo) || b.nivel - a.nivel)
   const r99 = resumo.filter((r) => r.nivel === 0.99)
   const det = vb.filter((l) => l.nivel === 0.99 && l.metodo === 'fhs')
   const cols: Coluna[] = [
-    { chave: 'ticker', titulo: 'Ativo', render: (l) => <span className="ticker">{l.ticker}</span> },
-    { chave: 'observacoes', titulo: 'Dias', numero: true, render: (l) => inteiro(l.observacoes) },
-    { chave: 'excecoes', titulo: 'Exceções', numero: true, render: (l) => l.excecoes },
-    { chave: 'taxa_excecao', titulo: 'Taxa', numero: true, render: (l) => pct(l.taxa_excecao, 2) },
+    { chave: 'ticker', titulo: t.comum.ativo, render: (l) => <span className="ticker">{l.ticker}</span> },
+    { chave: 'observacoes', titulo: L.dias, numero: true, render: (l) => inteiro(l.observacoes) },
+    { chave: 'excecoes', titulo: L.excecoes, numero: true, render: (l) => l.excecoes },
+    { chave: 'taxa_excecao', titulo: L.taxa, numero: true, render: (l) => pct(l.taxa_excecao, 2) },
     { chave: 'p_kupiec', titulo: 'p Kupiec', numero: true, render: (l) => <span className={l.p_kupiec < 0.05 ? 'baixa' : ''}>{num(l.p_kupiec, 3)}</span> },
     { chave: 'p_christoffersen', titulo: 'p Christoffersen', numero: true, render: (l) => <span className={l.p_christoffersen < 0.05 ? 'baixa' : ''}>{num(l.p_christoffersen, 3)}</span> },
-    { chave: 'excecoes_250d', titulo: 'Exc. 250d', numero: true, render: (l) => l.excecoes_250d },
-    { chave: 'zona_basileia_250d', titulo: 'Zona', render: (l) => <span className={`selo selo-${{ verde: 'ok', amarela: 'alerta', vermelha: 'erro' }[l.zona_basileia_250d as string] ?? 'real'}`}>{l.zona_basileia_250d ?? '-'}</span> },
+    { chave: 'excecoes_250d', titulo: t.ativo.exc250, numero: true, render: (l) => l.excecoes_250d },
+    { chave: 'zona_basileia_250d', titulo: L.zona, valor: (l) => cat(l.zona_basileia_250d), render: (l) => <span className={`selo selo-${{ verde: 'ok', amarela: 'alerta', vermelha: 'erro' }[l.zona_basileia_250d as string] ?? 'real'}`}>{cat(l.zona_basileia_250d) ?? '-'}</span> },
   ]
   return (
     <div className="grade">
-      <Cartao className="c7" titulo="Backtest do VaR em todo o universo" sub="Uma previsão por ativo e pregão desde 2014, só com dados até a véspera">
+      <Cartao className="c7" titulo={L.varUniverso} sub={L.varUniversoSub}>
         <table className="tabela">
           <thead>
             <tr>
-              <th>Método</th>
-              <th className="direita">Nível</th>
-              <th className="direita">Taxa de exceção</th>
-              <th className="direita">Rejeita Kupiec</th>
-              <th className="direita">Rejeita Christoffersen</th>
-              <th className="direita">Zonas (250d)</th>
+              <th>{L.metodo}</th>
+              <th className="direita">{L.nivel}</th>
+              <th className="direita">{L.taxaExcecao}</th>
+              <th className="direita">{L.rejeitaKupiec}</th>
+              <th className="direita">{L.rejeitaChristoffersen}</th>
+              <th className="direita">{L.zonas}</th>
             </tr>
           </thead>
           <tbody>
             {resumo.map((r) => (
               <tr key={r.metodo + r.nivel}>
-                <td>{METODOS[r.metodo]}</td>
+                <td>{L.metodos[r.metodo]}</td>
                 <td className="direita">{pct(r.nivel, 0)}</td>
                 <td className="direita">{pct(r.taxa, 2)} <span className="fraco">/ {pct(1 - r.nivel, 0)}</span></td>
                 <td className="direita">{pct(r.kupiec, 0)}</td>
@@ -354,18 +338,15 @@ function Risco({ vb }: { vb: Linha[] }) {
             ))}
           </tbody>
         </table>
-        <p className="cartao-nota">Rejeição a 5% de significância. Zonas de Basileia pelo número de exceções do VaR 99% nos últimos 250 pregões (verde até 4, amarela de 5 a 9, vermelha 10 ou mais).</p>
+        <p className="cartao-nota">{L.varNota}</p>
       </Cartao>
-      <Cartao className="c5" titulo="Ativos rejeitados no teste de Kupiec" sub="VaR 99%, fração do universo">
-        <BarrasH itens={r99.map((r) => ({ rotulo: { historico: 'Histórico', ewma: 'EWMA', fhs: 'FHS' }[r.metodo] ?? r.metodo, valor: r.kupiec }))} cor={MARCA} formato={(v) => pct(v, 0)} larguraRotulo={90} alturaLinha={34} />
+      <Cartao className="c5" titulo={L.rejeitados} sub={L.rejeitadosSub}>
+        <BarrasH itens={r99.map((r) => ({ rotulo: L.metodosCurtos[r.metodo] ?? r.metodo, valor: r.kupiec }))} cor={MARCA} formato={(v) => pct(v, 0)} larguraRotulo={90} alturaLinha={34} />
         <div className="texto espaco-acima">
-          <p>
-            O histórico puro reage devagar e acumula exceções em sequência quando a volatilidade muda de regime. O EWMA reage rápido mas supõe normalidade e
-            subestima a cauda. A FHS junta os dois: padroniza os retornos pela vol EWMA, tira o quantil da cauda empírica e reescala pela vol de hoje.
-          </p>
+          <p>{L.rejeitadosTexto}</p>
         </div>
       </Cartao>
-      <Cartao className="c12" titulo="Detalhe por ativo, FHS 99%">
+      <Cartao className="c12" titulo={L.detalheFhs}>
         <Tabela linhas={det} colunas={cols} ordemInicial={{ chave: 'p_kupiec' }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={15} nomeCsv="lastro_var_backtest" />
       </Cartao>
     </div>
@@ -373,11 +354,13 @@ function Risco({ vb }: { vb: Linha[] }) {
 }
 
 // ---------------------------------------------------------------- fatores
-const FATORES: Record<string, string> = { MKT: 'Mercado menos CDI', SMB: 'Pequenas menos grandes', HML: 'Valor menos crescimento', WML: 'Vencedoras menos perdedoras', IML: 'Ilíquidas menos líquidas' }
+const FATORES = ['MKT', 'SMB', 'HML', 'WML', 'IML']
 
 function Fatores({ fm, fr, fe, fc }: { fm: Linha[]; fr: Linha[]; fe: Linha[]; fc: Linha[] }) {
   const nav = useNavigate()
-  const nomes = Object.keys(FATORES)
+  const nomes = FATORES
+  const { t: tr } = useI18n()
+  const L = tr.lab
   const series = useMemo<SerieLW[]>(
     () =>
       nomes.map((f, i) => {
@@ -390,9 +373,9 @@ function Fatores({ fm, fr, fe, fc }: { fm: Linha[]; fr: Linha[]; fe: Linha[]; fc
   const corr = new Map(fc.map((l) => [`${l.fator_a}|${l.fator_b}`, l.correlacao as number]))
   const t = (x: number) => <span className={Math.abs(x) >= 2 ? '' : 'fraco'}>{num(x, 1)}</span>
   const cols: Coluna[] = [
-    { chave: 'ticker', titulo: 'Ativo', render: (l) => <span className="ticker">{l.ticker}</span> },
-    { chave: 'beta_capm', titulo: 'Beta CAPM', numero: true, render: (l) => num(l.beta_capm, 2) },
-    { chave: 'alfa_anual', titulo: 'Alfa/ano', numero: true, render: (l) => <Var x={l.alfa_anual} /> },
+    { chave: 'ticker', titulo: tr.comum.ativo, render: (l) => <span className="ticker">{l.ticker}</span> },
+    { chave: 'beta_capm', titulo: L.betaCapm, numero: true, render: (l) => num(l.beta_capm, 2) },
+    { chave: 'alfa_anual', titulo: L.alfaAno, numero: true, render: (l) => <Var x={l.alfa_anual} /> },
     { chave: 't_alfa', titulo: 't', numero: true, render: (l) => t(l.t_alfa) },
     { chave: 'beta_mkt', titulo: 'MKT', numero: true, render: (l) => num(l.beta_mkt, 2) },
     { chave: 'beta_smb', titulo: 'SMB', numero: true, render: (l) => num(l.beta_smb, 2) },
@@ -405,31 +388,31 @@ function Fatores({ fm, fr, fe, fc }: { fm: Linha[]; fr: Linha[]; fe: Linha[]; fc
   ]
   return (
     <div className="grade">
-      <Cartao className="c8" titulo="Retorno acumulado dos fatores" sub="Carteiras long-short mensais construídas no próprio universo" nota="Metodologia no estilo NEFIN: tercis igual-ponderados por valor de mercado (SMB), valor patrimonial sobre valor de mercado (HML), retorno de t-11 a t-1 (WML) e iliquidez de Amihud (IML); MKT é a carteira ponderada por valor menos o CDI. Uma ação por empresa.">
+      <Cartao className="c8" titulo={L.acumuladoFatores} sub={L.acumuladoFatoresSub} nota={L.acumuladoFatoresNota}>
         <GraficoSerie series={series} altura={320} logaritmica formato={(v) => num(v, 2)} />
       </Cartao>
-      <Cartao className="c4" titulo="Correlação entre fatores" nota="SMB e IML andam juntos: empresa pequena costuma ser pouco líquida. Por isso as exposições por ativo usam só os quatro de Carhart.">
+      <Cartao className="c4" titulo={L.correlacaoFatores} nota={L.correlacaoFatoresNota}>
         <MapaCalor linhas={nomes} colunas={nomes} valor={(i, j) => corr.get(`${nomes[i]}|${nomes[j]}`) ?? null} cor={(v) => divergente(v)} formato={(v) => num(v, 2)} mostrarValores larguraRotulo={44} alturaCelula={34} />
       </Cartao>
-      <Cartao className="c12" titulo="Resumo">
+      <Cartao className="c12" titulo={L.resumo}>
         <table className="tabela">
           <thead>
             <tr>
-              <th>Fator</th>
+              <th>{L.fator}</th>
               <th />
-              <th className="direita">Meses</th>
-              <th className="direita">Média anual</th>
-              <th className="direita">Vol anual</th>
+              <th className="direita">{L.meses}</th>
+              <th className="direita">{L.mediaAnual}</th>
+              <th className="direita">{L.volAnual}</th>
               <th className="direita">Sharpe</th>
-              <th className="direita">t da média</th>
-              <th className="direita">Acumulado</th>
+              <th className="direita">{L.tMedia}</th>
+              <th className="direita">{L.acumulado}</th>
             </tr>
           </thead>
           <tbody>
             {fr.map((l) => (
               <tr key={l.fator}>
                 <td><b>{l.fator}</b></td>
-                <td className="medio">{FATORES[l.fator]}</td>
+                <td className="medio">{L.fatores[l.fator]}</td>
                 <td className="direita">{l.meses}</td>
                 <td className="direita"><Var x={l.media_anual} /></td>
                 <td className="direita">{pct(l.vol_anual)}</td>
@@ -441,7 +424,7 @@ function Fatores({ fm, fr, fe, fc }: { fm: Linha[]; fr: Linha[]; fe: Linha[]; fc
           </tbody>
         </table>
       </Cartao>
-      <Cartao className="c12" titulo="Exposição de cada ativo" sub="Regressão de Carhart nos últimos 60 meses de retorno em excesso ao CDI; t em cinza quando |t| < 2">
+      <Cartao className="c12" titulo={L.exposicao} sub={L.exposicaoSub}>
         <Tabela linhas={fe} colunas={cols} ordemInicial={{ chave: 'beta_capm', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={20} nomeCsv="lastro_exposicao_fatores" />
       </Cartao>
     </div>
@@ -452,23 +435,25 @@ function Fatores({ fm, fr, fe, fc }: { fm: Linha[]; fr: Linha[]; fe: Linha[]; fc
 function Sinais({ sinais }: { sinais: Linha[] }) {
   const nav = useNavigate()
   const comprados = sinais.filter((l) => l.comprado).length
+  const { t } = useI18n()
+  const L = t.lab
   const cols: Coluna[] = [
-    { chave: 'ticker', titulo: 'Ativo', render: (l) => <span className="ticker">{l.ticker}</span> },
-    { chave: 'comprado', titulo: 'SMA10 > SMA60', render: (l) => <span className={`selo ${l.comprado ? 'selo-ok' : 'selo-erro'}`}>{l.comprado ? 'sim' : 'não'}</span> },
-    { chave: 'pregoes_desde_cruzamento', titulo: 'Desde o cruzamento', numero: true, render: (l) => `${l.pregoes_desde_cruzamento} pregões` },
-    { chave: 'rsi14', titulo: 'IFR 14', numero: true, render: (l) => num(l.rsi14, 0) },
+    { chave: 'ticker', titulo: t.comum.ativo, render: (l) => <span className="ticker">{l.ticker}</span> },
+    { chave: 'comprado', titulo: 'SMA10 > SMA60', render: (l) => <span className={`selo ${l.comprado ? 'selo-ok' : 'selo-erro'}`}>{l.comprado ? t.comum.sim : t.comum.nao}</span> },
+    { chave: 'pregoes_desde_cruzamento', titulo: L.desdeCruzamento, numero: true, render: (l) => t.comum.pregoes(String(l.pregoes_desde_cruzamento)) },
+    { chave: 'rsi14', titulo: L.ifr14, numero: true, render: (l) => num(l.rsi14, 0) },
     { chave: 'estocastico_k14', titulo: '%K 14', numero: true, render: (l) => num(l.estocastico_k14, 0) },
     { chave: 'roc20', titulo: 'ROC 20', numero: true, render: (l) => <Var x={l.roc20} /> },
-    { chave: 'vol20', titulo: 'Vol 20d', numero: true, render: (l) => pct(l.vol20, 0) },
-    { chave: 'dist_max252', titulo: 'Da máxima', numero: true, render: (l) => <Var x={l.dist_max252} /> },
-    { chave: 'evento_recente', titulo: 'Evento CUSUM', render: (l) => (l.evento_recente ? 'sim' : <span className="fraco">não</span>) },
-    { chave: 'prob_meta', titulo: 'Prob. meta', numero: true, dica: 'Probabilidade do meta-modelo para o evento mais recente, se houve nos últimos 10 pregões', render: (l) => (l.prob_meta === null ? <span className="fraco">-</span> : <b>{pct(l.prob_meta, 0)}</b>) },
+    { chave: 'vol20', titulo: `${L.vol} 20d`, numero: true, render: (l) => pct(l.vol20, 0) },
+    { chave: 'dist_max252', titulo: L.daMaxima, numero: true, render: (l) => <Var x={l.dist_max252} /> },
+    { chave: 'evento_recente', titulo: L.eventoCusum, render: (l) => (l.evento_recente ? t.comum.sim : <span className="fraco">{t.comum.nao}</span>) },
+    { chave: 'prob_meta', titulo: L.probMeta, numero: true, dica: L.probMetaDica, render: (l) => (l.prob_meta === null ? <span className="fraco">-</span> : <b>{pct(l.prob_meta, 0)}</b>) },
   ]
   return (
     <Cartao
-      titulo={`${comprados} de ${sinais.length} ações com a média curta acima da longa`}
-      sub={`Leitura de ${data(sinais[0]?.data)}`}
-      nota="Leitura técnica gerada pelo laboratório para fins de estudo. Os testes acima mostram que a regra não tem vantagem estatística sobre o acaso; não é recomendação de investimento."
+      titulo={L.comprados(comprados, sinais.length)}
+      sub={t.comum.leituraDe(data(sinais[0]?.data))}
+      nota={L.sinaisNota}
     >
       <Tabela linhas={sinais} colunas={cols} ordemInicial={{ chave: 'prob_meta', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={20} nomeCsv="lastro_sinais" />
     </Cartao>

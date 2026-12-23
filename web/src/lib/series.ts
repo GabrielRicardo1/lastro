@@ -2,16 +2,17 @@
 import { useEffect, useState } from 'react'
 import type { Ponto } from '../componentes/graficos/Serie'
 import { carregar, paraObjetos, type Linha, type Tabela } from './dados'
+import { dic } from '../i18n/estado'
 import { dataMenosAnos, dataMenosMeses, type SerieData } from './estatistica'
 
 export type Periodo = '6m' | '1a' | '3a' | '5a' | 'max'
-export const PERIODOS: { valor: Periodo; rotulo: string }[] = [
-  { valor: '6m', rotulo: '6M' },
-  { valor: '1a', rotulo: '1A' },
-  { valor: '3a', rotulo: '3A' },
-  { valor: '5a', rotulo: '5A' },
-  { valor: 'max', rotulo: 'Máx' },
-]
+// o rótulo é lido na hora de renderizar, então acompanha o idioma
+export const PERIODOS: { valor: Periodo; rotulo: string }[] = (['6m', '1a', '3a', '5a', 'max'] as Periodo[]).map((valor) => ({
+  valor,
+  get rotulo() {
+    return dic().periodos[valor]
+  },
+}))
 
 export function inicioPeriodo(base: string, p: Periodo) {
   if (p === 'max') return '0000-00-00'

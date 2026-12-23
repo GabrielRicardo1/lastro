@@ -3,6 +3,8 @@ import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-d
 import { Carregando } from './componentes/base'
 import { Layout } from './componentes/Layout'
 import { Protecao } from './componentes/Protecao'
+import { useI18n } from './i18n/contexto'
+import { ProvedorI18n } from './i18n/Provedor'
 
 // cada tela num pedaço próprio do bundle
 const VisaoGeral = lazy(() => import('./paginas/VisaoGeral'))
@@ -18,8 +20,10 @@ const Metodo = lazy(() => import('./paginas/Metodo'))
 
 function Telas() {
   const { pathname } = useLocation()
+  // as telas voltam a renderizar quando o idioma muda
+  const { idioma } = useI18n()
   return (
-    <Protecao chave={pathname}>
+    <Protecao chave={pathname} idioma={idioma}>
       <Suspense fallback={<Carregando />}>
         <Routes>
           <Route path="/" element={<VisaoGeral />} />
@@ -41,10 +45,12 @@ function Telas() {
 
 export default function App() {
   return (
-    <HashRouter>
-      <Layout>
-        <Telas />
-      </Layout>
-    </HashRouter>
+    <ProvedorI18n>
+      <HashRouter>
+        <Layout>
+          <Telas />
+        </Layout>
+      </HashRouter>
+    </ProvedorI18n>
   )
 }

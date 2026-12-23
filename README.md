@@ -7,7 +7,7 @@
 
 Investment analytics platform for people who work in the Brazilian market: financial advisors, equity specialists, wealth managers and sales leads. It combines public market data from B3 (the Brazilian exchange), CVM (the securities regulator), the Central Bank and the National Treasury with a simulated advisory business and a quantitative research lab.
 
-It covers the whole path from ingestion to screen: Python downloads and loads the sources, dbt models and tests them in Postgres, an export step writes static JSON, and a React + TypeScript front end reads those files. The interface is in Portuguese.
+It covers the whole path from ingestion to screen: Python downloads and loads the sources, dbt models and tests them in Postgres, an export step writes static JSON, and a React + TypeScript front end reads those files. The interface is in Portuguese, with a PT-BR/EN toggle in the header.
 
 ![Overview](docs/img/visao.png)
 

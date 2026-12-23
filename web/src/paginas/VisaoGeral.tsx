@@ -4,24 +4,25 @@ import { Cartao, Estado, Kpi, SeloFonte, SeloSimulado, Segmentado, Var } from '.
 import { GraficoSerie, type SerieLW } from '../componentes/graficos/Serie'
 import { BarrasH, LinhasXY } from '../componentes/graficos/svg'
 import { Cabecalho } from '../componentes/Layout'
+import { useI18n } from '../i18n/contexto'
+import { cat } from '../i18n/estado'
 import { COR_BENCHMARK, SERIES } from '../lib/cores'
 import { useTabelas, type Linha } from '../lib/dados'
-import { compacto, data, mesAno, moedaCompacta, num, pct } from '../lib/formato'
+import { compacto, data, inteiro, mesAno, moedaCompacta, num, pct } from '../lib/formato'
 import { base100, inicioPeriodo, PERIODOS, pontos, soma, type Periodo } from '../lib/series'
 
-const NOMES: Record<string, string> = {
-  IBOV: 'Ibovespa', CDI: 'CDI', SMLL: 'Small caps (SMAL11)', IDIV: 'Dividendos (DIVO11)', SP500_BRL: 'S&P 500 em R$ (IVVB11)', OURO: 'Ouro (GOLD11)',
-}
+const BENCHMARKS = ['IBOV', 'CDI', 'SMLL', 'IDIV', 'SP500_BRL', 'OURO']
 
 export default function VisaoGeral() {
+  const { t } = useI18n()
   const estado = useTabelas([
     'mercado/painel', 'mercado/benchmarks', 'mercado/setores', 'mercado/curva', 'wealth/auc_mensal', 'quant/estrategias',
   ])
   return (
     <>
       <Cabecalho
-        titulo="Visão geral"
-        descricao="Fechamento do mercado brasileiro na data-base, juros, setores e um resumo das áreas de assessoria e do laboratório."
+        titulo={t.visao.titulo}
+        descricao={t.visao.descricao}
       />
       <Estado estado={estado}>{([painel, bench, setores, curva, auc, estr]) => <Conteudo {...{ painel, bench, setores, curva, auc, estr }} />}</Estado>
     </>
@@ -30,6 +31,8 @@ export default function VisaoGeral() {
 
 function Conteudo(p: { painel: Linha[]; bench: Linha[]; setores: Linha[]; curva: Linha[]; auc: Linha[]; estr: Linha[] }) {
   const nav = useNavigate()
+  const { t } = useI18n()
+  const v = t.visao
   const [periodo, setPeriodo] = useState<Periodo>('3a')
   const ult = p.bench[p.bench.length - 1]
   const base = ult.data as string
@@ -52,12 +55,12 @@ function Conteudo(p: { painel: Linha[]; bench: Linha[]; setores: Linha[]; curva:
 
   const series = useMemo<SerieLW[]>(() => {
     const desde = inicioPeriodo(base, periodo)
-    return Object.keys(NOMES).map((k) => ({
-      nome: NOMES[k],
+    return BENCHMARKS.map((k) => ({
+      nome: v.nomes[k],
       cor: COR_BENCHMARK[k],
       pontos: base100(pontos(p.bench, 'data', k), desde),
     }))
-  }, [p.bench, periodo, base])
+  }, [p.bench, periodo, base, v])
 
   const movers = [...acoes].sort((a, b) => b.retorno_dia - a.retorno_dia)
   const itemMover = (l: Linha) => ({
@@ -67,16 +70,16 @@ function Conteudo(p: { painel: Linha[]; bench: Linha[]; setores: Linha[]; curva:
     detalhe: (
       <>
         <div className="dica-titulo">{l.nome}</div>
-        <div>Fechamento R$ {num(l.fechamento)}</div>
+        <div>{v.fechamento(num(l.fechamento))}</div>
       </>
     ),
   })
 
-  const rotulos = ['data-base', '6 meses', '12 meses']
+  const rotulos = ['data-base', '6 meses', '12 meses'] // i18n-ignore (chaves dos dados)
   const curvas = rotulos.map((r, i) => {
     const linhas = p.curva.filter((l) => l.rotulo === r && l.taxa_nominal !== null)
     return {
-      nome: r === 'data-base' ? `Hoje (${data(linhas[0]?.data)})` : `${r} atrás`,
+      nome: r === 'data-base' ? t.comum.hoje(data(linhas[0]?.data)) : t.comum.atras[r] ?? r,
       cor: SERIES[i],
       tracejada: i > 0,
       pontos: linhas.map((l) => ({ x: l.prazo_anos, y: l.taxa_nominal })),
@@ -94,40 +97,40 @@ function Conteudo(p: { painel: Linha[]; bench: Linha[]; setores: Linha[]; curva:
   return (
     <>
       <div className="linha-kpis">
-        <Kpi rotulo="Ibovespa" valor={num(ibov, 0)} detalhe={<><Var x={ibov / ibovOntem - 1} /> no dia, <Var x={ibov12} /> em 12m</>} />
-        <Kpi rotulo="CDI 12 meses" valor={pct(cdi12, 2)} detalhe="acumulado, base 252" />
-        <Kpi rotulo="Pré 2 anos" valor={pct(di1, 2)} detalhe="curva prefixada do Tesouro" />
-        <Kpi rotulo="Dólar" valor={'R$ ' + num(usd, 3)} detalhe={<><Var x={usd12} /> em 12m</>} />
-        <Kpi rotulo="Ações acima da MM200" valor={pct(acimaMm200, 0)} detalhe={`${altas} de ${acoes.length} subiram no dia`} />
+        <Kpi rotulo={v.ibovespa} valor={num(ibov, 0)} detalhe={<><Var x={ibov / ibovOntem - 1} /> {t.comum.noDia}, <Var x={ibov12} /> {t.comum.em12m}</>} />
+        <Kpi rotulo={v.cdi12} valor={pct(cdi12, 2)} detalhe={v.cdi12Detalhe} />
+        <Kpi rotulo={v.pre2} valor={pct(di1, 2)} detalhe={v.pre2Detalhe} />
+        <Kpi rotulo={v.dolar} valor={'R$ ' + num(usd, 3)} detalhe={<><Var x={usd12} /> {t.comum.em12m}</>} />
+        <Kpi rotulo={v.acimaMm200} valor={pct(acimaMm200, 0)} detalhe={v.subiram(altas, acoes.length)} />
       </div>
 
       <div className="grade">
         <Cartao
           className="c8"
-          titulo="Classes de ativos"
-          sub="Base 100 no início do período, em reais"
-          acoes={<Segmentado opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} rotulo="Período" />}
-          nota={<>Fonte: B3 (ETFs usados como proxy de cada classe, retorno total calculado do COTAHIST), Yahoo Finance (nível do Ibovespa), BCB (CDI e dólar). <SeloFonte fonte="dados reais" /></>}
+          titulo={v.classes}
+          sub={v.classesSub}
+          acoes={<Segmentado opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} rotulo={t.comum.periodo} />}
+          nota={<>{v.classesNota} <SeloFonte fonte={t.comum.dadosReais} /></>}
         >
           <GraficoSerie series={series} altura={330} formato={(v) => num(v, 1)} />
         </Cartao>
 
-        <Cartao className="c4" titulo="Maiores variações do dia" sub={`Ações do universo, ${data(base)}`}>
+        <Cartao className="c4" titulo={v.movers} sub={v.moversSub(data(base))}>
           <BarrasH itens={[...movers.slice(0, 6), ...movers.slice(-6)].map(itemMover)} corPorSinal formato={(v) => pct(v, 1, true)} larguraRotulo={56} alturaLinha={26} />
         </Cartao>
 
-        <Cartao className="c6" titulo="Setores em 12 meses" sub="Retorno mediano das ações de cada setor">
+        <Cartao className="c6" titulo={v.setores} sub={v.setoresSub}>
           <BarrasH
             itens={[...p.setores]
               .sort((a, b) => b.retorno_12m_mediana - a.retorno_12m_mediana)
               .map((s) => ({
-                rotulo: s.setor,
+                rotulo: cat(s.setor),
                 valor: s.retorno_12m_mediana,
                 detalhe: (
                   <>
-                    <div className="dica-titulo">{s.setor}</div>
-                    <div>{s.ativos} ações, valor de mercado R$ {compacto(s.valor_mercado)}</div>
-                    <div>P/L mediano {num(s.p_l_mediano, 1)}, DY mediano {pct(s.dy_mediano)}</div>
+                    <div className="dica-titulo">{cat(s.setor)}</div>
+                    <div>{v.setorAcoes(s.ativos, compacto(s.valor_mercado))}</div>
+                    <div>{v.setorMultiplos(num(s.p_l_mediano, 1), pct(s.dy_mediano))}</div>
                   </>
                 ),
               }))}
@@ -137,30 +140,30 @@ function Conteudo(p: { painel: Linha[]; bench: Linha[]; setores: Linha[]; curva:
           />
         </Cartao>
 
-        <Cartao className="c6" titulo="Curva prefixada" sub="Taxa nominal por prazo, hoje e meses atrás" acoes={<Link className="botao fantasma" to="/macro">Macro e juros</Link>}>
-          <LinhasXY series={curvas} formatoX={(v) => num(v, Number.isInteger(v) ? 0 : 1) + 'a'} formatoY={(v) => pct(v, 1)} rotuloX="prazo em anos" altura={250} />
+        <Cartao className="c6" titulo={v.curva} sub={v.curvaSub} acoes={<Link className="botao fantasma" to="/macro">{t.layout.telas.macro}</Link>}>
+          <LinhasXY series={curvas} formatoX={(x) => num(x, Number.isInteger(x) ? 0 : 1) + t.comum.sufixoAnos} formatoY={(x) => pct(x, 1)} rotuloX={t.comum.prazoAnos} altura={250} />
         </Cartao>
 
         <Cartao
           className="c6"
-          titulo={<>Operação de assessoria <SeloSimulado /></>}
-          sub={`Base de clientes simulada, ${mesAno(aucFinal.mes)}`}
-          acoes={<Link className="botao fantasma" to="/wealth">Abrir</Link>}
+          titulo={<>{v.assessoria} <SeloSimulado /></>}
+          sub={v.assessoriaSub(mesAno(aucFinal.mes))}
+          acoes={<Link className="botao fantasma" to="/wealth">{t.comum.abrir}</Link>}
         >
           <div className="linha-kpis" style={{ marginBottom: 0 }}>
-            <div><div className="kpi-rotulo">AUC</div><div className="destaque-numero num">{moedaCompacta(aucFinal.auc_final, 2)}</div></div>
-            <div><div className="kpi-rotulo">Captação líquida 12m</div><div className="destaque-numero num">{moedaCompacta(soma(t12.map((l) => l.captacao_liquida)))}</div></div>
-            <div><div className="kpi-rotulo">Clientes ativos</div><div className="destaque-numero num">{aucFinal.clientes_ativos.toLocaleString('pt-BR')}</div></div>
+            <div><div className="kpi-rotulo">{v.auc}</div><div className="destaque-numero num">{moedaCompacta(aucFinal.auc_final, 2)}</div></div>
+            <div><div className="kpi-rotulo">{v.captacao12}</div><div className="destaque-numero num">{moedaCompacta(soma(t12.map((l) => l.captacao_liquida)))}</div></div>
+            <div><div className="kpi-rotulo">{v.clientesAtivos}</div><div className="destaque-numero num">{inteiro(aucFinal.clientes_ativos)}</div></div>
           </div>
         </Cartao>
 
-        <Cartao className="c6" titulo="Laboratório quant" sub="Fora da amostra desde 2018, com custos" acoes={<Link className="botao fantasma" to="/laboratorio">Abrir</Link>}>
+        <Cartao className="c6" titulo={v.lab} sub={v.labSub} acoes={<Link className="botao fantasma" to="/laboratorio">{t.comum.abrir}</Link>}>
           <div className="linha-kpis" style={{ marginBottom: 0 }}>
-            <div><div className="kpi-rotulo">Sharpe da estratégia principal</div><div className="destaque-numero num">{num(principal?.sharpe, 2)}</div></div>
-            <div><div className="kpi-rotulo">Sharpe da melhor variante</div><div className="destaque-numero num">{num(melhor?.sharpe, 2)} <span className="fraco" style={{ fontSize: 14 }}>DSR {pct(melhor?.dsr, 0)}</span></div></div>
-            <div><div className="kpi-rotulo">Ibovespa no período</div><div className="destaque-numero num">{num(ibovEstr?.sharpe, 2)}</div></div>
+            <div><div className="kpi-rotulo">{v.sharpePrincipal}</div><div className="destaque-numero num">{num(principal?.sharpe, 2)}</div></div>
+            <div><div className="kpi-rotulo">{v.sharpeMelhor}</div><div className="destaque-numero num">{num(melhor?.sharpe, 2)} <span className="fraco" style={{ fontSize: 14 }}>DSR {pct(melhor?.dsr, 0)}</span></div></div>
+            <div><div className="kpi-rotulo">{v.ibovPeriodo}</div><div className="destaque-numero num">{num(ibovEstr?.sharpe, 2)}</div></div>
           </div>
-          <p className="cartao-nota">Nenhuma variante passa em 95% no Deflated Sharpe: o resultado está dentro do que se espera do acaso dado o número de tentativas.</p>
+          <p className="cartao-nota">{v.labNota}</p>
         </Cartao>
       </div>
     </>

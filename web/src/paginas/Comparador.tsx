@@ -5,6 +5,8 @@ import { GraficoSerie, type SerieLW } from '../componentes/graficos/Serie'
 import { MapaCalor } from '../componentes/graficos/svg'
 import { Cabecalho } from '../componentes/Layout'
 import { Tabela, type Coluna } from '../componentes/Tabela'
+import { useI18n } from '../i18n/contexto'
+import { cat } from '../i18n/estado'
 import { divergente, NEUTRO, SERIES } from '../lib/cores'
 import { useTabela, useTabelas, type Linha } from '../lib/dados'
 import {
@@ -20,20 +22,21 @@ export default function Comparador() {
   const [params, setParams] = useSearchParams()
   const tickers = (params.get('t') ?? '').split(',').map((t) => t.trim().toUpperCase()).filter(Boolean).slice(0, MAX)
   const painel = useTabela('mercado/painel')
+  const { t } = useI18n()
   const definir = (lista: string[]) => setParams(lista.length ? { t: lista.join(',') } : {}, { replace: true })
 
   return (
     <>
       <Cabecalho
-        titulo="Comparador de ativos"
-        descricao="Até cinco ativos lado a lado: retorno total, risco, correlação e fundamentos, todos na mesma janela de datas."
+        titulo={t.layout.titulos.comparar}
+        descricao={t.comparador.descricao}
       />
       <Estado estado={painel}>
         {(pn) => <Seletor painel={pn} tickers={tickers} definir={definir} />}
       </Estado>
       {tickers.length === 0 ? (
         <Cartao>
-          <Vazio texto="Escolha ativos acima, ou comece por um destes pares." />
+          <Vazio texto={t.comparador.escolha} />
           <div className="filtros" style={{ justifyContent: 'center' }}>
             {[['PETR4', 'PRIO3', 'VALE3'], ['ITUB4', 'BBDC4', 'BBAS3', 'BPAC11'], ['WEGE3', 'RAIL3', 'SUZB3'], ['HGLG11', 'KNRI11', 'XPLG11'], ['BOVA11', 'IVVB11', 'GOLD11']].map((g) => (
               <button key={g.join()} className="botao" onClick={() => definir(g)}>
@@ -51,6 +54,7 @@ export default function Comparador() {
 
 function Seletor(props: { painel: Linha[]; tickers: string[]; definir: (l: string[]) => void }) {
   const [texto, setTexto] = useState('')
+  const { t } = useI18n()
   const validos = new Set(props.painel.map((l) => l.ticker))
   const adicionar = () => {
     const t = texto.trim().toUpperCase()
@@ -59,11 +63,11 @@ function Seletor(props: { painel: Linha[]; tickers: string[]; definir: (l: strin
   }
   return (
     <div className="filtros" style={{ marginBottom: 16 }}>
-      {props.tickers.map((t, i) => (
-        <span key={t} className="ficha">
+      {props.tickers.map((tk, i) => (
+        <span key={tk} className="ficha">
           <i className="marcador" style={{ background: SERIES[i] }} />
-          <Link to={`/ativo/${t}`} className="ticker">{t}</Link>
-          <button aria-label={`Remover ${t}`} onClick={() => props.definir(props.tickers.filter((x) => x !== t))}>×</button>
+          <Link to={`/ativo/${tk}`} className="ticker">{tk}</Link>
+          <button aria-label={t.comum.remover(tk)} onClick={() => props.definir(props.tickers.filter((x) => x !== tk))}>×</button>
         </span>
       ))}
       {props.tickers.length < MAX && (
@@ -74,13 +78,13 @@ function Seletor(props: { painel: Linha[]; tickers: string[]; definir: (l: strin
           }}
           className="filtros"
         >
-          <input className="campo" list="lista-tickers" placeholder="Adicionar ativo" value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <input className="campo" list="lista-tickers" placeholder={t.comparador.adicionarAtivo} value={texto} onChange={(e) => setTexto(e.target.value)} />
           <datalist id="lista-tickers">
             {props.painel.map((l) => (
               <option key={l.ticker} value={l.ticker}>{l.nome}</option>
             ))}
           </datalist>
-          <button className="botao" type="submit">Adicionar</button>
+          <button className="botao" type="submit">{t.comparador.adicionar}</button>
         </form>
       )}
     </div>
@@ -91,6 +95,8 @@ function Comparacao({ tickers, painel }: { tickers: string[]; painel: Linha[] })
   const { pacotes, faltando, carregando } = useAtivos(tickers)
   const bench = useTabelas(['mercado/benchmarks'])
   const [periodo, setPeriodo] = useState<Periodo>('3a')
+  const { t } = useI18n()
+  const c = t.comparador
 
   const calc = useMemo(() => {
     if (!bench.dados || !pacotes.length) return null
@@ -141,54 +147,54 @@ function Comparacao({ tickers, painel }: { tickers: string[]; painel: Linha[] })
   }, [bench.dados, pacotes, tickers, periodo])
 
   if (carregando || !bench.dados) return <Carregando />
-  if (!calc) return <Vazio texto="Nenhum dos ativos foi encontrado." />
-  if (calc.curto) return <Vazio texto="Período em comum curto demais; escolha uma janela maior ou ativos com mais histórico." />
+  if (!calc) return <Vazio texto={c.nenhum} />
+  if (calc.curto) return <Vazio texto={c.curto} />
 
   const cols: Coluna[] = [
-    { chave: 'ticker', titulo: 'Ativo', render: (l) => <span className="com-marcador"><i className="marcador" style={{ background: l.cor }} /><span className="ticker">{l.ticker}</span></span> },
-    { chave: 'retorno', titulo: 'Retorno', numero: true, render: (l) => <Var x={l.retorno} /> },
-    { chave: 'cagr', titulo: 'Ao ano', numero: true, render: (l) => <Var x={l.cagr} /> },
-    { chave: 'vol', titulo: 'Volatilidade', numero: true, render: (l) => pct(l.vol) },
-    { chave: 'sharpe', titulo: 'Sharpe', numero: true, dica: 'Excesso sobre o CDI, anualizado', render: (l) => num(l.sharpe, 2) },
-    { chave: 'mdd', titulo: 'Drawdown máx.', numero: true, render: (l) => <span className="baixa">{pct(l.mdd)}</span> },
-    { chave: 'beta', titulo: 'Beta', numero: true, render: (l) => num(l.beta, 2) },
-    { chave: 'corr', titulo: 'Correl. Ibov', numero: true, render: (l) => num(l.corr, 2) },
-    { chave: 'var99', titulo: 'VaR 99% 1d', numero: true, dica: 'Histórico, na janela escolhida', render: (l) => pct(l.var99, 2) },
-    { chave: 'es975', titulo: 'ES 97,5%', numero: true, render: (l) => pct(l.es975, 2) },
+    { chave: 'ticker', titulo: t.comum.ativo, render: (l) => <span className="com-marcador"><i className="marcador" style={{ background: l.cor }} /><span className="ticker">{l.ticker}</span></span> },
+    { chave: 'retorno', titulo: c.retorno, numero: true, render: (l) => <Var x={l.retorno} /> },
+    { chave: 'cagr', titulo: c.aoAno, numero: true, render: (l) => <Var x={l.cagr} /> },
+    { chave: 'vol', titulo: c.volatilidade, numero: true, render: (l) => pct(l.vol) },
+    { chave: 'sharpe', titulo: 'Sharpe', numero: true, dica: t.comum.excessoCdi, render: (l) => num(l.sharpe, 2) },
+    { chave: 'mdd', titulo: c.drawdownMax, numero: true, render: (l) => <span className="baixa">{pct(l.mdd)}</span> },
+    { chave: 'beta', titulo: t.mercado.beta, numero: true, render: (l) => num(l.beta, 2) },
+    { chave: 'corr', titulo: c.correlIbov, numero: true, render: (l) => num(l.corr, 2) },
+    { chave: 'var99', titulo: c.var99, numero: true, dica: c.var99Dica, render: (l) => pct(l.var99, 2) },
+    { chave: 'es975', titulo: c.es975, numero: true, render: (l) => pct(l.es975, 2) },
   ]
   const fund = calc.ordem.map((t) => painel.find((l) => l.ticker === t)!).filter(Boolean)
   const linhasFund: { nome: string; f: (l: Linha) => string }[] = [
-    { nome: 'Setor', f: (l) => l.setor ?? '-' },
-    { nome: 'Valor de mercado', f: (l) => compacto(l.valor_mercado) },
-    { nome: 'P/L', f: (l) => num(l.p_l, 1) },
-    { nome: 'P/VP', f: (l) => num(l.p_vp, 2) },
-    { nome: 'EV/EBITDA', f: (l) => num(l.ev_ebitda, 1) },
-    { nome: 'Dividend yield 12m', f: (l) => pct(l.dy_12m) },
+    { nome: t.comum.setor, f: (l) => cat(l.setor) ?? '-' },
+    { nome: t.comum.valorMercado, f: (l) => compacto(l.valor_mercado) },
+    { nome: t.comum.multiplos.p_l, f: (l) => num(l.p_l, 1) },
+    { nome: t.comum.multiplos.p_vp, f: (l) => num(l.p_vp, 2) },
+    { nome: t.comum.multiplos.ev_ebitda, f: (l) => num(l.ev_ebitda, 1) },
+    { nome: c.dy12, f: (l) => pct(l.dy_12m) },
     { nome: 'ROE', f: (l) => pct(l.roe) },
-    { nome: 'Margem líquida', f: (l) => pct(l.margem_liquida) },
-    { nome: 'Dív. líquida / EBITDA', f: (l) => num(l.divida_liquida_ebitda, 2) },
-    { nome: 'Volume médio 21d', f: (l) => 'R$ ' + compacto(l.volume_medio_21d) },
+    { nome: c.margemLiquida, f: (l) => pct(l.margem_liquida) },
+    { nome: c.dividaEbitda, f: (l) => num(l.divida_liquida_ebitda, 2) },
+    { nome: c.volume21, f: (l) => 'R$ ' + compacto(l.volume_medio_21d) },
   ]
 
   return (
     <div className="grade">
-      {faltando.length > 0 && <div className="c12 aviso-simulado">Não encontrados: {faltando.join(', ')}</div>}
+      {faltando.length > 0 && <div className="c12 aviso-simulado">{c.naoEncontrados(faltando.join(', '))}</div>}
       <Cartao
         className="c12"
-        titulo="Retorno total no período"
-        sub={`Base 100, preço ajustado, ${calc.dias} pregões em comum`}
+        titulo={c.retornoTotal}
+        sub={c.retornoTotalSub(calc.dias)}
         acoes={<Segmentado opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} />}
-        nota="Referências em cinza: Ibovespa tracejado e CDI em linha fina."
+        nota={c.retornoTotalNota}
       >
         <GraficoSerie series={calc.norm} altura={340} formato={(v) => num(v, 1)} />
       </Cartao>
-      <Cartao className="c12" titulo="Métricas na janela">
+      <Cartao className="c12" titulo={c.metricas}>
         <Tabela linhas={calc.metricas} colunas={cols} />
       </Cartao>
-      <Cartao className="c7" titulo="Distância do topo" sub="Drawdown de cada ativo">
+      <Cartao className="c7" titulo={t.comum.distanciaTopo} sub={c.drawdownSub}>
         <GraficoSerie series={calc.dd} altura={260} formato={(v) => pct(v, 1)} />
       </Cartao>
-      <Cartao className="c5" titulo="Correlação dos retornos diários">
+      <Cartao className="c5" titulo={t.comum.correlacaoDiaria}>
         <MapaCalor
           linhas={calc.nomes}
           colunas={calc.nomes}
@@ -201,7 +207,7 @@ function Comparacao({ tickers, painel }: { tickers: string[]; painel: Linha[] })
         />
       </Cartao>
       {fund.some((l) => l.classe === 'acao') && (
-        <Cartao className="c12" titulo="Fundamentos na data-base">
+        <Cartao className="c12" titulo={c.fundamentos}>
           <div className="tabela-envoltorio">
             <table className="tabela">
               <thead>

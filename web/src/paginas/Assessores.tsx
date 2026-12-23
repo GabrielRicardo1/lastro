@@ -4,36 +4,34 @@ import { GraficoSerie } from '../componentes/graficos/Serie'
 import { Barras, BarrasH, MapaCalor } from '../componentes/graficos/svg'
 import { Cabecalho } from '../componentes/Layout'
 import { Tabela, type Coluna } from '../componentes/Tabela'
+import { useI18n } from '../i18n/contexto'
+import { cat } from '../i18n/estado'
 import { ALTA, BAIXA, MARCA, SERIES, sequencial } from '../lib/cores'
 import { useTabelas, type Linha } from '../lib/dados'
 import { compacto, inteiro, mesAno, moedaCompacta, num, pct, trimestre } from '../lib/formato'
 import { agrupar, pontos, soma } from '../lib/series'
 
 export default function Assessores() {
+  const { t } = useI18n()
   const estado = useTabelas(['bi/scorecard', 'bi/assessor_mensal', 'bi/funil', 'bi/pipeline', 'bi/retencao', 'bi/equipes'])
   return (
     <>
       <Cabecalho
-        titulo="Advisor BI"
-        descricao="Scorecard dos assessores em seis frentes, decomposição mensal do AUC, funil comercial, pipeline e retenção por safra de clientes."
+        titulo={t.layout.titulos.assessores}
+        descricao={t.assessores.descricao}
       />
-      <AvisoSimulado>Assessores, equipes, metas, oportunidades e clientes são fictícios. Nomes gerados aleatoriamente, sem relação com pessoas reais.</AvisoSimulado>
+      <AvisoSimulado>{t.assessores.aviso}</AvisoSimulado>
       <Estado estado={estado}>{([score, mensal, funil, pipe, ret, equipes]) => <Conteudo {...{ score, mensal, funil, pipe, ret, equipes }} />}</Estado>
     </>
   )
 }
 
-const FRENTES = [
-  { k: 'p_captacao', nome: 'Captação líquida' },
-  { k: 'p_receita', nome: 'Receita' },
-  { k: 'p_meta', nome: 'Atingimento da meta' },
-  { k: 'p_retencao', nome: 'Retenção' },
-  { k: 'p_conversao', nome: 'Conversão' },
-  { k: 'p_aderencia', nome: 'Aderência ao modelo' },
-]
+const FRENTES = ['p_captacao', 'p_receita', 'p_meta', 'p_retencao', 'p_conversao', 'p_aderencia']
 
 function Conteudo(p: { score: Linha[]; mensal: Linha[]; funil: Linha[]; pipe: Linha[]; ret: Linha[]; equipes: Linha[] }) {
   const [equipe, setEquipe] = useState('todas')
+  const { t } = useI18n()
+  const s = t.assessores
   const [sel, setSel] = useState<number>(p.score.find((l) => l.ranking_geral === 1)?.id_assessor)
   const doTime = (l: Linha) => equipe === 'todas' || l.id_equipe === equipe
   const score = p.score.filter(doTime)
@@ -41,32 +39,32 @@ function Conteudo(p: { score: Linha[]; mensal: Linha[]; funil: Linha[]; pipe: Li
 
   const cols: Coluna[] = [
     { chave: 'ranking_geral', titulo: '#', numero: true, render: (l) => l.ranking_geral },
-    { chave: 'nome', titulo: 'Assessor', render: (l) => <span className={l.id_assessor === sel ? 'marca' : ''}>{l.nome}{l.janela_incompleta && <span className="fraco pequeno" title="Menos de 12 meses na janela"> *</span>}</span> },
-    { chave: 'equipe', titulo: 'Equipe', render: (l) => <span className="fraco">{l.equipe}</span> },
-    { chave: 'senioridade', titulo: 'Nível', render: (l) => <span className="fraco">{l.senioridade}</span> },
-    { chave: 'auc', titulo: 'AUC', numero: true, render: (l) => compacto(l.auc) },
-    { chave: 'clientes_ativos', titulo: 'Clientes', numero: true, render: (l) => l.clientes_ativos },
-    { chave: 'captacao_liquida_12m', titulo: 'Capt. líq. 12m', numero: true, render: (l) => <span className={l.captacao_liquida_12m < 0 ? 'baixa' : ''}>{compacto(l.captacao_liquida_12m)}</span> },
-    { chave: 'atingimento_meta_12m', titulo: 'Meta', numero: true, render: (l) => pct(l.atingimento_meta_12m, 0) },
-    { chave: 'receita_12m', titulo: 'Receita 12m', numero: true, render: (l) => compacto(l.receita_12m) },
-    { chave: 'roa_12m', titulo: 'ROA', numero: true, render: (l) => pct(l.roa_12m, 2) },
-    { chave: 'taxa_evasao_12m', titulo: 'Evasão', numero: true, dica: 'Clientes perdidos sobre a base do início da janela mais os novos', render: (l) => pct(l.taxa_evasao_12m, 1) },
-    { chave: 'taxa_conversao_12m', titulo: 'Conversão', numero: true, render: (l) => pct(l.taxa_conversao_12m, 0) },
-    { chave: 'pct_desenquadrados', titulo: 'Desenq.', numero: true, render: (l) => pct(l.pct_desenquadrados, 1) },
-    { chave: 'score', titulo: 'Score', numero: true, dica: 'Média dos percentis nas seis frentes', render: (l) => <b className="num">{num(l.score * 100, 0)}</b> },
+    { chave: 'nome', titulo: s.assessor, render: (l) => <span className={l.id_assessor === sel ? 'marca' : ''}>{l.nome}{l.janela_incompleta && <span className="fraco pequeno" title={s.janelaIncompleta}> *</span>}</span> },
+    { chave: 'equipe', titulo: s.equipe, valor: (l) => cat(l.equipe), render: (l) => <span className="fraco">{cat(l.equipe)}</span> },
+    { chave: 'senioridade', titulo: s.nivel, valor: (l) => cat(l.senioridade), render: (l) => <span className="fraco">{cat(l.senioridade)}</span> },
+    { chave: 'auc', titulo: s.auc, numero: true, render: (l) => compacto(l.auc) },
+    { chave: 'clientes_ativos', titulo: s.clientes, numero: true, render: (l) => l.clientes_ativos },
+    { chave: 'captacao_liquida_12m', titulo: s.captacao12, numero: true, render: (l) => <span className={l.captacao_liquida_12m < 0 ? 'baixa' : ''}>{compacto(l.captacao_liquida_12m)}</span> },
+    { chave: 'atingimento_meta_12m', titulo: s.meta, numero: true, render: (l) => pct(l.atingimento_meta_12m, 0) },
+    { chave: 'receita_12m', titulo: s.receita12, numero: true, render: (l) => compacto(l.receita_12m) },
+    { chave: 'roa_12m', titulo: s.roa, numero: true, render: (l) => pct(l.roa_12m, 2) },
+    { chave: 'taxa_evasao_12m', titulo: s.evasao, numero: true, dica: s.evasaoDica, render: (l) => pct(l.taxa_evasao_12m, 1) },
+    { chave: 'taxa_conversao_12m', titulo: s.conversao, numero: true, render: (l) => pct(l.taxa_conversao_12m, 0) },
+    { chave: 'pct_desenquadrados', titulo: s.desenq, numero: true, render: (l) => pct(l.pct_desenquadrados, 1) },
+    { chave: 'score', titulo: s.score, numero: true, dica: s.scoreDica, render: (l) => <b className="num">{num(l.score * 100, 0)}</b> },
   ]
 
   return (
     <>
       <div className="filtros" style={{ marginBottom: 14 }}>
-        <Segmentado opcoes={[{ valor: 'todas', rotulo: 'Todas as equipes' }, ...p.equipes.map((e) => ({ valor: e.id_equipe as string, rotulo: e.equipe as string }))]} valor={equipe} onChange={setEquipe} />
+        <Segmentado opcoes={[{ valor: 'todas', rotulo: s.todasEquipes }, ...p.equipes.map((e) => ({ valor: e.id_equipe as string, rotulo: cat(e.equipe as string) }))]} valor={equipe} onChange={setEquipe} />
       </div>
       <div className="grade">
         <Cartao
           className="c12"
-          titulo="Scorecard de 12 meses"
-          sub="Clique em um assessor para ver o detalhe. Score = média dos percentis em captação, receita, meta, retenção, conversão e aderência."
-          nota="* assessor com menos de 12 meses na janela: os números de 12m cobrem só o período em que esteve na casa."
+          titulo={s.scorecard}
+          sub={s.scorecardSub}
+          nota={s.scorecardNota}
         >
           <Tabela linhas={score} colunas={cols} ordemInicial={{ chave: 'ranking_geral' }} aoClicar={(l) => setSel(l.id_assessor)} porPagina={15} nomeCsv="scorecard_simulado" />
         </Cartao>
@@ -81,26 +79,28 @@ function Conteudo(p: { score: Linha[]; mensal: Linha[]; funil: Linha[]; pipe: Li
 
 function Detalhe({ a, mensal }: { a: Linha; mensal: Linha[] }) {
   const ult = mensal.slice(-24)
+  const { t } = useI18n()
+  const s = t.assessores
   return (
     <>
       <div className="c12 linha-kpis" style={{ marginBottom: 0 }}>
-        <Kpi rotulo={a.nome} valor={`#${a.ranking_geral}`} detalhe={`${a.equipe}, ${a.senioridade}, ${a.certificacao}, ${a.meses_de_casa} meses de casa`} />
-        <Kpi rotulo="AUC" valor={moedaCompacta(a.auc)} detalhe={`${a.clientes_ativos} clientes, média ${moedaCompacta(a.auc_por_cliente)}`} />
-        <Kpi rotulo="Captação líquida 12m" valor={moedaCompacta(a.captacao_liquida_12m)} detalhe={`meta ${moedaCompacta(a.meta_12m)}, ${pct(a.atingimento_meta_12m, 0)}`} />
-        <Kpi rotulo="Receita 12m" valor={moedaCompacta(a.receita_12m)} detalhe={`ROA ${pct(a.roa_12m, 2)}`} />
-        <Kpi rotulo="Clientes vs CDI" valor={<Var x={a.excesso_cdi_12m_ponderado} />} detalhe="excesso sobre o CDI em 12m, ponderado por AUC" />
+        <Kpi rotulo={a.nome} valor={`#${a.ranking_geral}`} detalhe={s.mesesCasa(cat(a.equipe), cat(a.senioridade), a.certificacao, a.meses_de_casa)} />
+        <Kpi rotulo={s.auc} valor={moedaCompacta(a.auc)} detalhe={s.clientesMedia(a.clientes_ativos, moedaCompacta(a.auc_por_cliente))} />
+        <Kpi rotulo={s.captacaoLiquida12} valor={moedaCompacta(a.captacao_liquida_12m)} detalhe={s.metaDetalhe(moedaCompacta(a.meta_12m), pct(a.atingimento_meta_12m, 0))} />
+        <Kpi rotulo={s.receita12} valor={moedaCompacta(a.receita_12m)} detalhe={s.roaValor(pct(a.roa_12m, 2))} />
+        <Kpi rotulo={s.clientesCdi} valor={<Var x={a.excesso_cdi_12m_ponderado} />} detalhe={s.clientesCdiDetalhe} />
       </div>
-      <Cartao className="c4" titulo="Percentil em cada frente" sub="Contra os demais assessores ativos">
-        <BarrasH itens={FRENTES.map((f) => ({ rotulo: f.nome, valor: a[f.k] }))} cor={MARCA} formato={(v) => num(v * 100, 0)} larguraRotulo={150} alturaLinha={30} />
+      <Cartao className="c4" titulo={s.percentil} sub={s.percentilSub}>
+        <BarrasH itens={FRENTES.map((f) => ({ rotulo: s.frentes[f], valor: a[f] }))} cor={MARCA} formato={(v) => num(v * 100, 0)} larguraRotulo={150} alturaLinha={30} />
       </Cartao>
-      <Cartao className="c8" titulo="Decomposição mensal" sub="Captação líquida (com troca de assessor separada) e efeito de mercado, últimos 24 meses">
+      <Cartao className="c8" titulo={s.decomposicao} sub={s.decomposicaoSub}>
         <Barras
           categorias={ult.map((l) => l.mes)}
           series={[
-            { nome: 'Captação bruta', cor: SERIES[0], valores: ult.map((l) => l.captacao_bruta) },
-            { nome: 'Evasão', cor: SERIES[1], valores: ult.map((l) => -l.evasao) },
-            { nome: 'Mercado', cor: SERIES[2], valores: ult.map((l) => l.efeito_mercado) },
-            { nome: 'Troca de assessor', cor: SERIES[3], valores: ult.map((l) => l.transferencia_interna) },
+            { nome: s.captacaoBruta, cor: SERIES[0], valores: ult.map((l) => l.captacao_bruta) },
+            { nome: s.evasao, cor: SERIES[1], valores: ult.map((l) => -l.evasao) },
+            { nome: s.mercado, cor: SERIES[2], valores: ult.map((l) => l.efeito_mercado) },
+            { nome: s.trocaAssessor, cor: SERIES[3], valores: ult.map((l) => l.transferencia_interna) },
           ]}
           empilhado
           rotulo={mesAno}
@@ -109,8 +109,8 @@ function Detalhe({ a, mensal }: { a: Linha; mensal: Linha[] }) {
           maxRotulos={8}
         />
       </Cartao>
-      <Cartao className="c12" titulo="AUC do assessor" sub="Fim de cada mês">
-        <GraficoSerie series={[{ nome: 'AUC', cor: SERIES[0], tipo: 'area', pontos: pontos(mensal, 'mes', 'auc_final') }]} altura={200} formato={(v) => compacto(v)} legenda={false} />
+      <Cartao className="c12" titulo={s.aucAssessor} sub={s.fimMes}>
+        <GraficoSerie series={[{ nome: s.auc, cor: SERIES[0], tipo: 'area', pontos: pontos(mensal, 'mes', 'auc_final') }]} altura={200} formato={(v) => compacto(v)} legenda={false} />
       </Cartao>
     </>
   )
@@ -121,15 +121,17 @@ function Funil({ funil }: { funil: Linha[] }) {
   const porTri = agrupar(funil.filter((l) => tri.includes(l.trimestre)), (l) => l.trimestre)
   const ult4 = funil.filter((l) => tri.slice(-5, -1).includes(l.trimestre))
   const porTipo = agrupar(ult4, (l) => l.tipo)
+  const { t } = useI18n()
+  const s = t.assessores
   return (
     <>
-      <Cartao className="c7" titulo="Funil por trimestre de criação" sub="Oportunidades ganhas, perdidas e ainda abertas">
+      <Cartao className="c7" titulo={s.funil} sub={s.funilSub}>
         <Barras
           categorias={tri}
           series={[
-            { nome: 'Ganhas', cor: ALTA, valores: tri.map((t) => soma(porTri.get(t)!.map((l) => l.ganhas))) },
-            { nome: 'Perdidas', cor: BAIXA, valores: tri.map((t) => soma(porTri.get(t)!.map((l) => l.perdidas))) },
-            { nome: 'Em aberto', cor: SERIES[5], valores: tri.map((t) => soma(porTri.get(t)!.map((l) => l.em_aberto))) },
+            { nome: s.ganhas, cor: ALTA, valores: tri.map((q) => soma(porTri.get(q)!.map((l) => l.ganhas))) },
+            { nome: s.perdidas, cor: BAIXA, valores: tri.map((q) => soma(porTri.get(q)!.map((l) => l.perdidas))) },
+            { nome: s.emAberto, cor: SERIES[5], valores: tri.map((q) => soma(porTri.get(q)!.map((l) => l.em_aberto))) },
           ]}
           empilhado
           rotulo={trimestre}
@@ -137,16 +139,16 @@ function Funil({ funil }: { funil: Linha[] }) {
           altura={250}
         />
       </Cartao>
-      <Cartao className="c5" titulo="Conversão por tipo" sub="Últimos 4 trimestres completos, oportunidades já fechadas">
+      <Cartao className="c5" titulo={s.conversaoTipo} sub={s.conversaoTipoSub}>
         <div className="rolagem-x">
         <table className="tabela">
           <thead>
             <tr>
-              <th>Tipo</th>
-              <th className="direita">Criadas</th>
-              <th className="direita">Conversão</th>
-              <th className="direita">Ciclo médio</th>
-              <th className="direita">Valor ganho</th>
+              <th>{s.tipo}</th>
+              <th className="direita">{s.criadas}</th>
+              <th className="direita">{s.conversao}</th>
+              <th className="direita">{s.cicloMedio}</th>
+              <th className="direita">{s.valorGanho}</th>
             </tr>
           </thead>
           <tbody>
@@ -155,10 +157,10 @@ function Funil({ funil }: { funil: Linha[] }) {
               const ciclo = soma(ls.map((l) => (l.ciclo_medio_dias ?? 0) * l.ganhas)) / (g || 1)
               return (
                 <tr key={tipo}>
-                  <td>{tipo}</td>
+                  <td>{cat(tipo)}</td>
                   <td className="direita">{inteiro(soma(ls.map((l) => l.criadas)))}</td>
                   <td className="direita">{pct(g / (g + pe || 1), 0)}</td>
-                  <td className="direita">{num(ciclo, 0)} dias</td>
+                  <td className="direita">{s.dias(num(ciclo, 0))}</td>
                   <td className="direita">{moedaCompacta(soma(ls.map((l) => l.valor_ganho)))}</td>
                 </tr>
               )
@@ -172,20 +174,24 @@ function Funil({ funil }: { funil: Linha[] }) {
 }
 
 function Pipeline({ pipe }: { pipe: Linha[] }) {
-  const etapa = (cat: string) => {
-    const g = agrupar(pipe.filter((l) => l.categoria === cat), (l) => l.item)
+  const { t } = useI18n()
+  const s = t.assessores
+  const etapa = (categoria: string) => {
+    const g = agrupar(pipe.filter((l) => l.categoria === categoria), (l) => l.item)
     return [...g].map(([item, ls]) => ({ item, n: soma(ls.map((l) => l.oportunidades)), valor: soma(ls.map((l) => l.valor)) }))
   }
-  const ORDEM = ['prospecção', 'reunião', 'proposta']
+  const ORDEM = ['prospecção', 'reunião', 'proposta'] // i18n-ignore (chaves dos dados)
+  // i18n-ignore
   const abertas = etapa('em aberto').sort((a, b) => ORDEM.indexOf(a.item) - ORDEM.indexOf(b.item))
+  // i18n-ignore
   const perdas = etapa('motivo de perda').sort((a, b) => b.n - a.n)
   return (
     <>
-      <Cartao className="c6" titulo="Pipeline em aberto" sub="Valor potencial por etapa">
-        <BarrasH itens={abertas.map((e) => ({ rotulo: `${e.item} (${e.n})`, valor: e.valor }))} cor={SERIES[0]} formato={(v) => moedaCompacta(v)} larguraRotulo={130} alturaLinha={32} />
+      <Cartao className="c6" titulo={s.pipeline} sub={s.pipelineSub}>
+        <BarrasH itens={abertas.map((e) => ({ rotulo: `${cat(e.item)} (${e.n})`, valor: e.valor }))} cor={SERIES[0]} formato={(v) => moedaCompacta(v)} larguraRotulo={130} alturaLinha={32} />
       </Cartao>
-      <Cartao className="c6" titulo="Motivos de perda" sub="Oportunidades perdidas nos últimos 12 meses">
-        <BarrasH itens={perdas.map((e) => ({ rotulo: e.item, valor: e.n }))} cor={SERIES[1]} formato={(v) => inteiro(v)} larguraRotulo={160} alturaLinha={32} />
+      <Cartao className="c6" titulo={s.perdas} sub={s.perdasSub}>
+        <BarrasH itens={perdas.map((e) => ({ rotulo: cat(e.item), valor: e.n }))} cor={SERIES[1]} formato={(v) => inteiro(v)} larguraRotulo={160} alturaLinha={32} />
       </Cartao>
     </>
   )
@@ -195,6 +201,8 @@ const MESES_RET = [3, 6, 12, 18, 24, 36, 48, 60, 72]
 
 function Retencao({ ret }: { ret: Linha[] }) {
   const [base, setBase] = useState<'retencao_clientes' | 'retencao_auc'>('retencao_clientes')
+  const { t } = useI18n()
+  const s = t.assessores
   const { anos, mapa, peso } = useMemo(() => {
     const mapa = new Map<string, { s: number; w: number }>()
     for (const l of ret) {
@@ -212,19 +220,19 @@ function Retencao({ ret }: { ret: Linha[] }) {
   return (
     <Cartao
       className="c12"
-      titulo="Retenção por safra de entrada"
-      sub="Média das safras mensais de cada ano, ponderada pelo número de clientes"
+      titulo={s.retencao}
+      sub={s.retencaoSub}
       acoes={
         <Segmentado
           opcoes={[
-            { valor: 'retencao_clientes', rotulo: 'Clientes' },
-            { valor: 'retencao_auc', rotulo: 'AUC' },
+            { valor: 'retencao_clientes', rotulo: s.clientes },
+            { valor: 'retencao_auc', rotulo: s.auc },
           ]}
           valor={base}
           onChange={setBase}
         />
       }
-      nota="Retenção de AUC compara o patrimônio atual da safra com o inicial: passa de 100% quando aportes e rendimento superam as saídas."
+      nota={s.retencaoNota}
     >
       <MapaCalor
         linhas={anos.map((a) => `${a} (${inteiro(peso.get(a))})`)}
@@ -236,7 +244,7 @@ function Retencao({ ret }: { ret: Linha[] }) {
         cor={(v) => sequencial((v - 0.6) / 0.6)}
         formato={(v) => pct(v, 0)}
         mostrarValores
-        rotuloColuna={(c) => `${c}m`}
+        rotuloColuna={(c) => s.meses(c)}
         larguraRotulo={110}
         alturaCelula={28}
       />

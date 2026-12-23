@@ -1,5 +1,6 @@
 // Carteira do usuário: fica só no navegador (localStorage). Nada é enviado.
 import { useEffect, useState } from 'react'
+import { dic } from '../i18n/estado'
 
 export type Posicao = { ticker: string; quantidade: number; precoMedio?: number | null }
 
@@ -45,7 +46,7 @@ export function lerCsv(texto: string): { itens: Posicao[]; erros: string[] } {
     const quantidade = Number(String(qt ?? '').replace(/\./g, '').replace(',', '.'))
     const preco = pm ? Number(String(pm).replace(/\./g, '').replace(',', '.')) : null
     if (!tk || !isFinite(quantidade) || quantidade <= 0) {
-      erros.push(`linha ${n + 1}: "${linha}"`)
+      erros.push(dic().carteira.linhaCsv(n + 1, linha))
       continue
     }
     itens.push({ ticker: tk.toUpperCase(), quantidade, precoMedio: preco && isFinite(preco) ? preco : null })

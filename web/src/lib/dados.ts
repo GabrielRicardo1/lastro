@@ -1,6 +1,7 @@
 // Acesso aos dados. Por padrão lê os JSON estáticos gerados pelo exportador
 // (web/public/data); com VITE_API=1 lê os mesmos pacotes da API.
 import { useEffect, useMemo, useState } from 'react'
+import { dic } from '../i18n/estado'
 
 export type Tabela = { colunas: string[]; dados: unknown[][] }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -17,7 +18,7 @@ export function carregar<T = unknown>(nome: string): Promise<T> {
   let p = cache.get(nome)
   if (!p) {
     p = fetch(url(nome)).then((r) => {
-      if (!r.ok) throw new Error(r.status === 404 ? `não encontrado: ${nome}` : `erro ${r.status} ao carregar ${nome}`)
+      if (!r.ok) throw new Error(r.status === 404 ? dic().comum.naoEncontrado(nome) : dic().comum.erroHttp(r.status, nome))
       return r.json()
     })
     p.catch(() => cache.delete(nome))

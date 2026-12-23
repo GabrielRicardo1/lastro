@@ -17,7 +17,9 @@ import {
   type Time,
 } from 'lightweight-charts'
 import { EIXO, GRADE, TEXTO2 } from '../../lib/cores'
-import { data as fmtData } from '../../lib/formato'
+import { useI18n } from '../../i18n/contexto'
+import { dic } from '../../i18n/estado'
+import { data as fmtData, localizacao, numLivre } from '../../lib/formato'
 
 export type Ponto = { time: string; value: number }
 export type SerieLW = {
@@ -31,9 +33,7 @@ export type SerieLW = {
   formato?: (v: number) => string
 }
 
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-
-// marcas do eixo de tempo no mesmo padrão do resto do site (jan/25, 2025, 15/03)
+// marcas do eixo de tempo no mesmo padrão do resto do site (jan/25, 2025, 15/03; em EN Jan '25, 2025, 03/15)
 function marcaTempo(t: Time, tipo: TickMarkType) {
   let a: number, m: number, d: number
   if (typeof t === 'string') [a, m, d] = t.split('-').map(Number)
@@ -42,8 +42,9 @@ function marcaTempo(t: Time, tipo: TickMarkType) {
     ;[a, m, d] = [dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()]
   } else ({ year: a, month: m, day: d } = t)
   if (tipo === TickMarkType.Year) return String(a)
-  if (tipo === TickMarkType.Month) return `${MESES[m - 1]}/${String(a).slice(2)}`
-  return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`
+  const f = dic().fmt
+  if (tipo === TickMarkType.Month) return f.mesAno(f.meses[m - 1], String(a).slice(2))
+  return f.diaMes(String(d).padStart(2, '0'), String(m).padStart(2, '0'))
 }
 
 // a biblioteca liga a linha por cima de pontos vazios; um NaN em `pontos` marca buraco
@@ -80,7 +81,7 @@ export const opcoesBase = (formato: (v: number) => string) => ({
     vertLine: { color: '#566078', labelBackgroundColor: '#2a3346' },
     horzLine: { color: '#566078', labelBackgroundColor: '#2a3346' },
   },
-  localization: { locale: 'pt-BR', priceFormatter: formato, dateFormat: 'dd/MM/yyyy' },
+  localization: localizacao(formato),
   autoSize: true,
 })
 
@@ -97,7 +98,8 @@ export function GraficoSerie(props: {
   const grafico = useRef<IChartApi | null>(null)
   const [leitura, setLeitura] = useState<Leitura | null>(null)
   const [ocultas, setOcultas] = useState<Set<string>>(new Set())
-  const formato = props.formato ?? ((v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }))
+  const { t, idioma } = useI18n()
+  const formato = props.formato ?? ((v: number) => numLivre(v, 2))
 
   useEffect(() => {
     if (!caixa.current) return
@@ -117,7 +119,7 @@ export function GraficoSerie(props: {
     g.applyOptions({
       rightPriceScale: { mode: props.logaritmica ? 1 : 0 },
       leftPriceScale: { visible: props.series.some((s) => s.escala === 'left') },
-      localization: { locale: 'pt-BR', priceFormatter: formato, dateFormat: 'dd/MM/yyyy' },
+      localization: localizacao(formato),
     })
     const criadas: { s: ISeriesApi<SeriesType>; def: SerieLW }[] = []
     for (const def of props.series) {
@@ -171,6 +173,12 @@ export function GraficoSerie(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.series, props.altura, props.logaritmica, ocultas])
 
+  // troca de idioma: eixo de tempo, rótulo do cursor e formato dos preços
+  useEffect(() => {
+    grafico.current?.applyOptions({ localization: localizacao(formato), timeScale: { tickMarkFormatter: marcaTempo } })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idioma])
+
   const larg = leitura?.larg ?? 0
   return (
     <div>
@@ -188,7 +196,7 @@ export function GraficoSerie(props: {
                   return n
                 })
               }
-              title="Mostrar ou esconder"
+              title={t.comum.mostrarEsconder}
             >
               <i className={`marcador ${s.tipo === 'histograma' ? '' : 'linha'}`} style={{ background: s.cor }} />
               {s.nome}

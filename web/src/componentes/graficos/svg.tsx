@@ -2,11 +2,12 @@
 // calor, dispersão, cascata e linhas XY. Marcas finas, grade discreta, dica
 // no hover e texto sempre na cor de texto (a cor da série fica na marca).
 import { useMemo, useState, type ReactNode } from 'react'
+import { dic, locale } from '../../i18n/estado'
 import { ALTA, BAIXA, NEUTRO, SERIES } from '../../lib/cores'
 import { Dica, escala, limites, LinhaDica, marcas, useLargura } from './comum'
 
 type Fmt = (v: number) => string
-const padrao: Fmt = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+const padrao: Fmt = (v) => v.toLocaleString(locale(), { maximumFractionDigits: 2 })
 
 /** Retângulo com cantos arredondados só na ponta do dado (longe da linha de base). */
 function barra(x: number, y0: number, y1: number, w: number, r = 3) {
@@ -141,7 +142,7 @@ export function Barras(props: {
             <LinhaDica key={s.nome} cor={props.corPorSinal ? undefined : s.cor} nome={s.nome} valor={s.valores[foco] === null ? '-' : f(s.valores[foco]!)} />
           ))}
           {props.empilhado && props.series.length > 1 && (
-            <LinhaDica nome="Total" valor={f(props.series.reduce((a, s) => a + (s.valores[foco] ?? 0), 0))} />
+            <LinhaDica nome={dic().comum.total} valor={f(props.series.reduce((a, s) => a + (s.valores[foco] ?? 0), 0))} />
           )}
         </Dica>
       )}
@@ -152,9 +153,8 @@ export function Barras(props: {
 // ------------------------------------------------------- barras horizontais
 export type ItemH = { rotulo: string; valor: number | null; cor?: string; detalhe?: ReactNode; aoClicar?: () => void }
 
-// nomes de setor da B3 longos demais para a coluna de rótulos
-const CURTOS: Record<string, string> = { 'Petróleo, gás e biocombustíveis': 'Petróleo e gás', 'Tecnologia da informação': 'Tecnologia' }
-const curto = (r: string) => { const c = CURTOS[r] ?? r; return c.length > 22 ? c.slice(0, 21) + '…' : c }
+// nomes de setor da B3 longos demais para a coluna de rótulos (por idioma, no dicionário)
+const curto = (r: string) => { const c = dic().graficos.curtos.find(([n]) => n === r)?.[1] ?? r; return c.length > 22 ? c.slice(0, 21) + '…' : c }
 
 export function BarrasH(props: { itens: ItemH[]; formato?: Fmt; corPorSinal?: boolean; larguraRotulo?: number; alturaLinha?: number; cor?: string }) {
   const [ref, largura] = useLargura()
@@ -256,7 +256,7 @@ export function MapaCalor(props: {
           ) : (
             <>
               <div className="dica-titulo">{props.linhas[foco[0]]} · {rc(props.colunas[foco[1]])}</div>
-              <LinhaDica nome="Valor" valor={props.valor(foco[0], foco[1]) === null ? '-' : f(props.valor(foco[0], foco[1])!)} />
+              <LinhaDica nome={dic().comum.valor} valor={props.valor(foco[0], foco[1]) === null ? '-' : f(props.valor(foco[0], foco[1])!)} />
             </>
           )}
         </Dica>

@@ -1,6 +1,7 @@
 // Se uma tela quebrar, o erro fica nela: a navegação lateral continua funcionando
 // e dá para tentar de novo sem recarregar o site inteiro.
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { dicionario, type Idioma } from '../i18n/estado'
 
 // depois de um deploy novo, uma aba aberta ainda aponta para os pedaços antigos do
 // bundle, que não existem mais; nesse caso recarregar resolve, e só uma vez por sessão
@@ -19,7 +20,7 @@ export function recarregarUmaVez() {
   return true
 }
 
-type Props = { children: ReactNode; chave: string }
+type Props = { children: ReactNode; chave: string; idioma: Idioma }
 type Estado = { erro: Error | null }
 
 export class Protecao extends Component<Props, Estado> {
@@ -41,12 +42,13 @@ export class Protecao extends Component<Props, Estado> {
 
   render() {
     if (!this.state.erro) return this.props.children
+    const t = dicionario(this.props.idioma).protecao
     return (
       <div className="estado erro" role="alert">
-        <strong>Esta tela não carregou.</strong>
-        <span>As outras seguem funcionando pelo menu ao lado.</span>
+        <strong>{t.titulo}</strong>
+        <span>{t.texto}</span>
         <button className="botao" onClick={() => this.setState({ erro: null })}>
-          Tentar de novo
+          {t.tentar}
         </button>
       </div>
     )

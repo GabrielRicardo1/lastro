@@ -4,7 +4,7 @@
 
 Plataforma de análise de investimentos pensada para quem trabalha com isso: assessor, especialista de renda variável, wealth manager, gestor comercial. Junta dados públicos de mercado da B3, CVM, Banco Central e Tesouro com uma operação de assessoria simulada e um laboratório quantitativo.
 
-O projeto vai da ingestão até a tela: Python baixa e carrega as fontes, dbt modela e testa no Postgres, um export gera JSON estático e o front em React + TypeScript lê esses arquivos.
+O projeto vai da ingestão até a tela: Python baixa e carrega as fontes, dbt modela e testa no Postgres, um export gera JSON estático e o front em React + TypeScript lê esses arquivos. A interface tem versão em português e em inglês, com a troca PT-BR/EN no topo.
 
 ![Visão geral](docs/img/visao.png)
 

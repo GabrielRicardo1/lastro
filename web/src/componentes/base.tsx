@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { useI18n } from '../i18n/contexto'
+import { locale } from '../i18n/estado'
 
 export function Cartao(props: {
   titulo?: ReactNode
@@ -35,39 +37,44 @@ export function Kpi(props: { rotulo: ReactNode; valor: ReactNode; detalhe?: Reac
   )
 }
 
-export const SeloSimulado = () => (
-  <span className="selo selo-simulado" title="Dados gerados por simulação, não são de clientes reais">
-    Simulado
-  </span>
-)
+export function SeloSimulado() {
+  const { t } = useI18n()
+  return (
+    <span className="selo selo-simulado" title={t.comum.simuladoDica}>
+      {t.comum.simulado}
+    </span>
+  )
+}
 
 export const SeloFonte = ({ fonte }: { fonte: string }) => <span className="selo selo-real">{fonte}</span>
 
 export function AvisoSimulado({ children }: { children?: ReactNode }) {
+  const { t } = useI18n()
   return (
     <div className="aviso-simulado" role="note">
       <SeloSimulado />
       <span>
-        {children ??
-          'Operação de assessoria simulada: clientes, assessores, fluxos e receitas são fictícios, gerados com semente fixa. Os produtos rendem o retorno real de mercado de cada mês; só multimercado, fundo de ações e previdência usam séries sintéticas.'}
+        {children ?? t.comum.avisoSimulado}
       </span>
     </div>
   )
 }
 
-export function Carregando({ texto = 'Carregando' }: { texto?: string }) {
+export function Carregando({ texto }: { texto?: string }) {
+  const { t } = useI18n()
   return (
     <div className="estado" role="status">
       <div className="carregando-barra" />
-      <span>{texto}</span>
+      <span>{texto ?? t.comum.carregando}</span>
     </div>
   )
 }
 
 export function Erro({ mensagem }: { mensagem: string }) {
+  const { t } = useI18n()
   return (
     <div className="estado erro" role="alert">
-      Não foi possível carregar os dados ({mensagem}).
+      {t.comum.erroCarregar(mensagem)}
     </div>
   )
 }
@@ -134,7 +141,7 @@ export function Var({ x, casas = 1, children }: { x: number | null | undefined; 
       {children ??
         (x === null || x === undefined || !isFinite(x)
           ? '-'
-          : (x > 0 ? '+' : '') + (x * 100).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) + '%')}
+          : (x > 0 ? '+' : '') + (x * 100).toLocaleString(locale(), { minimumFractionDigits: casas, maximumFractionDigits: casas }) + '%')}
     </span>
   )
 }

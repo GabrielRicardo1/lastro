@@ -6,10 +6,12 @@ import { GraficoVelas } from '../componentes/graficos/Velas'
 import { Barras, BarrasH } from '../componentes/graficos/svg'
 import { Cabecalho } from '../componentes/Layout'
 import { Tabela, type Coluna } from '../componentes/Tabela'
+import { useI18n } from '../i18n/contexto'
+import { cat, tiposProvento } from '../i18n/estado'
 import { BAIXA, MARCA, NEUTRO, SERIES } from '../lib/cores'
 import { useTabela, type Linha } from '../lib/dados'
 import { serieDrawdown, quantil } from '../lib/estatistica'
-import { compacto, data, moedaCompacta, num, pct, trimestre } from '../lib/formato'
+import { compacto, data, inteiro, moeda, moedaCompacta, num, pct, trimestre } from '../lib/formato'
 import { agrupar, base100, carregarAtivo, inicioPeriodo, PERIODOS, pontos, soma, type PacoteAtivo, type Periodo } from '../lib/series'
 
 type Aba = 'grafico' | 'desempenho' | 'fundamentos' | 'multiplos' | 'proventos' | 'risco' | 'sinal'
@@ -19,6 +21,8 @@ export default function Ativo() {
   const [pacote, setPacote] = useState<PacoteAtivo | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [aba, setAba] = useState<Aba>('grafico')
+  const { t } = useI18n()
+  const a = t.ativo
 
   useEffect(() => {
     let vivo = true
@@ -35,10 +39,10 @@ export default function Ativo() {
   if (erro)
     return (
       <div className="estado erro" role="alert">
-        <strong>{ticker.toUpperCase()} não está entre os ativos acompanhados.</strong>
-        <span>O Lastro cobre as ações e fundos listados no Equity desk.</span>
+        <strong>{a.naoAcompanhado(ticker.toUpperCase())}</strong>
+        <span>{a.cobertura}</span>
         <Link className="botao" to="/mercado">
-          Abrir o Equity desk
+          {a.abrirDesk}
         </Link>
       </div>
     )
@@ -46,17 +50,17 @@ export default function Ativo() {
   const pn = pacote.painel
   const acao = pn.classe === 'acao'
   const abas: { valor: Aba; rotulo: string }[] = [
-    { valor: 'grafico', rotulo: 'Gráfico' },
-    { valor: 'desempenho', rotulo: 'Desempenho' },
+    { valor: 'grafico', rotulo: a.abas.grafico },
+    { valor: 'desempenho', rotulo: a.abas.desempenho },
     ...(acao
-      ? ([
-          { valor: 'fundamentos', rotulo: 'Fundamentos' },
-          { valor: 'multiplos', rotulo: 'Múltiplos' },
-        ] as const)
+      ? [
+          { valor: 'fundamentos' as const, rotulo: a.abas.fundamentos },
+          { valor: 'multiplos' as const, rotulo: a.abas.multiplos },
+        ]
       : []),
-    { valor: 'proventos', rotulo: 'Proventos' },
-    { valor: 'risco', rotulo: 'Risco e fatores' },
-    { valor: 'sinal', rotulo: 'Sinal técnico' },
+    { valor: 'proventos', rotulo: a.abas.proventos },
+    { valor: 'risco', rotulo: a.abas.risco },
+    { valor: 'sinal', rotulo: a.abas.sinal },
   ]
   const abaAtual = abas.some((a) => a.valor === aba) ? aba : 'grafico'
 
@@ -71,34 +75,34 @@ export default function Ativo() {
         }
         descricao={
           <>
-            {[{ acao: 'Ação', fii: 'Fundo imobiliário', etf: 'ETF' }[pn.classe as string], pn.setor, pn.subsetor, pn.segmento_listagem].filter(Boolean).join(' · ')}
+            {[a.classes[pn.classe as string], cat(pn.setor), cat(pn.subsetor), pn.segmento_listagem].filter(Boolean).join(' · ')}
           </>
         }
         acoes={
           <>
             <div className="preco-topo">
-              <span className="num">R$ {num(pn.fechamento, 2)}</span>
+              <span className="num">{moeda(pn.fechamento, 2)}</span>
               <Var x={pn.retorno_dia} casas={2} />
               <span className="fraco">{data(pn.ultimo_pregao)}</span>
             </div>
-            <Link className="botao" to={`/comparar?t=${pn.ticker}`}>Comparar</Link>
+            <Link className="botao" to={`/comparar?t=${pn.ticker}`}>{a.comparar}</Link>
           </>
         }
       />
       <div className="linha-kpis">
-        <Kpi rotulo="Retorno 12m" valor={<Var x={pn.retorno_12m} />} detalhe={<>no ano <Var x={pn.retorno_ano} /></>} />
-        <Kpi rotulo="Volatilidade 12m" valor={pct(pn.vol_12m, 1)} detalhe={`3m: ${pct(pn.vol_3m, 1)}`} />
-        <Kpi rotulo="Beta vs Ibovespa" valor={num(pn.beta_12m, 2)} detalhe={`correlação ${num(pn.correlacao_ibov_12m, 2)}`} />
-        <Kpi rotulo="Drawdown máx. 12m" valor={pct(pn.max_drawdown_12m, 1)} classe="baixa" detalhe={`faixa 52s: ${num(pn.minima_52s, 2)} a ${num(pn.maxima_52s, 2)}`} />
+        <Kpi rotulo={a.retorno12} valor={<Var x={pn.retorno_12m} />} detalhe={<>{a.noAno} <Var x={pn.retorno_ano} /></>} />
+        <Kpi rotulo={a.vol12} valor={pct(pn.vol_12m, 1)} detalhe={a.vol3(pct(pn.vol_3m, 1))} />
+        <Kpi rotulo={a.betaIbov} valor={num(pn.beta_12m, 2)} detalhe={a.correlacao(num(pn.correlacao_ibov_12m, 2))} />
+        <Kpi rotulo={a.drawdown12} valor={pct(pn.max_drawdown_12m, 1)} classe="baixa" detalhe={a.faixa52(num(pn.minima_52s, 2), num(pn.maxima_52s, 2))} />
         {acao ? (
           <>
-            <Kpi rotulo="Valor de mercado" valor={moedaCompacta(pn.valor_mercado)} detalhe={`P/L ${num(pn.p_l, 1)} · P/VP ${num(pn.p_vp, 2)}`} />
-            <Kpi rotulo="Dividend yield 12m" valor={pct(pn.dy_12m, 1)} detalhe={`ROE ${pct(pn.roe, 1)}`} />
+            <Kpi rotulo={t.comum.valorMercado} valor={moedaCompacta(pn.valor_mercado)} detalhe={a.plPvp(num(pn.p_l, 1), num(pn.p_vp, 2))} />
+            <Kpi rotulo={a.dy12} valor={pct(pn.dy_12m, 1)} detalhe={a.roe(pct(pn.roe, 1))} />
           </>
         ) : (
           <>
-            <Kpi rotulo="Volume médio 21d" valor={'R$ ' + compacto(pn.volume_medio_21d)} detalhe={`presença ${pct(pn.presenca_pregoes_3m, 0)} dos pregões`} />
-            <Kpi rotulo="Yield 12m" valor={pct(pn.dy_12m, 1)} detalhe="proventos / preço" />
+            <Kpi rotulo={a.volume21} valor={'R$ ' + compacto(pn.volume_medio_21d)} detalhe={a.presenca(pct(pn.presenca_pregoes_3m, 0))} />
+            <Kpi rotulo={a.yield12} valor={pct(pn.dy_12m, 1)} detalhe={a.yieldDetalhe} />
           </>
         )}
       </div>
@@ -119,37 +123,34 @@ function AbaGrafico({ p }: { p: PacoteAtivo }) {
   const [ajustado, setAjustado] = useState(true)
   const [medias, setMedias] = useState('50,200')
   const lista = useMemo(() => (medias ? medias.split(',').map(Number) : []), [medias])
+  const { t } = useI18n()
+  const a = t.ativo
   return (
     <Cartao
       acoes={
         <>
           <Segmentado
             opcoes={[
-              { valor: '', rotulo: 'Sem médias' },
-              { valor: '21,63', rotulo: 'MM21 / MM63' },
-              { valor: '50,200', rotulo: 'MM50 / MM200' },
+              { valor: '', rotulo: a.semMedias },
+              { valor: '21,63', rotulo: a.mm2163 },
+              { valor: '50,200', rotulo: a.mm50200 },
             ]}
             valor={medias}
             onChange={setMedias}
-            rotulo="Médias móveis"
+            rotulo={a.mediasMoveis}
           />
           <Segmentado
             opcoes={[
-              { valor: 'ajustado', rotulo: 'Ajustado' },
-              { valor: 'nominal', rotulo: 'Nominal' },
+              { valor: 'ajustado', rotulo: a.ajustado },
+              { valor: 'nominal', rotulo: a.nominal },
             ]}
             valor={ajustado ? 'ajustado' : 'nominal'}
             onChange={(v) => setAjustado(v === 'ajustado')}
-            rotulo="Preço"
+            rotulo={a.preco}
           />
         </>
       }
-      nota={
-        <>
-          Velas diárias do COTAHIST. No modo ajustado os preços são corrigidos por proventos e eventos (retorno total). Círculos dourados marcam data ex de
-          proventos; setas violeta marcam desdobramentos (D) e grupamentos (G). Arraste para navegar e use a roda do mouse para zoom.
-        </>
-      }
+      nota={a.graficoNota}
     >
       <GraficoVelas cotacoes={p.cotacoes} ajustado={ajustado} medias={lista} proventos={p.proventos} eventos={p.eventos} altura={460} />
     </Cartao>
@@ -160,6 +161,8 @@ function AbaGrafico({ p }: { p: PacoteAtivo }) {
 function AbaDesempenho({ p }: { p: PacoteAtivo }) {
   const bench = useTabela('mercado/benchmarks')
   const [periodo, setPeriodo] = useState<Periodo>('3a')
+  const { t } = useI18n()
+  const a = t.ativo
   const base = p.cotacoes[p.cotacoes.length - 1]?.data as string
   const desde = inicioPeriodo(base, periodo)
   const preco = useMemo(() => pontos(p.cotacoes, 'data', 'fechamento_ajustado'), [p.cotacoes])
@@ -176,8 +179,8 @@ function AbaDesempenho({ p }: { p: PacoteAtivo }) {
   const dd = useMemo(() => {
     const f = preco.filter((x) => x.time >= desde)
     const d = serieDrawdown(f.map((x) => x.value))
-    return [{ nome: 'Drawdown', cor: BAIXA, tipo: 'area' as const, pontos: f.map((x, i) => ({ time: x.time, value: d[i] })) }]
-  }, [preco, desde])
+    return [{ nome: a.drawdown, cor: BAIXA, tipo: 'area' as const, pontos: f.map((x, i) => ({ time: x.time, value: d[i] })) }]
+  }, [preco, desde, a])
 
   // retorno por ano civil, ativo contra Ibovespa
   const anual = useMemo(() => {
@@ -199,13 +202,13 @@ function AbaDesempenho({ p }: { p: PacoteAtivo }) {
 
   return (
     <div className="grade">
-      <Cartao className="c8" titulo="Retorno total" sub="Base 100, preço ajustado por proventos" acoes={<Segmentado opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} />}>
+      <Cartao className="c8" titulo={a.retornoTotal} sub={a.retornoTotalSub} acoes={<Segmentado opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} />}>
         <GraficoSerie series={series} altura={320} formato={(v) => num(v, 1)} />
       </Cartao>
-      <Cartao className="c4" titulo="Distância do topo" sub="Queda em relação ao pico anterior do período">
+      <Cartao className="c4" titulo={t.comum.distanciaTopo} sub={a.distanciaSub}>
         <GraficoSerie series={dd} altura={320} formato={(v) => pct(v, 1)} legenda={false} />
       </Cartao>
-      <Cartao className="c12" titulo="Retorno por ano civil" sub={`${p.ticker} contra o Ibovespa; o ano corrente é parcial`}>
+      <Cartao className="c12" titulo={a.anoCivil} sub={a.anoCivilSub(p.ticker)}>
         <Barras
           categorias={anual.cats}
           series={[
@@ -222,52 +225,52 @@ function AbaDesempenho({ p }: { p: PacoteAtivo }) {
 
 // ------------------------------------------------------------- fundamentos
 function AbaFundamentos({ p }: { p: PacoteAtivo }) {
+  const { t } = useI18n()
+  const a = t.ativo
   const f = p.fundamentos
-  if (!f.length) return <Vazio texto="Sem demonstrativos da CVM para este ativo." />
+  if (!f.length) return <Vazio texto={a.semDemonstrativos} />
   const ult = f.slice(-16)
   const financeiro = p.painel.modelo_contabil === 'financeiro'
   const margens: SerieLW[] = [
-    { nome: 'Margem bruta', cor: SERIES[0], pontos: pontos(f, 'trimestre', 'margem_bruta') },
-    { nome: 'Margem EBITDA', cor: SERIES[1], pontos: pontos(f, 'trimestre', 'margem_ebitda') },
-    { nome: 'Margem líquida', cor: SERIES[2], pontos: pontos(f, 'trimestre', 'margem_liquida') },
+    { nome: a.margemBruta, cor: SERIES[0], pontos: pontos(f, 'trimestre', 'margem_bruta') },
+    { nome: a.margemEbitda, cor: SERIES[1], pontos: pontos(f, 'trimestre', 'margem_ebitda') },
+    { nome: a.margemLiquida, cor: SERIES[2], pontos: pontos(f, 'trimestre', 'margem_liquida') },
     { nome: 'ROE', cor: SERIES[3], pontos: pontos(f, 'trimestre', 'roe') },
   ].filter((s) => s.pontos.length > 0)
   const cols: Coluna[] = [
-    { chave: 'trimestre', titulo: 'Trimestre', render: (l) => trimestre(l.trimestre) },
-    { chave: 'data_divulgacao', titulo: 'Divulgação', render: (l) => <span className={l.divulgacao_estimada ? 'fraco' : ''} title={l.divulgacao_estimada ? 'data estimada' : undefined}>{data(l.data_divulgacao)}</span> },
-    { chave: 'receita_ttm', titulo: 'Receita 12m', numero: true, render: (l) => compacto(l.receita_ttm) },
-    { chave: 'ebitda_ttm', titulo: 'EBITDA 12m', numero: true, render: (l) => compacto(l.ebitda_ttm) },
-    { chave: 'lucro_controladores_ttm', titulo: 'Lucro 12m', numero: true, render: (l) => compacto(l.lucro_controladores_ttm) },
-    { chave: 'patrimonio_liquido', titulo: 'Patrimônio', numero: true, render: (l) => compacto(l.patrimonio_liquido) },
-    { chave: 'divida_liquida', titulo: 'Dívida líquida', numero: true, render: (l) => compacto(l.divida_liquida) },
-    { chave: 'margem_ebitda', titulo: 'Mg. EBITDA', numero: true, render: (l) => pct(l.margem_ebitda) },
-    { chave: 'margem_liquida', titulo: 'Mg. líquida', numero: true, render: (l) => pct(l.margem_liquida) },
+    { chave: 'trimestre', titulo: a.trimestre, render: (l) => trimestre(l.trimestre) },
+    { chave: 'data_divulgacao', titulo: a.divulgacao, render: (l) => <span className={l.divulgacao_estimada ? 'fraco' : ''} title={l.divulgacao_estimada ? a.dataEstimada : undefined}>{data(l.data_divulgacao)}</span> },
+    { chave: 'receita_ttm', titulo: a.receita12, numero: true, render: (l) => compacto(l.receita_ttm) },
+    { chave: 'ebitda_ttm', titulo: a.ebitda12, numero: true, render: (l) => compacto(l.ebitda_ttm) },
+    { chave: 'lucro_controladores_ttm', titulo: a.lucro12, numero: true, render: (l) => compacto(l.lucro_controladores_ttm) },
+    { chave: 'patrimonio_liquido', titulo: a.patrimonio, numero: true, render: (l) => compacto(l.patrimonio_liquido) },
+    { chave: 'divida_liquida', titulo: a.dividaLiquida, numero: true, render: (l) => compacto(l.divida_liquida) },
+    { chave: 'margem_ebitda', titulo: a.mgEbitda, numero: true, render: (l) => pct(l.margem_ebitda) },
+    { chave: 'margem_liquida', titulo: a.mgLiquida, numero: true, render: (l) => pct(l.margem_liquida) },
     { chave: 'roe', titulo: 'ROE', numero: true, render: (l) => pct(l.roe) },
-    { chave: 'divida_liquida_ebitda', titulo: 'Dív./EBITDA', numero: true, render: (l) => num(l.divida_liquida_ebitda, 2) },
+    { chave: 'divida_liquida_ebitda', titulo: a.divEbitda, numero: true, render: (l) => num(l.divida_liquida_ebitda, 2) },
   ]
   return (
     <div className="grade">
-      <Cartao className="c7" titulo="Receita e lucro em 12 meses" sub="Soma dos últimos quatro trimestres, lucro atribuído aos controladores">
+      <Cartao className="c7" titulo={a.receitaLucro} sub={a.receitaLucroSub}>
         <Barras
           categorias={ult.map((l) => trimestre(l.trimestre))}
           series={[
-            { nome: 'Receita', cor: SERIES[0], valores: ult.map((l) => l.receita_ttm) },
-            { nome: 'Lucro', cor: SERIES[2], valores: ult.map((l) => l.lucro_controladores_ttm) },
+            { nome: a.receita, cor: SERIES[0], valores: ult.map((l) => l.receita_ttm) },
+            { nome: a.lucro, cor: SERIES[2], valores: ult.map((l) => l.lucro_controladores_ttm) },
           ]}
           formato={(v) => compacto(v)}
           altura={260}
           maxRotulos={8}
         />
       </Cartao>
-      <Cartao className="c5" titulo="Margens e retorno" sub="Sobre números de 12 meses">
+      <Cartao className="c5" titulo={a.margens} sub={a.margensSub}>
         <GraficoSerie series={margens} altura={260} formato={(v) => pct(v, 1)} />
       </Cartao>
       <Cartao
         className="c12"
         nota={
-          financeiro
-            ? 'Instituição financeira: os demonstrativos seguem o plano de contas de bancos, então EBITDA e dívida líquida não se aplicam.'
-            : 'Fonte: CVM, DFP e ITR consolidados. O quarto trimestre sai da DFP anual menos os nove meses do ITR. Data de divulgação em cinza é estimada.'
+          financeiro ? a.notaFinanceiro : a.notaGeral
         }
       >
         <Tabela linhas={[...f].reverse()} colunas={cols} porPagina={12} nomeCsv={`lastro_${p.ticker}_fundamentos`} />
@@ -277,17 +280,21 @@ function AbaFundamentos({ p }: { p: PacoteAtivo }) {
 }
 
 // --------------------------------------------------------------- múltiplos
+// o rótulo de cada múltiplo vem de t.comum.multiplos
 const MULTIPLOS = [
-  { valor: 'p_l', rotulo: 'P/L', f: (v: number) => num(v, 1) },
-  { valor: 'p_vp', rotulo: 'P/VP', f: (v: number) => num(v, 2) },
-  { valor: 'ev_ebitda', rotulo: 'EV/EBITDA', f: (v: number) => num(v, 1) },
-  { valor: 'dy_12m', rotulo: 'DY 12m', f: (v: number) => pct(v, 1) },
+  { valor: 'p_l', f: (v: number) => num(v, 1) },
+  { valor: 'p_vp', f: (v: number) => num(v, 2) },
+  { valor: 'ev_ebitda', f: (v: number) => num(v, 1) },
+  { valor: 'dy_12m', f: (v: number) => pct(v, 1) },
 ] as const
 
 function AbaMultiplos({ p }: { p: PacoteAtivo }) {
   const [m, setM] = useState<(typeof MULTIPLOS)[number]['valor']>('p_l')
   const [anos, setAnos] = useState<Periodo>('5a')
+  const { t } = useI18n()
+  const a = t.ativo
   const def = MULTIPLOS.find((x) => x.valor === m)!
+  const rotulo = t.comum.multiplos[m]
   const base = p.multiplos[p.multiplos.length - 1]?.data as string
   const pts = pontos(p.multiplos, 'data', m).filter((x) => x.time >= inicioPeriodo(base, anos) && (m === 'dy_12m' || x.value > 0))
   const vals = pts.map((x) => x.value)
@@ -297,32 +304,32 @@ function AbaMultiplos({ p }: { p: PacoteAtivo }) {
   const linha = (v: number) => pts.map((x) => ({ time: x.time, value: v }))
   const series: SerieLW[] = pts.length
     ? [
-        { nome: def.rotulo, cor: SERIES[0], pontos: pts, formato: def.f },
-        { nome: 'Mediana', cor: MARCA, pontos: linha(med), largura: 1, formato: def.f },
-        { nome: '1º quartil', cor: NEUTRO, pontos: linha(q1), largura: 1, tracejada: true, formato: def.f },
-        { nome: '3º quartil', cor: NEUTRO, pontos: linha(q3), largura: 1, tracejada: true, formato: def.f },
+        { nome: rotulo, cor: SERIES[0], pontos: pts, formato: def.f },
+        { nome: a.mediana, cor: MARCA, pontos: linha(med), largura: 1, formato: def.f },
+        { nome: a.quartil1, cor: NEUTRO, pontos: linha(q1), largura: 1, tracejada: true, formato: def.f },
+        { nome: a.quartil3, cor: NEUTRO, pontos: linha(q3), largura: 1, tracejada: true, formato: def.f },
       ]
     : []
   return (
     <div className="grade">
       <div className="c3 pilha">
-        <Kpi rotulo={`${def.rotulo} atual`} valor={def.f(atual)} />
-        <Kpi rotulo="Mediana do período" valor={def.f(med)} detalhe={`quartis ${def.f(q1)} a ${def.f(q3)}`} />
-        <Kpi rotulo="Percentil atual" valor={pct(pctil, 0)} detalhe="posição do valor atual na própria história" />
+        <Kpi rotulo={a.atual(rotulo)} valor={def.f(atual)} />
+        <Kpi rotulo={a.medianaPeriodo} valor={def.f(med)} detalhe={a.quartis(def.f(q1), def.f(q3))} />
+        <Kpi rotulo={a.percentil} valor={pct(pctil, 0)} detalhe={a.percentilDetalhe} />
       </div>
       <Cartao
         className="c9"
-        titulo="Histórico do múltiplo"
-        sub="Semanal; preço de fechamento sobre o último balanço já divulgado em cada data"
+        titulo={a.historicoMultiplo}
+        sub={a.historicoMultiploSub}
         acoes={
           <>
-            <Segmentado opcoes={MULTIPLOS.map((x) => ({ valor: x.valor, rotulo: x.rotulo }))} valor={m} onChange={setM} />
+            <Segmentado opcoes={MULTIPLOS.map((x) => ({ valor: x.valor, rotulo: t.comum.multiplos[x.valor] }))} valor={m} onChange={setM} />
             <Segmentado opcoes={PERIODOS.filter((x) => x.valor !== '6m')} valor={anos} onChange={setAnos} />
           </>
         }
-        nota="Antes de 2020 o número de ações vem da composição de capital mais antiga corrigida por desdobramentos e grupamentos. Valores negativos de P/L e EV/EBITDA ficam fora do gráfico."
+        nota={a.multiplosNota}
       >
-        {pts.length ? <GraficoSerie series={series} altura={330} formato={def.f} /> : <Vazio texto="Sem dados para este múltiplo." />}
+        {pts.length ? <GraficoSerie series={series} altura={330} formato={def.f} /> : <Vazio texto={a.semMultiplo} />}
       </Cartao>
     </div>
   )
@@ -330,24 +337,26 @@ function AbaMultiplos({ p }: { p: PacoteAtivo }) {
 
 // --------------------------------------------------------------- proventos
 function AbaProventos({ p }: { p: PacoteAtivo }) {
-  if (!p.proventos.length) return <Vazio texto="Nenhum provento registrado no período." />
+  const { t } = useI18n()
+  const a = t.ativo
+  if (!p.proventos.length) return <Vazio texto={a.semProventos} />
   const porAno = agrupar(p.proventos, (l) => String(l.data_ex).slice(0, 4))
   const anos = [...porAno.keys()].sort()
   const cols: Coluna[] = [
-    { chave: 'data_com', titulo: 'Data com', render: (l) => data(l.data_com) },
-    { chave: 'data_ex', titulo: 'Data ex', render: (l) => data(l.data_ex) },
-    { chave: 'tipos_provento', titulo: 'Tipo', render: (l) => <span className="medio">{String(l.tipos_provento).toLowerCase()}</span> },
-    { chave: 'provento_por_acao', titulo: 'Valor bruto', numero: true, render: (l) => 'R$ ' + num(l.provento_por_acao, 4) },
-    { chave: 'jcp_por_acao', titulo: 'dos quais JCP', numero: true, render: (l) => (l.jcp_por_acao ? 'R$ ' + num(l.jcp_por_acao, 4) : '-') },
-    { chave: 'yield_evento', titulo: 'Yield', numero: true, render: (l) => pct(l.yield_evento, 2) },
+    { chave: 'data_com', titulo: t.mercado.dataCom, render: (l) => data(l.data_com) },
+    { chave: 'data_ex', titulo: t.mercado.dataEx, render: (l) => data(l.data_ex) },
+    { chave: 'tipos_provento', titulo: t.mercado.tipo, render: (l) => <span className="medio">{tiposProvento(l.tipos_provento)}</span> },
+    { chave: 'provento_por_acao', titulo: a.valorBruto, numero: true, render: (l) => moeda(l.provento_por_acao, 4) },
+    { chave: 'jcp_por_acao', titulo: a.dosQuaisJcp, numero: true, render: (l) => (l.jcp_por_acao ? moeda(l.jcp_por_acao, 4) : '-') },
+    { chave: 'yield_evento', titulo: a.yield, numero: true, render: (l) => pct(l.yield_evento, 2) },
   ]
   return (
     <div className="grade">
-      <Cartao className="c6" titulo="Proventos por ano" sub="Soma dos valores brutos por ação, pela data ex">
-        <Barras categorias={anos} series={[{ nome: 'R$ por ação', cor: MARCA, valores: anos.map((a) => soma(porAno.get(a)!.map((l) => l.provento_por_acao))) }]} formato={(v) => num(v, 2)} altura={240} />
+      <Cartao className="c6" titulo={a.proventosAno} sub={a.proventosAnoSub}>
+        <Barras categorias={anos} series={[{ nome: a.rsPorAcao, cor: MARCA, valores: anos.map((a) => soma(porAno.get(a)!.map((l) => l.provento_por_acao))) }]} formato={(v) => num(v, 2)} altura={240} />
       </Cartao>
-      <Cartao className="c6" titulo="Yield por ano" sub="Soma do yield de cada evento sobre o fechamento da data com">
-        <Barras categorias={anos} series={[{ nome: 'Yield', cor: SERIES[0], valores: anos.map((a) => soma(porAno.get(a)!.map((l) => l.yield_evento))) }]} formato={(v) => pct(v, 1)} altura={240} />
+      <Cartao className="c6" titulo={a.yieldAno} sub={a.yieldAnoSub}>
+        <Barras categorias={anos} series={[{ nome: a.yield, cor: SERIES[0], valores: anos.map((a) => soma(porAno.get(a)!.map((l) => l.yield_evento))) }]} formato={(v) => pct(v, 1)} altura={240} />
       </Cartao>
       <Cartao className="c12">
         <Tabela linhas={p.proventos} colunas={cols} ordemInicial={{ chave: 'data_ex', desc: true }} porPagina={15} nomeCsv={`lastro_${p.ticker}_proventos`} />
@@ -357,56 +366,56 @@ function AbaProventos({ p }: { p: PacoteAtivo }) {
 }
 
 // ------------------------------------------------------------------- risco
-const METODOS: Record<string, string> = { historico: 'Histórico 250d', ewma: 'EWMA (λ 0,94)', fhs: 'Simulação histórica filtrada' }
-
 function AbaRisco({ p }: { p: PacoteAtivo }) {
+  const { t } = useI18n()
+  const a = t.ativo
   const r = p.risco
   const ult = r[r.length - 1] ?? {}
   const series: SerieLW[] = [
-    { nome: 'Retorno diário', cor: NEUTRO, tipo: 'histograma', pontos: pontos(r, 'data', 'retorno') },
-    { nome: 'VaR 99% histórico', cor: SERIES[0], pontos: pontos(r, 'data', 'var99_historico').map((x) => ({ ...x, value: -x.value })), largura: 1 },
-    { nome: 'VaR 99% EWMA', cor: SERIES[1], pontos: pontos(r, 'data', 'var99_ewma').map((x) => ({ ...x, value: -x.value })), largura: 1 },
-    { nome: 'VaR 99% FHS', cor: SERIES[2], pontos: pontos(r, 'data', 'var99_fhs').map((x) => ({ ...x, value: -x.value })), largura: 1 },
+    { nome: a.retornoDiario, cor: NEUTRO, tipo: 'histograma', pontos: pontos(r, 'data', 'retorno') },
+    { nome: a.var99Hist, cor: SERIES[0], pontos: pontos(r, 'data', 'var99_historico').map((x) => ({ ...x, value: -x.value })), largura: 1 },
+    { nome: a.var99Ewma, cor: SERIES[1], pontos: pontos(r, 'data', 'var99_ewma').map((x) => ({ ...x, value: -x.value })), largura: 1 },
+    { nome: a.var99Fhs, cor: SERIES[2], pontos: pontos(r, 'data', 'var99_fhs').map((x) => ({ ...x, value: -x.value })), largura: 1 },
   ]
   const cols: Coluna[] = [
-    { chave: 'metodo', titulo: 'Método', render: (l) => METODOS[l.metodo] ?? l.metodo },
-    { chave: 'nivel', titulo: 'Nível', numero: true, render: (l) => pct(l.nivel, 0) },
-    { chave: 'observacoes', titulo: 'Dias', numero: true, render: (l) => l.observacoes.toLocaleString('pt-BR') },
-    { chave: 'excecoes', titulo: 'Exceções', numero: true, render: (l) => l.excecoes },
-    { chave: 'esperadas', titulo: 'Esperadas', numero: true, render: (l) => num(l.esperadas, 0) },
-    { chave: 'p_kupiec', titulo: 'p Kupiec', numero: true, dica: 'Cobertura incondicional: a taxa de exceções bate com o nível?', render: (l) => <span className={l.p_kupiec < 0.05 ? 'baixa' : ''}>{num(l.p_kupiec, 3)}</span> },
-    { chave: 'p_christoffersen', titulo: 'p Christoffersen', numero: true, dica: 'Independência: as exceções vêm agrupadas?', render: (l) => <span className={l.p_christoffersen < 0.05 ? 'baixa' : ''}>{num(l.p_christoffersen, 3)}</span> },
-    { chave: 'excecoes_250d', titulo: 'Exc. 250d', numero: true, render: (l) => l.excecoes_250d ?? '-' },
-    { chave: 'zona_basileia_250d', titulo: 'Zona Basileia', render: (l) => (l.zona_basileia_250d ? <span className={`selo selo-${{ verde: 'ok', amarela: 'alerta', vermelha: 'erro' }[l.zona_basileia_250d as string]}`}>{l.zona_basileia_250d}</span> : <span className="fraco">só 99%</span>) },
+    { chave: 'metodo', titulo: a.metodo, render: (l) => a.metodos[l.metodo] ?? l.metodo },
+    { chave: 'nivel', titulo: a.nivel, numero: true, render: (l) => pct(l.nivel, 0) },
+    { chave: 'observacoes', titulo: a.dias, numero: true, render: (l) => inteiro(l.observacoes) },
+    { chave: 'excecoes', titulo: a.excecoes, numero: true, render: (l) => l.excecoes },
+    { chave: 'esperadas', titulo: a.esperadas, numero: true, render: (l) => num(l.esperadas, 0) },
+    { chave: 'p_kupiec', titulo: 'p Kupiec', numero: true, dica: a.kupiecDica, render: (l) => <span className={l.p_kupiec < 0.05 ? 'baixa' : ''}>{num(l.p_kupiec, 3)}</span> },
+    { chave: 'p_christoffersen', titulo: 'p Christoffersen', numero: true, dica: a.christoffersenDica, render: (l) => <span className={l.p_christoffersen < 0.05 ? 'baixa' : ''}>{num(l.p_christoffersen, 3)}</span> },
+    { chave: 'excecoes_250d', titulo: a.exc250, numero: true, render: (l) => l.excecoes_250d ?? '-' },
+    { chave: 'zona_basileia_250d', titulo: a.zonaBasileia, render: (l) => (l.zona_basileia_250d ? <span className={`selo selo-${{ verde: 'ok', amarela: 'alerta', vermelha: 'erro' }[l.zona_basileia_250d as string]}`}>{cat(l.zona_basileia_250d)}</span> : <span className="fraco">{a.so99}</span>) },
   ]
   const fat = p.fatores[0]
   const betas = fat
     ? [
-        { rotulo: 'Mercado (MKT)', valor: fat.beta_mkt, t: fat.t_mkt },
-        { rotulo: 'Tamanho (SMB)', valor: fat.beta_smb, t: fat.t_smb },
-        { rotulo: 'Valor (HML)', valor: fat.beta_hml, t: fat.t_hml },
-        { rotulo: 'Momento (WML)', valor: fat.beta_wml, t: fat.t_wml },
+        { rotulo: a.fatores.mkt, valor: fat.beta_mkt, t: fat.t_mkt },
+        { rotulo: a.fatores.smb, valor: fat.beta_smb, t: fat.t_smb },
+        { rotulo: a.fatores.hml, valor: fat.beta_hml, t: fat.t_hml },
+        { rotulo: a.fatores.wml, valor: fat.beta_wml, t: fat.t_wml },
       ]
     : []
   return (
     <div className="grade">
       <div className="c12 linha-kpis" style={{ marginBottom: 0 }}>
-        <Kpi rotulo="VaR 99% 1 dia, histórico" valor={pct(ult.var99_historico, 2)} detalhe="perda que só é superada em 1% dos dias" />
-        <Kpi rotulo="VaR 99% 1 dia, EWMA" valor={pct(ult.var99_ewma, 2)} detalhe="reage rápido à volatilidade recente" />
-        <Kpi rotulo="VaR 99% 1 dia, FHS" valor={pct(ult.var99_fhs, 2)} detalhe="cauda histórica, escala atual" />
-        <Kpi rotulo="Expected shortfall 97,5%" valor={pct(ult.es975_historico, 2)} detalhe="perda média além do quantil" />
+        <Kpi rotulo={a.varHist} valor={pct(ult.var99_historico, 2)} detalhe={a.varHistDetalhe} />
+        <Kpi rotulo={a.varEwma} valor={pct(ult.var99_ewma, 2)} detalhe={a.varEwmaDetalhe} />
+        <Kpi rotulo={a.varFhs} valor={pct(ult.var99_fhs, 2)} detalhe={a.varFhsDetalhe} />
+        <Kpi rotulo={a.es975} valor={pct(ult.es975_historico, 2)} detalhe={a.es975Detalhe} />
       </div>
-      <Cartao className="c12" titulo="Retornos diários e VaR de 99%" sub="Últimos três anos; cada barra que fura a linha é uma exceção" nota="O VaR de cada dia usa só informação até a véspera.">
+      <Cartao className="c12" titulo={a.retornosVar} sub={a.retornosVarSub} nota={a.retornosVarNota}>
         <GraficoSerie series={series} altura={300} formato={(v) => pct(v, 2)} />
       </Cartao>
-      <Cartao className="c7" titulo="Backtest do VaR" sub="Desde 2014, uma previsão por pregão">
-        {p.var_backtest.length ? <Tabela linhas={p.var_backtest} colunas={cols} /> : <Vazio texto="Histórico curto demais para o backtest." />}
+      <Cartao className="c7" titulo={a.backtest} sub={a.backtestSub}>
+        {p.var_backtest.length ? <Tabela linhas={p.var_backtest} colunas={cols} /> : <Vazio texto={a.historicoCurto} />}
       </Cartao>
       <Cartao
         className="c5"
-        titulo="Exposição a fatores"
-        sub={fat ? `Carhart, ${fat.meses} meses; R² ${num(fat.r2, 2)}, alfa ${pct(fat.alfa_anual, 1)} ao ano (t ${num(fat.t_alfa, 1)})` : undefined}
-        nota="Fatores construídos no próprio universo da B3 (Laboratório). Estatística t entre parênteses; |t| acima de 2 é o corte usual."
+        titulo={a.exposicao}
+        sub={fat ? a.exposicaoSub(String(fat.meses), num(fat.r2, 2), pct(fat.alfa_anual, 1), num(fat.t_alfa, 1)) : undefined}
+        nota={a.exposicaoNota}
       >
         {fat ? (
           <BarrasH
@@ -416,7 +425,7 @@ function AbaRisco({ p }: { p: PacoteAtivo }) {
             alturaLinha={30}
           />
         ) : (
-          <Vazio texto="Sem 36 meses de histórico para a regressão." />
+          <Vazio texto={a.sem36} />
         )}
       </Cartao>
     </div>
@@ -425,40 +434,39 @@ function AbaRisco({ p }: { p: PacoteAtivo }) {
 
 // ------------------------------------------------------------------- sinal
 function AbaSinal({ p }: { p: PacoteAtivo }) {
+  const { t } = useI18n()
+  const a = t.ativo
   const s: Linha | undefined = p.sinal[0]
-  if (!s) return <Vazio texto="Sem sinal calculado para este ativo." />
-  const ifrTexto = s.rsi14 >= 70 ? 'sobrecomprado' : s.rsi14 <= 30 ? 'sobrevendido' : 'neutro'
+  if (!s) return <Vazio texto={a.semSinal} />
+  const ifrTexto = s.rsi14 >= 70 ? a.ifr.sobrecomprado : s.rsi14 <= 30 ? a.ifr.sobrevendido : a.ifr.neutro
   return (
     <div className="grade">
-      <Cartao className="c6" titulo="Regra do notebook (SMA10 contra SMA60)" sub={`Leitura de ${data(s.data)}`}>
+      <Cartao className="c6" titulo={a.regraNotebook} sub={t.comum.leituraDe(data(s.data))}>
         <div className="sinal-grande">
-          <span className={`selo ${s.comprado ? 'selo-ok' : 'selo-erro'}`}>{s.comprado ? 'média curta acima' : 'média curta abaixo'}</span>
-          <span className="fraco">há {s.pregoes_desde_cruzamento} pregões</span>
+          <span className={`selo ${s.comprado ? 'selo-ok' : 'selo-erro'}`}>{s.comprado ? a.curtaAcima : a.curtaAbaixo}</span>
+          <span className="fraco">{a.ha(s.pregoes_desde_cruzamento)}</span>
         </div>
         <div className="pares">
           <div><span>SMA 10</span><b className="num">{num(s.sma10, 2)}</b></div>
           <div><span>SMA 60</span><b className="num">{num(s.sma60, 2)}</b></div>
-          <div><span>Preço ajustado</span><b className="num">{num(s.fechamento_ajustado, 2)}</b></div>
-          <div><span>Probabilidade do meta-modelo</span><b className="num">{s.prob_meta === null ? 'sem evento recente' : pct(s.prob_meta, 0)}</b></div>
+          <div><span>{a.precoAjustado}</span><b className="num">{num(s.fechamento_ajustado, 2)}</b></div>
+          <div><span>{a.probMeta}</span><b className="num">{s.prob_meta === null ? a.semEvento : pct(s.prob_meta, 0)}</b></div>
         </div>
-        <p className="cartao-nota">
-          É o alvo do notebook de origem, que o Laboratório mostra ser quase todo explicado pelo próprio preço passado. Fica aqui como leitura técnica, não como
-          sinal de compra ou venda.
-        </p>
+        <p className="cartao-nota">{a.sinalNota}</p>
       </Cartao>
-      <Cartao className="c6" titulo="Osciladores e contexto">
+      <Cartao className="c6" titulo={a.osciladores}>
         <div className="pares">
-          <div><span>IFR 14</span><b className="num">{num(s.rsi14, 1)} <span className="fraco">{ifrTexto}</span></b></div>
-          <div><span>Estocástico %K 14</span><b className="num">{num(s.estocastico_k14, 1)}</b></div>
-          <div><span>Taxa de variação 20d</span><b><Var x={s.roc20} /></b></div>
-          <div><span>Volatilidade 20d anualizada</span><b className="num">{pct(s.vol20, 1)}</b></div>
-          <div><span>Distância da máxima de 252d</span><b><Var x={s.dist_max252} /></b></div>
-          <div><span>Evento CUSUM nos últimos 10 pregões</span><b>{s.evento_recente ? 'sim' : 'não'}</b></div>
+          <div><span>{a.ifr14}</span><b className="num">{num(s.rsi14, 1)} <span className="fraco">{ifrTexto}</span></b></div>
+          <div><span>{a.estocastico}</span><b className="num">{num(s.estocastico_k14, 1)}</b></div>
+          <div><span>{a.roc20}</span><b><Var x={s.roc20} /></b></div>
+          <div><span>{a.vol20}</span><b className="num">{pct(s.vol20, 1)}</b></div>
+          <div><span>{a.distMax}</span><b><Var x={s.dist_max252} /></b></div>
+          <div><span>{a.cusum10}</span><b>{s.evento_recente ? t.comum.sim : t.comum.nao}</b></div>
         </div>
-        <p className="cartao-nota">O filtro CUSUM dispara quando o retorno acumulado desde o último evento passa de duas volatilidades diárias. É o gatilho do meta-modelo.</p>
+        <p className="cartao-nota">{a.cusumNota}</p>
       </Cartao>
       <div className="c12">
-        <Link className="botao" to="/laboratorio">Ver a validação no Laboratório</Link>
+        <Link className="botao" to="/laboratorio">{a.verValidacao}</Link>
       </div>
     </div>
   )

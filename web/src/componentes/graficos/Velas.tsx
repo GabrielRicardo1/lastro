@@ -12,9 +12,12 @@ import {
   type Time,
 } from 'lightweight-charts'
 import { ALTA, BAIXA, SERIES } from '../../lib/cores'
-import { compacto, data as fmtData, num } from '../../lib/formato'
+import { useI18n } from '../../i18n/contexto'
+import { compacto, data as fmtData, localizacao, num } from '../../lib/formato'
 import type { Linha } from '../../lib/dados'
 import { opcoesBase } from './Serie'
+
+const formatoPreco = (v: number) => (Math.abs(v) >= 1e5 ? compacto(v) : num(v, 2))
 
 type Vela = { time: string; open: number; high: number; low: number; close: number; volume: number }
 
@@ -40,6 +43,7 @@ export function GraficoVelas(props: {
   const caixa = useRef<HTMLDivElement>(null)
   const grafico = useRef<IChartApi | null>(null)
   const [leitura, setLeitura] = useState<{ v: Vela; ant?: Vela; x: number } | null>(null)
+  const { t, idioma } = useI18n()
 
   const velas = useMemo<Vela[]>(
     () =>
@@ -59,7 +63,7 @@ export function GraficoVelas(props: {
   useEffect(() => {
     if (!caixa.current) return
     // o formatador da localização vale para as duas escalas; preço nunca passa de 100 mil, volume sim
-    const g = createChart(caixa.current, opcoesBase((v) => (Math.abs(v) >= 1e5 ? compacto(v) : num(v, 2))))
+    const g = createChart(caixa.current, opcoesBase(formatoPreco))
     grafico.current = g
     return () => {
       g.remove()
@@ -93,7 +97,7 @@ export function GraficoVelas(props: {
     })
     const marcas = [
       ...(props.proventos ?? []).map((p) => ({ time: p.data_ex as Time, position: 'belowBar' as const, color: '#c9a45c', shape: 'circle' as const, text: '' })),
-      ...(props.eventos ?? []).map((e) => ({ time: e.data as Time, position: 'aboveBar' as const, color: '#9887ef', shape: 'arrowDown' as const, text: e.multiplicador_evento > 1 ? 'D' : 'G' })),
+      ...(props.eventos ?? []).map((e) => ({ time: e.data as Time, position: 'aboveBar' as const, color: '#9887ef', shape: 'arrowDown' as const, text: e.multiplicador_evento > 1 ? t.graficos.desdobramento : t.graficos.grupamento })),
     ].filter((m) => velas.some((v) => v.time === m.time)).sort((a, b) => String(a.time).localeCompare(String(b.time)))
     const marcadores = createSeriesMarkers(c, marcas)
     const n = velas.length
@@ -113,7 +117,12 @@ export function GraficoVelas(props: {
       marcadores.detach()
       for (const s of [c, vol, ...linhas]) g.removeSeries(s)
     }
-  }, [velas, props.medias, props.proventos, props.eventos, props.altura])
+  }, [velas, props.medias, props.proventos, props.eventos, props.altura, t])
+
+  // troca de idioma: formato dos eixos e do cursor
+  useEffect(() => {
+    grafico.current?.applyOptions({ localization: localizacao(formatoPreco) })
+  }, [idioma])
 
   const v = leitura?.v ?? velas[velas.length - 1]
   const ant = leitura ? leitura.ant : velas[velas.length - 2]
@@ -123,15 +132,15 @@ export function GraficoVelas(props: {
       {v && (
         <div className="legenda num" style={{ marginBottom: 8, gap: '4px 16px' }}>
           <span className="fraco">{fmtData(v.time)}</span>
-          <span>Abertura {num(v.open)}</span>
-          <span>Máxima {num(v.high)}</span>
-          <span>Mínima {num(v.low)}</span>
-          <span>Fechamento {num(v.close)}</span>
+          <span>{t.graficos.abertura} {num(v.open)}</span>
+          <span>{t.graficos.maxima} {num(v.high)}</span>
+          <span>{t.graficos.minima} {num(v.low)}</span>
+          <span>{t.graficos.fechamento} {num(v.close)}</span>
           {varDia !== null && <span className={varDia >= 0 ? 'alta' : 'baixa'}>{(varDia >= 0 ? '+' : '') + num(varDia * 100)}%</span>}
-          <span className="fraco">Volume R$ {compacto(v.volume)}</span>
+          <span className="fraco">{t.graficos.volume} R$ {compacto(v.volume)}</span>
           {(props.medias ?? []).map((m, i) => (
             <span key={m}>
-              <i className="marcador linha" style={{ background: [SERIES[0], SERIES[3]][i % 2] }} /> MM{m}
+              <i className="marcador linha" style={{ background: [SERIES[0], SERIES[3]][i % 2] }} /> {t.graficos.mm}{m}
             </span>
           ))}
         </div>

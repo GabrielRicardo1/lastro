@@ -1,43 +1,42 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useJson, type Indice } from '../lib/dados'
+import { useI18n } from '../i18n/contexto'
+import type { Dicionario } from '../i18n/pt-BR'
+import { SeletorIdioma } from '../i18n/SeletorIdioma'
 import { data as fmtData } from '../lib/formato'
 import { SeloSimulado } from './base'
 import { Busca } from './Busca'
 import { Icone } from './Icones'
 
-const GRUPOS: { titulo: string; simulado?: boolean; links: { rota: string; nome: string; icone: keyof typeof Icone }[] }[] = [
+type Tela = keyof Dicionario['layout']['telas']
+const GRUPOS: { grupo: keyof Dicionario['layout']['grupos']; simulado?: boolean; links: { rota: string; tela: Tela; icone: keyof typeof Icone }[] }[] = [
   {
-    titulo: 'Mercado',
+    grupo: 'mercado',
     links: [
-      { rota: '/', nome: 'Visão geral', icone: 'visao' },
-      { rota: '/mercado', nome: 'Equity desk', icone: 'desk' },
-      { rota: '/comparar', nome: 'Comparador', icone: 'comparar' },
-      { rota: '/carteira', nome: 'Minha carteira', icone: 'carteira' },
+      { rota: '/', tela: 'visao', icone: 'visao' },
+      { rota: '/mercado', tela: 'desk', icone: 'desk' },
+      { rota: '/comparar', tela: 'comparar', icone: 'comparar' },
+      { rota: '/carteira', tela: 'carteira', icone: 'carteira' },
     ],
   },
   {
-    titulo: 'Assessoria',
+    grupo: 'assessoria',
     simulado: true,
     links: [
-      { rota: '/wealth', nome: 'Wealth management', icone: 'wealth' },
-      { rota: '/assessores', nome: 'Advisor BI', icone: 'assessores' },
+      { rota: '/wealth', tela: 'wealth', icone: 'wealth' },
+      { rota: '/assessores', tela: 'assessores', icone: 'assessores' },
     ],
   },
   {
-    titulo: 'Inteligência',
+    grupo: 'inteligencia',
     links: [
-      { rota: '/macro', nome: 'Macro e juros', icone: 'macro' },
-      { rota: '/laboratorio', nome: 'Laboratório quant', icone: 'laboratorio' },
-      { rota: '/metodo', nome: 'Método e fontes', icone: 'metodo' },
+      { rota: '/macro', tela: 'macro', icone: 'macro' },
+      { rota: '/laboratorio', tela: 'laboratorio', icone: 'laboratorio' },
+      { rota: '/metodo', tela: 'metodo', icone: 'metodo' },
     ],
   },
 ]
-
-const TITULOS: Record<string, string> = {
-  '': 'Visão geral', mercado: 'Equity desk', ativo: 'Ativo', comparar: 'Comparador de ativos', carteira: 'Minha carteira',
-  wealth: 'Wealth management', assessores: 'Advisor BI', macro: 'Macro e juros', laboratorio: 'Laboratório quant', metodo: 'Método e fontes',
-}
 
 export function Layout({ children }: { children: ReactNode }) {
   const [busca, setBusca] = useState(false)
@@ -48,6 +47,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const indice = useJson<Indice>('indice')
   const loc = useLocation()
   const secao = loc.pathname.split('/')[1] ?? ''
+  const { t } = useI18n()
+  const titulo = t.layout.titulos[secao] ?? 'Lastro'
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
@@ -64,8 +65,11 @@ export function Layout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = `${TITULOS[secao] ?? 'Lastro'} · Lastro`
-  }, [loc.pathname, secao])
+  }, [loc.pathname])
+
+  useEffect(() => {
+    document.title = `${titulo} · Lastro`
+  }, [titulo])
 
   // voltar ou avançar no navegador também fecha a gaveta (os links fecham no clique;
   // amarrar isso à troca de rota fecharia a gaveta reaberta enquanto a tela carrega)
@@ -100,7 +104,7 @@ export function Layout({ children }: { children: ReactNode }) {
         // qualquer link fecha a gaveta, inclusive o da tela em que já se está
         onClick={(e) => (e.target as HTMLElement).closest('a') && setMenu(false)}
       >
-        <NavLink to="/" className="logo" aria-label="Lastro, início">
+        <NavLink to="/" className="logo" aria-label={t.layout.logoAria}>
           <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden>
             <rect width="32" height="32" rx="7" fill="#171f30" />
             <path d="M8 23h16" stroke="#c9a45c" strokeWidth="2.4" strokeLinecap="round" />
@@ -108,21 +112,21 @@ export function Layout({ children }: { children: ReactNode }) {
           </svg>
           <div>
             <div className="logo-nome">Lastro</div>
-            <div className="logo-sub">Mercado e assessoria</div>
+            <div className="logo-sub">{t.layout.logoSub}</div>
           </div>
         </NavLink>
-        <nav aria-label="Principal">
+        <nav aria-label={t.layout.navAria}>
           {GRUPOS.map((g) => (
-            <div className="nav-grupo" key={g.titulo}>
+            <div className="nav-grupo" key={g.grupo}>
               <div className="nav-titulo">
-                {g.titulo} {g.simulado && <SeloSimulado />}
+                {t.layout.grupos[g.grupo]} {g.simulado && <SeloSimulado />}
               </div>
               {g.links.map((l) => {
                 const I = Icone[l.icone]
                 return (
                   <NavLink key={l.rota} to={l.rota} end={l.rota === '/'} className={({ isActive }) => `nav-link ${isActive || (l.rota === '/mercado' && secao === 'ativo') ? 'ativo' : ''}`}>
                     <I />
-                    {l.nome}
+                    {t.layout.telas[l.tela]}
                   </NavLink>
                 )
               })}
@@ -130,8 +134,7 @@ export function Layout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="lateral-rodape">
-          Dados públicos de B3, CVM, BCB e Tesouro Nacional. A operação de assessoria é simulada. Nada aqui é recomendação de
-          investimento.
+          {t.layout.rodape}
         </div>
       </aside>
       <div className={`veu ${menu ? 'aberta' : ''}`} onClick={() => setMenu(false)} aria-hidden />
@@ -143,24 +146,25 @@ export function Layout({ children }: { children: ReactNode }) {
             onClick={() => setMenu((m) => !m)}
             aria-expanded={menu}
             aria-controls="lateral"
-            aria-label={menu ? 'Fechar menu' : 'Abrir menu'}
+            aria-label={menu ? t.layout.fecharMenu : t.layout.abrirMenu}
           >
             <Icone.menu />
           </button>
           <div>
-            <div className="topo-titulo">{TITULOS[secao] ?? 'Lastro'}</div>
+            <div className="topo-titulo">{titulo}</div>
           </div>
           <div className="topo-espaco" />
-          <button className="busca-botao" onClick={() => setBusca(true)} aria-label="Buscar (Ctrl+K)">
+          <button className="busca-botao" onClick={() => setBusca(true)} aria-label={t.layout.buscarAria}>
             <Icone.busca />
-            <span className="rotulo">Buscar ativo ou tela</span>
+            <span className="rotulo">{t.layout.buscarRotulo}</span>
             <span className="tecla">Ctrl K</span>
           </button>
           {indice.dados && (
-            <span className="chip num" title={`Gerado em ${indice.dados.gerado_em.replace('T', ' ')}`}>
-              Base {fmtData(indice.dados.data_base)}
+            <span className="chip num" title={t.layout.geradoEm(indice.dados.gerado_em.replace('T', ' '))}>
+              {t.layout.base(fmtData(indice.dados.data_base))}
             </span>
           )}
+          <SeletorIdioma />
         </header>
         <main className="conteudo">{children}</main>
       </div>

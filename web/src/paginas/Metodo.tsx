@@ -4,26 +4,24 @@ import { Abas, Cartao, Estado, Kpi, SeloSimulado, Segmentado } from '../componen
 import { useLargura } from '../componentes/graficos/comum'
 import { Cabecalho } from '../componentes/Layout'
 import { Tabela, type Coluna } from '../componentes/Tabela'
+import { useI18n } from '../i18n/contexto'
+import { cat } from '../i18n/estado'
+import { Rico } from '../i18n/Rico'
 import { MARCA, SERIES } from '../lib/cores'
 import { useJson, useTabela, type Indice } from '../lib/dados'
-import { data, inteiro, pct } from '../lib/formato'
+import { data, inteiro, num, pct } from '../lib/formato'
 
 type Aba = 'fontes' | 'linhagem' | 'metricas' | 'qualidade' | 'limites'
 
 export default function Metodo() {
   const [busca, setBusca] = useSearchParams()
   const aba = (busca.get('aba') as Aba) ?? 'fontes'
+  const { t } = useI18n()
   return (
     <>
-      <Cabecalho titulo="Método e fontes" descricao="De onde vem cada número, como ele é transformado, o que é testado e o que não dá para concluir." />
+      <Cabecalho titulo={t.metodo.titulo} descricao={t.metodo.descricao} />
       <Abas
-        abas={[
-          { valor: 'fontes', rotulo: 'Fontes e execuções' },
-          { valor: 'linhagem', rotulo: 'Linhagem dbt' },
-          { valor: 'metricas', rotulo: 'Dicionário de métricas' },
-          { valor: 'qualidade', rotulo: 'Conciliação' },
-          { valor: 'limites', rotulo: 'Limitações e créditos' },
-        ]}
+        abas={(['fontes', 'linhagem', 'metricas', 'qualidade', 'limites'] as const).map((valor) => ({ valor, rotulo: t.metodo.abas[valor] }))}
         valor={aba}
         onChange={(v) => setBusca({ aba: v }, { replace: true })}
       />
@@ -36,36 +34,27 @@ export default function Metodo() {
   )
 }
 
-const FONTES = [
-  { fonte: 'B3, COTAHIST', uso: 'Preço, volume e negócios diários de ações, FIIs e ETFs desde 2014. Base do retorno total.', tipo: 'real' },
-  { fonte: 'B3, proventos e eventos', uso: 'Dividendos, JCP, rendimentos, desdobramentos e grupamentos do cadastro de cada emissor.', tipo: 'real' },
-  { fonte: 'CVM, dados abertos', uso: 'DFP e ITR padronizados (DRE, balanço, fluxo de caixa) e composição do capital informada junto com DFP e ITR.', tipo: 'real' },
-  { fonte: 'BCB, SGS', uso: 'CDI, Selic, meta da Selic, IPCA, IGP-M e dólar PTAX.', tipo: 'real' },
-  { fonte: 'BCB, Focus (Olinda)', uso: 'Mediana das expectativas anuais de Selic, IPCA, câmbio e PIB.', tipo: 'real' },
-  { fonte: 'Tesouro Transparente', uso: 'Taxas diárias dos títulos do Tesouro Direto: curva nominal, real e inflação implícita.', tipo: 'real' },
-  { fonte: 'Yahoo Finance', uso: 'Índices globais, commodities, cripto e nível do Ibovespa. Preço ajustado só para conferência e eventos antigos que faltam na B3.', tipo: 'real' },
-  { fonte: 'Simulação própria', uso: 'Clientes, assessores, equipes, fluxos, oportunidades e receitas da operação de assessoria. Semente fixa, regras no código. Multimercado, fundo de ações e previdência rendem séries sintéticas.', tipo: 'simulado' },
-]
-
 function Fontes() {
   const exec = useTabela('metodo/execucoes')
   const indice = useJson<Indice>('indice')
+  const { t } = useI18n()
+  const M = t.metodo
   const cols: Coluna[] = [
-    { chave: 'tarefa', titulo: 'Tarefa', render: (l) => <code className="pequeno">{l.tarefa}</code> },
-    { chave: 'fonte', titulo: 'Fonte' },
-    { chave: 'destino', titulo: 'Destino', render: (l) => <code className="pequeno">{l.destino}</code> },
-    { chave: 'fim', titulo: 'Concluída', render: (l) => <span className="fraco">{String(l.fim).replace('T', ' ').slice(0, 16)}</span> },
-    { chave: 'linhas', titulo: 'Linhas', numero: true, render: (l) => inteiro(l.linhas) },
+    { chave: 'tarefa', titulo: M.tarefa, render: (l) => <code className="pequeno">{l.tarefa}</code> },
+    { chave: 'fonte', titulo: M.fonte, valor: (l) => cat(l.fonte), render: (l) => cat(l.fonte) },
+    { chave: 'destino', titulo: M.destino, render: (l) => <code className="pequeno">{l.destino}</code> },
+    { chave: 'fim', titulo: M.concluida, render: (l) => <span className="fraco">{String(l.fim).replace('T', ' ').slice(0, 16)}</span> },
+    { chave: 'linhas', titulo: M.linhas, numero: true, render: (l) => inteiro(l.linhas) },
   ]
   return (
     <div className="grade">
-      <Cartao className="c6" titulo="Fontes" sub="Tudo público e gratuito; nenhuma informação interna ou de clientes reais">
+      <Cartao className="c6" titulo={M.fontesTitulo} sub={M.fontesSub}>
         <table className="tabela">
           <tbody>
-            {FONTES.map((f) => (
+            {M.fontes.map((f, i) => (
               <tr key={f.fonte}>
                 <td style={{ whiteSpace: 'normal', width: 170 }}>
-                  <b>{f.fonte}</b> {f.tipo === 'simulado' && <SeloSimulado />}
+                  <b>{f.fonte}</b> {i === M.fontes.length - 1 && <SeloSimulado />}
                 </td>
                 <td className="medio" style={{ whiteSpace: 'normal' }}>{f.uso}</td>
               </tr>
@@ -73,23 +62,21 @@ function Fontes() {
           </tbody>
         </table>
       </Cartao>
-      <Cartao className="c6" titulo="Como os dados chegam aqui">
+      <Cartao className="c6" titulo={M.comoChegam}>
         <ol className="lista-simples">
-          <li><b>Pipeline Python</b> baixa cada fonte, guarda o arquivo bruto em cache e grava no schema <code>raw</code> do Postgres. Cada tarefa registra início, fim e linhas.</li>
-          <li><b>dbt</b> limpa (<code>staging</code>), resolve sucessão de códigos, eventos e escala do capital (<code>intermediate</code>), monta fatos e dimensões (<code>core</code>) e as tabelas que as telas usam (<code>consumo</code>).</li>
-          <li><b>Simulação</b> roda depois dos marts de mercado: cada produto rende o retorno de mercado do mês (multimercado, fundo de ações e previdência com séries sintéticas).</li>
-          <li><b>Laboratório</b> lê os marts, treina e testa os modelos e grava o schema <code>quant</code>, também testado pelo dbt.</li>
-          <li><b>Exportador</b> gera os JSON estáticos que este site lê. A mesma consulta serve a API FastAPI.</li>
+          {M.etapas.map((e) => (
+            <li key={e}><Rico texto={e} /></li>
+          ))}
         </ol>
         {indice.dados && (
           <div className="linha-kpis espaco-acima" style={{ marginBottom: 0 }}>
-            <Kpi rotulo="Data-base" valor={data(indice.dados.data_base)} />
-            <Kpi rotulo="Ativos" valor={indice.dados.ativos.length} />
-            <Kpi rotulo="Conjuntos" valor={indice.dados.conjuntos.length} />
+            <Kpi rotulo={M.dataBase} valor={data(indice.dados.data_base)} />
+            <Kpi rotulo={M.ativos} valor={indice.dados.ativos.length} />
+            <Kpi rotulo={M.conjuntos} valor={indice.dados.conjuntos.length} />
           </div>
         )}
       </Cartao>
-      <Cartao className="c12" titulo="Última execução" sub="Registro gravado pelo próprio pipeline">
+      <Cartao className="c12" titulo={M.ultimaExecucao} sub={M.ultimaExecucaoSub}>
         <Estado estado={exec}>{(ls) => <Tabela linhas={ls} colunas={cols} />}</Estado>
       </Cartao>
     </div>
@@ -101,7 +88,6 @@ type No = { id: string; nome: string; tipo: string; camada: string; descricao: s
 type Grafo = { nos: No[]; arestas: { de: string; para: string }[]; total_testes: number }
 
 const COLUNAS = ['fonte', 'staging', 'intermediate', 'core', 'consumo']
-const NOME_COL: Record<string, string> = { fonte: 'Fontes e seeds', staging: 'Staging', intermediate: 'Intermediate', core: 'Core', consumo: 'Consumo' }
 
 function dominio(n: No) {
   if (n.nome.startsWith('quant.')) return 'quant'
@@ -118,6 +104,8 @@ function GrafoLinhagem({ g }: { g: Grafo }) {
   const [ref, largura] = useLargura()
   const [dom, setDom] = useState('mercado')
   const [foco, setFoco] = useState<string | null>(null)
+  const { t } = useI18n()
+  const M = t.metodo
 
   const { pos, nos, arestas, altura } = useMemo(() => {
     const nos = g.nos.filter((n) => dom === 'tudo' || dominio(n) === dom)
@@ -174,22 +162,17 @@ function GrafoLinhagem({ g }: { g: Grafo }) {
   return (
     <div className="grade">
       <div className="c12 linha-kpis" style={{ marginBottom: 0 }}>
-        <Kpi rotulo="Modelos dbt" valor={g.nos.filter((n) => n.tipo === 'model').length} />
-        <Kpi rotulo="Fontes" valor={g.nos.filter((n) => n.tipo === 'source').length} detalhe={`${g.nos.filter((n) => n.tipo === 'seed').length} seeds de referência`} />
-        <Kpi rotulo="Testes de dados" valor={g.total_testes} detalhe="unicidade, nulos, intervalos, relações e identidades contábeis" />
+        <Kpi rotulo={M.modelosDbt} valor={g.nos.filter((n) => n.tipo === 'model').length} />
+        <Kpi rotulo={M.fontesKpi} valor={g.nos.filter((n) => n.tipo === 'source').length} detalhe={M.seeds(g.nos.filter((n) => n.tipo === 'seed').length)} />
+        <Kpi rotulo={M.testesDados} valor={g.total_testes} detalhe={M.testesDetalhe} />
       </div>
       <Cartao
         className="c12"
-        titulo="Grafo de dependências"
-        sub="Passe o mouse em um nó para ver de onde ele vem e o que depende dele"
+        titulo={M.grafo}
+        sub={M.grafoSub}
         acoes={
           <Segmentado
-            opcoes={[
-              { valor: 'mercado', rotulo: 'Mercado' },
-              { valor: 'simulado', rotulo: 'Assessoria (simulada)' },
-              { valor: 'quant', rotulo: 'Laboratório' },
-              { valor: 'tudo', rotulo: 'Tudo' },
-            ]}
+            opcoes={(['mercado', 'simulado', 'quant', 'tudo'] as const).map((valor) => ({ valor, rotulo: M.dominios[valor] }))}
             valor={dom}
             onChange={(v) => {
               setDom(v)
@@ -201,10 +184,10 @@ function GrafoLinhagem({ g }: { g: Grafo }) {
           noFoco ? (
             <>
               <b>{noFoco.nome}</b> · {noFoco.tipo}
-              {noFoco.materializacao ? `, ${noFoco.materializacao}` : ''} · {noFoco.testes} testes{noFoco.descricao ? ` · ${noFoco.descricao}` : ''}
+              {noFoco.materializacao ? `, ${noFoco.materializacao}` : ''} · {M.testes(noFoco.testes)}{noFoco.descricao ? ` · ${noFoco.descricao}` : ''}
             </>
           ) : (
-            `${nos.length} nós, ${arestas.length} dependências e ${totalTestes} testes nesta visão. Gerado do manifest.json do dbt.`
+            M.resumoGrafo(nos.length, arestas.length, totalTestes)
           )
         }
       >
@@ -213,7 +196,7 @@ function GrafoLinhagem({ g }: { g: Grafo }) {
             <svg width={largura} height={altura} onMouseLeave={() => setFoco(null)}>
               {COLUNAS.map((c, i) => (
                 <text key={c} x={i * lc + 4} y={12} style={{ fill: 'var(--texto-3)', fontSize: 11, letterSpacing: '0.04em' }}>
-                  {NOME_COL[c].toUpperCase()}
+                  {M.colunas[c].toUpperCase()}
                 </text>
               ))}
               {arestas.map((a, k) => {
@@ -250,10 +233,10 @@ function GrafoLinhagem({ g }: { g: Grafo }) {
           )}
         </div>
         <div className="legenda espaco-acima">
-          <span><i className="marcador" style={{ background: SERIES[0], borderRadius: 4 }} /> fonte (schema raw, simulado ou quant)</span>
-          <span><i className="marcador" style={{ background: SERIES[3], borderRadius: 4 }} /> seed de referência</span>
-          <span><i className="marcador" style={{ background: SERIES[2], borderRadius: 4 }} /> modelo com testes</span>
-          <span><i className="marcador" style={{ background: 'var(--texto-3)', borderRadius: 4 }} /> modelo sem teste próprio</span>
+          <span><i className="marcador" style={{ background: SERIES[0], borderRadius: 4 }} /> {M.legendaFonte}</span>
+          <span><i className="marcador" style={{ background: SERIES[3], borderRadius: 4 }} /> {M.legendaSeed}</span>
+          <span><i className="marcador" style={{ background: SERIES[2], borderRadius: 4 }} /> {M.legendaComTestes}</span>
+          <span><i className="marcador" style={{ background: 'var(--texto-3)', borderRadius: 4 }} /> {M.legendaSemTeste}</span>
         </div>
       </Cartao>
     </div>
@@ -261,66 +244,16 @@ function GrafoLinhagem({ g }: { g: Grafo }) {
 }
 
 // --------------------------------------------------------------- métricas
-const METRICAS: { grupo: string; itens: [string, string][] }[] = [
-  {
-    grupo: 'Retorno e risco',
-    itens: [
-      ['Retorno total', 'Preço ajustado por proventos e eventos: cada provento é reinvestido na data ex. Calculado a partir do COTAHIST, não do Yahoo.'],
-      ['Volatilidade', 'Desvio padrão dos retornos diários vezes raiz de 252.'],
-      ['Beta', 'Covariância com o Ibovespa sobre a variância do Ibovespa, retornos diários de 12 meses.'],
-      ['Drawdown máximo', 'Maior queda do preço ajustado em relação ao pico anterior dentro da janela.'],
-      ['Sharpe', 'Média do retorno diário em excesso ao CDI sobre o desvio padrão desse excesso, vezes raiz de 252.'],
-      ['Sortino', 'Como o Sharpe, mas o denominador só considera os dias de excesso negativo.'],
-      ['VaR 99% (1 dia)', 'Perda que só é superada em 1% dos dias. Histórico: quantil dos últimos 250 retornos. EWMA: normal com vol λ 0,94. FHS: quantil dos retornos padronizados pela EWMA, reescalado pela vol de hoje.'],
-      ['Expected shortfall 97,5%', 'Média das perdas além do quantil de 2,5%. É a medida de cauda usada em Basileia (FRTB).'],
-    ],
-  },
-  {
-    grupo: 'Fundamentos e múltiplos',
-    itens: [
-      ['Números de 12 meses', 'Soma dos últimos quatro trimestres. O 4º trimestre é a DFP anual menos o acumulado de nove meses do ITR.'],
-      ['Lucro', 'Atribuído aos controladores; quando a companhia não separa, o lucro líquido consolidado.'],
-      ['Valor de mercado', 'Ações de cada classe vezes o preço de cada classe. O número de ações vem da composição de capital da CVM, com a escala de cada documento conferida contra os eventos.'],
-      ['P/L, P/VP, EV/EBITDA', 'Preço do dia sobre o último balanço já divulgado naquela data (sem olhar o futuro).'],
-      ['Dividend yield 12m', 'Proventos com data ex nos últimos 12 meses sobre o preço atual.'],
-      ['Dív. líquida / EBITDA', 'Empréstimos e debêntures menos caixa e aplicações, sobre o EBITDA de 12 meses. Não se aplica a bancos.'],
-    ],
-  },
-  {
-    grupo: 'Assessoria (simulada)',
-    itens: [
-      ['AUC', 'Soma dos saldos de fim de mês das posições dos clientes ativos.'],
-      ['Captação líquida', 'Aportes e transferências de entrada menos resgates e transferências de saída. Troca de assessor dentro da casa fica fora.'],
-      ['Efeito mercado', 'Rendimento das posições no mês. AUC final = inicial + captação líquida + mercado + transferência interna.'],
-      ['Rentabilidade', 'Rendimento sobre o saldo inicial do mês (fluxos no fim do mês), encadeada.'],
-      ['ROA', 'Receita de 12 meses sobre o AUC médio do período.'],
-      ['Distância do modelo', 'Metade da soma das diferenças absolutas entre os pesos por classe e a carteira modelo do perfil: 0% é aderência total.'],
-      ['Desenquadrado', 'Peso em risco (renda variável, FIIs e internacional) acima do limite do perfil de suitability.'],
-      ['Score do assessor', 'Média dos percentis em captação, receita, meta, retenção, conversão e aderência.'],
-    ],
-  },
-  {
-    grupo: 'Laboratório',
-    itens: [
-      ['CUSUM', 'Filtro que dispara um evento quando o retorno acumulado desde o último evento passa de um limiar (aqui, 2 volatilidades diárias).'],
-      ['Barreira tripla', 'Rótulo pelo que acontece primeiro: alvo de lucro, stop ou fim do prazo.'],
-      ['Meta-rotulagem', 'Um modelo primário dá a direção; um segundo modelo decide se vale entrar e com que convicção.'],
-      ['Validação purgada', 'Retira do treino os eventos cujo rótulo se sobrepõe ao teste e aplica um embargo depois dele.'],
-      ['PSR', 'Probabilidade de o Sharpe verdadeiro ser positivo, ajustada por assimetria, curtose e tamanho da amostra.'],
-      ['DSR', 'PSR contra o maior Sharpe esperado entre N estratégias sem habilidade. Abaixo de 95%, o resultado é compatível com sorte.'],
-    ],
-  },
-]
-
 function Metricas() {
+  const { t } = useI18n()
   return (
     <div className="grade">
-      {METRICAS.map((g) => (
+      {t.metodo.metricas.map((g) => (
         <Cartao key={g.grupo} className="c6" titulo={g.grupo}>
           <dl className="dicionario">
-            {g.itens.map(([t, d]) => (
-              <div key={t}>
-                <dt>{t}</dt>
+            {g.itens.map(([nome, d]) => (
+              <div key={nome}>
+                <dt>{nome}</dt>
                 <dd>{d}</dd>
               </div>
             ))}
@@ -334,27 +267,29 @@ function Metricas() {
 // ------------------------------------------------------------- conciliação
 function Qualidade() {
   const q = useTabela('mercado/qualidade')
+  const { t } = useI18n()
+  const M = t.metodo
   const cols: Coluna[] = [
-    { chave: 'ticker', titulo: 'Ativo', render: (l) => <span className="ticker">{l.ticker}</span> },
-    { chave: 'status', titulo: 'Status', render: (l) => <span className={`selo ${l.status === 'conciliado' ? 'selo-ok' : l.status === 'divergente' ? 'selo-alerta' : 'selo-real'}`}>{l.status}</span> },
-    { chave: 'pregoes', titulo: 'Pregões', numero: true, render: (l) => inteiro(l.pregoes) },
-    { chave: 'cagr_b3', titulo: 'CAGR B3', numero: true, render: (l) => pct(l.cagr_b3, 2) },
-    { chave: 'cagr_yahoo', titulo: 'CAGR Yahoo', numero: true, render: (l) => pct(l.cagr_yahoo, 2) },
-    { chave: 'diferenca_cagr', titulo: 'Diferença', numero: true, render: (l) => pct(l.diferenca_cagr, 2) },
-    { chave: 'correlacao_diaria', titulo: 'Correl. diária', numero: true, render: (l) => (l.correlacao_diaria === null ? '-' : l.correlacao_diaria.toFixed(3).replace('.', ',')) },
-    { chave: 'dias_divergentes', titulo: 'Dias divergentes', numero: true, render: (l) => l.dias_divergentes },
-    { chave: 'explicacao', titulo: 'Explicação', render: (l) => <span className="medio" style={{ whiteSpace: 'normal', display: 'block', minWidth: 320 }}>{l.explicacao ?? '-'}</span> },
+    { chave: 'ticker', titulo: t.comum.ativo, render: (l) => <span className="ticker">{l.ticker}</span> },
+    { chave: 'status', titulo: M.status, valor: (l) => cat(l.status), render: (l) => <span className={`selo ${l.status === 'conciliado' ? 'selo-ok' : l.status === 'divergente' ? 'selo-alerta' : 'selo-real'}`}>{cat(l.status)}</span> },
+    { chave: 'pregoes', titulo: M.pregoes, numero: true, render: (l) => inteiro(l.pregoes) },
+    { chave: 'cagr_b3', titulo: M.cagrB3, numero: true, render: (l) => pct(l.cagr_b3, 2) },
+    { chave: 'cagr_yahoo', titulo: M.cagrYahoo, numero: true, render: (l) => pct(l.cagr_yahoo, 2) },
+    { chave: 'diferenca_cagr', titulo: M.diferenca, numero: true, render: (l) => pct(l.diferenca_cagr, 2) },
+    { chave: 'correlacao_diaria', titulo: M.correlDiaria, numero: true, render: (l) => num(l.correlacao_diaria, 3) },
+    { chave: 'dias_divergentes', titulo: M.diasDivergentes, numero: true, render: (l) => l.dias_divergentes },
+    { chave: 'explicacao', titulo: M.explicacao, render: (l) => <span className="medio" style={{ whiteSpace: 'normal', display: 'block', minWidth: 320 }}>{cat(l.explicacao) ?? '-'}</span> },
   ]
   return (
     <Cartao
-      titulo="Retorno total calculado da B3 contra o ajustado do Yahoo"
-      sub="Mesmo período e mesmos pregões. Diferenças grandes são investigadas uma a uma e a causa fica registrada."
+      titulo={M.conciliacao}
+      sub={M.conciliacaoSub}
     >
       <Estado estado={q}>
         {(ls) => (
           <>
             <p className="cartao-nota" style={{ marginTop: 0 }}>
-              {ls.filter((l) => l.status === 'conciliado').length} de {ls.length} ativos batem com o Yahoo. Nos demais, a explicação mostra quem está certo.
+              {M.batem(ls.filter((l) => l.status === 'conciliado').length, ls.length)}
             </p>
             <Tabela linhas={ls} colunas={cols} ordemInicial={{ chave: 'diferenca_cagr', desc: true }} porPagina={20} nomeCsv="lastro_conciliacao" />
           </>
@@ -366,37 +301,26 @@ function Qualidade() {
 
 // -------------------------------------------------------------- limitações
 function Limites() {
+  const { t } = useI18n()
+  const M = t.metodo
   return (
     <div className="grade">
-      <Cartao className="c6" titulo="Limitações">
+      <Cartao className="c6" titulo={M.limitacoes}>
         <ul className="lista-simples">
-          <li>Universo de cerca de 100 ativos líquidos, não a bolsa inteira. Fatores e rankings valem para esse recorte.</li>
-          <li>Ativos escolhidos hoje: quem sumiu da bolsa antes da data-base não está no universo, o que favorece retornos passados (viés de sobrevivência).</li>
-          <li>Antes de 2020 a CVM não tem composição de capital estruturada; o número de ações é estimado a partir da mais antiga corrigida por eventos.</li>
-          <li>Curva de juros pelas taxas dos títulos do Tesouro Direto, interpolação linear e taxa do papel com cupom como aproximação da curva zero.</li>
-          <li>Small caps, dividendos, S&P 500 e ouro usam ETFs como proxy; FIIs usam uma cesta igual dos fundos acompanhados.</li>
-          <li>VaR e backtests sem custos de liquidez nem impacto de mercado além de 0,10% por lado nas estratégias.</li>
-          <li>
-            A operação de assessoria <SeloSimulado /> é inteiramente fictícia. As regras de comportamento são plausíveis, mas números como captação, evasão e
-            conversão refletem os parâmetros da simulação, não o mercado.
-          </li>
+          {M.limites.map((l) => (
+            <li key={l}>
+              <Rico texto={l} pecas={{ selo: <SeloSimulado /> }} />
+            </li>
+          ))}
         </ul>
       </Cartao>
-      <Cartao className="c6" titulo="Créditos e aviso">
+      <Cartao className="c6" titulo={M.creditos}>
         <div className="texto">
-          <p>
-            Gráficos de séries temporais feitos com <b>TradingView Lightweight Charts</b>, licença Apache 2.0. Os demais gráficos são SVG próprio.
-          </p>
-          <p>
-            A ideia do laboratório parte do notebook público <i>Building an Asset Trading Strategy</i> (Kaggle). Meta-rotulagem, barreira tripla, validação
-            purgada e Deflated Sharpe seguem López de Prado, <i>Advances in Financial Machine Learning</i> (2018), e Bailey e López de Prado (2014).
-          </p>
-          <p>
-            Dados públicos de B3, CVM, Banco Central, Tesouro Nacional e Yahoo Finance, usados para estudo. Podem conter erros e atrasos.
-          </p>
-          <p>
-            <strong>Nada aqui é recomendação de investimento.</strong> É um projeto de portfólio para mostrar engenharia de dados, análise e modelagem.
-          </p>
+          {M.creditosTexto.map((p) => (
+            <p key={p}>
+              <Rico texto={p} />
+            </p>
+          ))}
         </div>
       </Cartao>
     </div>

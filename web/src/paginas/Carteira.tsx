@@ -5,6 +5,8 @@ import { GraficoSerie, type SerieLW } from '../componentes/graficos/Serie'
 import { Barras, BarrasH, MapaCalor } from '../componentes/graficos/svg'
 import { Cabecalho } from '../componentes/Layout'
 import { Tabela, type Coluna } from '../componentes/Tabela'
+import { useI18n } from '../i18n/contexto'
+import { cat } from '../i18n/estado'
 import { BAIXA, divergente, SERIES } from '../lib/cores'
 import { baixar, EXEMPLO, lerCsv, paraCsv, useCarteira, type Posicao } from '../lib/carteira'
 import { useTabela, useTabelas, type Linha } from '../lib/dados'
@@ -15,31 +17,31 @@ import {
 import { data, moeda, moedaCompacta, num, pct } from '../lib/formato'
 import { agrupar, inicioPeriodo, PERIODOS, paraMapa, pontos, precoAjustado, soma, useAtivos, type Periodo } from '../lib/series'
 
-const CLASSES: Record<string, string> = { acao: 'Ações', fii: 'Fundos imobiliários', etf: 'ETFs' }
-
 export default function Carteira() {
   const [itens, setItens] = useCarteira()
   const painel = useTabela('mercado/painel')
   const arquivo = useRef<HTMLInputElement>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const { t } = useI18n()
+  const c = t.carteira
 
   const importar = async (f: File) => {
     const { itens: novos, erros } = lerCsv(await f.text())
     if (novos.length) setItens(consolidar(novos))
-    setAviso(erros.length ? `${novos.length} posições importadas; ignoradas: ${erros.slice(0, 3).join(', ')}${erros.length > 3 ? '…' : ''}` : `${novos.length} posições importadas.`)
+    setAviso(erros.length ? c.importadasIgnoradas(novos.length, erros.slice(0, 3).join(', ') + (erros.length > 3 ? '…' : '')) : c.importadas(novos.length))
   }
 
   return (
     <>
       <Cabecalho
-        titulo="Minha carteira"
-        descricao="Monte ou importe uma carteira e veja alocação, risco, correlação e o histórico com os pesos atuais. Tudo é calculado no navegador; nada sai da sua máquina."
+        titulo={c.titulo}
+        descricao={c.descricao}
         acoes={
           <>
-            <button className="botao" onClick={() => setItens(EXEMPLO)}>Carteira de exemplo</button>
-            <button className="botao" onClick={() => arquivo.current?.click()}>Importar CSV</button>
-            <button className="botao" disabled={!itens.length} onClick={() => baixar('minha_carteira.csv', paraCsv(itens))}>Exportar CSV</button>
-            <button className="botao fantasma" disabled={!itens.length} onClick={() => confirm('Remover todas as posições?') && setItens([])}>Limpar</button>
+            <button className="botao" onClick={() => setItens(EXEMPLO)}>{c.exemplo}</button>
+            <button className="botao" onClick={() => arquivo.current?.click()}>{c.importar}</button>
+            <button className="botao" disabled={!itens.length} onClick={() => baixar('minha_carteira.csv', paraCsv(itens))}>{c.exportar}</button>
+            <button className="botao fantasma" disabled={!itens.length} onClick={() => confirm(c.confirmarLimpar) && setItens([])}>{c.limpar}</button>
             <input
               ref={arquivo}
               type="file"
@@ -57,7 +59,7 @@ export default function Carteira() {
       {aviso && (
         <div className="aviso-simulado" role="status" style={{ marginBottom: 14 }}>
           <span>{aviso}</span>
-          <button className="botao fantasma" style={{ marginLeft: 'auto' }} onClick={() => setAviso(null)}>Fechar</button>
+          <button className="botao fantasma" style={{ marginLeft: 'auto' }} onClick={() => setAviso(null)}>{c.fechar}</button>
         </div>
       )}
       <Estado estado={painel}>{(pn) => <Corpo itens={itens} setItens={setItens} painel={pn} />}</Estado>
@@ -102,6 +104,8 @@ function Corpo({ itens, setItens, painel }: { itens: Posicao[]; setItens: (p: Po
 function Editor(props: { itens: Posicao[]; setItens: (p: Posicao[]) => void; painel: Linha[]; porTicker: Map<string, Linha>; total: number }) {
   const [novo, setNovo] = useState({ ticker: '', quantidade: '', preco: '' })
   const [erro, setErro] = useState<string | null>(null)
+  const { t } = useI18n()
+  const c = t.carteira
   const alterar = (i: number, campo: keyof Posicao, v: string) => {
     const lista = [...props.itens]
     const n = Number(v.replace(',', '.'))
@@ -109,30 +113,30 @@ function Editor(props: { itens: Posicao[]; setItens: (p: Posicao[]) => void; pai
     props.setItens(lista)
   }
   const incluir = () => {
-    const t = novo.ticker.trim().toUpperCase()
+    const tk = novo.ticker.trim().toUpperCase()
     const q = Number(novo.quantidade.replace(',', '.'))
-    if (!props.porTicker.has(t)) return setErro(`${t || 'Código'} não está no universo acompanhado.`)
-    if (!(q > 0)) return setErro('Informe uma quantidade positiva.')
+    if (!props.porTicker.has(tk)) return setErro(c.foraUniverso(tk || c.codigo))
+    if (!(q > 0)) return setErro(c.quantidadePositiva)
     const pm = novo.preco ? Number(novo.preco.replace(',', '.')) : null
-    props.setItens(consolidar([...props.itens, { ticker: t, quantidade: q, precoMedio: pm && isFinite(pm) ? pm : null }]))
+    props.setItens(consolidar([...props.itens, { ticker: tk, quantidade: q, precoMedio: pm && isFinite(pm) ? pm : null }]))
     setNovo({ ticker: '', quantidade: '', preco: '' })
     setErro(null)
   }
 
   return (
-    <Cartao titulo="Posições" sub="Preços de fechamento da data-base. CSV aceito: ticker;quantidade;preco_medio, com cabeçalho opcional.">
+    <Cartao titulo={c.posicoes} sub={c.posicoesSub}>
       {props.itens.length > 0 && (
         <div className="tabela-envoltorio" style={{ marginBottom: 12 }}>
           <table className="tabela editor">
             <thead>
               <tr>
-                <th>Ativo</th>
-                <th className="direita">Quantidade</th>
-                <th className="direita">Preço médio</th>
-                <th className="direita">Preço atual</th>
-                <th className="direita">Valor</th>
-                <th className="direita">Peso</th>
-                <th className="direita">Resultado</th>
+                <th>{t.comum.ativo}</th>
+                <th className="direita">{c.quantidade}</th>
+                <th className="direita">{c.precoMedio}</th>
+                <th className="direita">{c.precoAtual}</th>
+                <th className="direita">{c.valor}</th>
+                <th className="direita">{c.peso}</th>
+                <th className="direita">{c.resultado}</th>
                 <th />
               </tr>
             </thead>
@@ -144,21 +148,21 @@ function Editor(props: { itens: Posicao[]; setItens: (p: Posicao[]) => void; pai
                 return (
                   <tr key={p.ticker + i}>
                     <td>
-                      {l ? <Link className="ticker" to={`/ativo/${p.ticker}`}>{p.ticker}</Link> : <span className="ticker baixa" title="Fora do universo acompanhado">{p.ticker}</span>}
-                      <div className="fraco pequeno">{l?.nome ?? 'não encontrado'}</div>
+                      {l ? <Link className="ticker" to={`/ativo/${p.ticker}`}>{p.ticker}</Link> : <span className="ticker baixa" title={c.foraDoUniverso}>{p.ticker}</span>}
+                      <div className="fraco pequeno">{l?.nome ?? c.naoEncontrado}</div>
                     </td>
                     <td className="direita">
-                      <input className="campo curto num" inputMode="decimal" value={p.quantidade} onChange={(e) => alterar(i, 'quantidade', e.target.value)} aria-label={`Quantidade de ${p.ticker}`} />
+                      <input className="campo curto num" inputMode="decimal" value={p.quantidade} onChange={(e) => alterar(i, 'quantidade', e.target.value)} aria-label={c.quantidadeDe(p.ticker)} />
                     </td>
                     <td className="direita">
-                      <input className="campo curto num" inputMode="decimal" value={p.precoMedio ?? ''} placeholder="-" onChange={(e) => alterar(i, 'precoMedio', e.target.value)} aria-label={`Preço médio de ${p.ticker}`} />
+                      <input className="campo curto num" inputMode="decimal" value={p.precoMedio ?? ''} placeholder="-" onChange={(e) => alterar(i, 'precoMedio', e.target.value)} aria-label={c.precoMedioDe(p.ticker)} />
                     </td>
                     <td className="direita">{num(l?.fechamento, 2)}</td>
                     <td className="direita">{moeda(valor, 0)}</td>
                     <td className="direita">{valor !== null && props.total ? pct(valor / props.total, 1) : '-'}</td>
                     <td className="direita"><Var x={res} /></td>
                     <td className="direita">
-                      <button className="botao fantasma" aria-label={`Remover ${p.ticker}`} onClick={() => props.setItens(props.itens.filter((_, j) => j !== i))}>Remover</button>
+                      <button className="botao fantasma" aria-label={t.comum.remover(p.ticker)} onClick={() => props.setItens(props.itens.filter((_, j) => j !== i))}>{c.remover}</button>
                     </td>
                   </tr>
                 )
@@ -174,18 +178,18 @@ function Editor(props: { itens: Posicao[]; setItens: (p: Posicao[]) => void; pai
           incluir()
         }}
       >
-        <input className="campo" list="carteira-tickers" placeholder="Código (ex.: ITUB4)" value={novo.ticker} onChange={(e) => setNovo({ ...novo, ticker: e.target.value })} />
+        <input className="campo" list="carteira-tickers" placeholder={c.codigoExemplo} value={novo.ticker} onChange={(e) => setNovo({ ...novo, ticker: e.target.value })} />
         <datalist id="carteira-tickers">
           {props.painel.map((l) => (
             <option key={l.ticker} value={l.ticker}>{l.nome}</option>
           ))}
         </datalist>
-        <input className="campo curto" inputMode="decimal" placeholder="Quantidade" value={novo.quantidade} onChange={(e) => setNovo({ ...novo, quantidade: e.target.value })} />
-        <input className="campo curto" inputMode="decimal" placeholder="Preço médio" value={novo.preco} onChange={(e) => setNovo({ ...novo, preco: e.target.value })} />
-        <button className="botao primario" type="submit">Incluir</button>
+        <input className="campo curto" inputMode="decimal" placeholder={c.quantidade} value={novo.quantidade} onChange={(e) => setNovo({ ...novo, quantidade: e.target.value })} />
+        <input className="campo curto" inputMode="decimal" placeholder={c.precoMedio} value={novo.preco} onChange={(e) => setNovo({ ...novo, preco: e.target.value })} />
+        <button className="botao primario" type="submit">{c.incluir}</button>
         {erro && <span className="baixa pequeno">{erro}</span>}
       </form>
-      {!props.itens.length && <Vazio texto="Carteira vazia. Inclua posições, importe um CSV ou carregue a carteira de exemplo." />}
+      {!props.itens.length && <Vazio texto={c.vazia} />}
     </Cartao>
   )
 }
@@ -199,6 +203,8 @@ function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }
   const { pacotes, carregando } = useAtivos(tickers)
   const bench = useTabelas(['mercado/benchmarks'])
   const [periodo, setPeriodo] = useState<Periodo>('3a')
+  const { t } = useI18n()
+  const c = t.carteira
 
   const calc = useMemo(() => {
     if (!bench.dados || pacotes.length !== tickers.length) return null
@@ -238,25 +244,25 @@ function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }
       corr: R.map((a) => R.map((b2) => correlacao(a, b2))),
       piores,
       series: [
-        { nome: 'Carteira', cor: SERIES[0], pontos: datas.map((d, k) => ({ time: d, value: nivel[k] })), largura: 2 },
+        { nome: c.carteira, cor: SERIES[0], pontos: datas.map((d, k) => ({ time: d, value: nivel[k] })), largura: 2 },
         { nome: 'Ibovespa', cor: SERIES[1], pontos: datas.map((d, k) => ({ time: d, value: (valores[n][k] / valores[n][0]) * 100 })) },
         { nome: 'CDI', cor: SERIES[2], pontos: datas.map((d, k) => ({ time: d, value: (valores[n + 1][k] / valores[n + 1][0]) * 100 })), tracejada: true },
       ] as SerieLW[],
-      dd: [{ nome: 'Drawdown', cor: BAIXA, tipo: 'area', pontos: serieDrawdown(nivel).map((v, k) => ({ time: datas[k], value: v })) }] as SerieLW[],
+      dd: [{ nome: t.ativo.drawdown, cor: BAIXA, tipo: 'area', pontos: serieDrawdown(nivel).map((v, k) => ({ time: datas[k], value: v })) }] as SerieLW[],
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bench.dados, pacotes, chave, periodo])
+  }, [bench.dados, pacotes, chave, periodo, t])
 
   // alocação e indicadores que não dependem do histórico
   const hhi = soma(posicoes.map((p) => p.peso ** 2))
   const dy = soma(posicoes.map((p) => p.peso * (p.linha.dy_12m ?? 0)))
   const custo = soma(posicoes.map((p) => (p.precoMedio ? p.precoMedio * p.quantidade : p.valor)))
   const temPm = posicoes.some((p) => p.precoMedio)
-  const porSetor = agrupar(posicoes, (p) => (p.linha.classe === 'acao' ? p.linha.setor ?? 'Sem setor' : CLASSES[p.linha.classe]))
-  const porClasse = agrupar(posicoes, (p) => CLASSES[p.linha.classe] ?? p.linha.classe)
+  const porSetor = agrupar(posicoes, (p) => (p.linha.classe === 'acao' ? cat(p.linha.setor) ?? c.semSetor : c.classes[p.linha.classe]))
+  const porClasse = agrupar(posicoes, (p) => c.classes[p.linha.classe] ?? p.linha.classe)
 
-  if (carregando || !bench.dados) return <Carregando texto="Carregando o histórico dos ativos" />
-  if (!calc) return <Vazio texto="Histórico em comum curto demais para a janela escolhida." />
+  if (carregando || !bench.dados) return <Carregando texto={c.carregandoHistorico} />
+  if (!calc) return <Vazio texto={c.historicoCurto} />
 
   const linhas = posicoes.map((p, i) => ({
     ticker: p.ticker,
@@ -271,53 +277,53 @@ function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }
     dy: p.linha.dy_12m,
   }))
   const cols: Coluna[] = [
-    { chave: 'ticker', titulo: 'Ativo', render: (l) => <Link className="ticker" to={`/ativo/${l.ticker}`}>{l.ticker}</Link> },
-    { chave: 'valor', titulo: 'Valor', numero: true, render: (l) => moeda(l.valor, 0) },
-    { chave: 'peso', titulo: 'Peso', numero: true, render: (l) => pct(l.peso) },
-    { chave: 'risco', titulo: 'Parcela do risco', numero: true, dica: 'Contribuição marginal para a volatilidade da carteira; soma 100%', render: (l) => <span className={l.risco > l.peso * 1.25 ? 'baixa' : ''}>{pct(l.risco)}</span> },
-    { chave: 'retorno', titulo: 'Retorno na janela', numero: true, render: (l) => <Var x={l.retorno} /> },
-    { chave: 'contrib_ret', titulo: 'Contribuição', numero: true, dica: 'Peso atual vezes o retorno do ativo na janela', render: (l) => <Var x={l.contrib_ret} /> },
-    { chave: 'vol', titulo: 'Volatilidade', numero: true, render: (l) => pct(l.vol) },
-    { chave: 'beta', titulo: 'Beta', numero: true, render: (l) => num(l.beta, 2) },
-    { chave: 'dy', titulo: 'DY 12m', numero: true, render: (l) => pct(l.dy) },
+    { chave: 'ticker', titulo: t.comum.ativo, render: (l) => <Link className="ticker" to={`/ativo/${l.ticker}`}>{l.ticker}</Link> },
+    { chave: 'valor', titulo: c.valor, numero: true, render: (l) => moeda(l.valor, 0) },
+    { chave: 'peso', titulo: c.peso, numero: true, render: (l) => pct(l.peso) },
+    { chave: 'risco', titulo: c.parcelaRisco, numero: true, dica: c.parcelaRiscoDica, render: (l) => <span className={l.risco > l.peso * 1.25 ? 'baixa' : ''}>{pct(l.risco)}</span> },
+    { chave: 'retorno', titulo: c.retornoJanela, numero: true, render: (l) => <Var x={l.retorno} /> },
+    { chave: 'contrib_ret', titulo: c.contribuicao, numero: true, dica: c.contribuicaoDica, render: (l) => <Var x={l.contrib_ret} /> },
+    { chave: 'vol', titulo: c.volatilidade, numero: true, render: (l) => pct(l.vol) },
+    { chave: 'beta', titulo: t.mercado.beta, numero: true, render: (l) => num(l.beta, 2) },
+    { chave: 'dy', titulo: c.dy12, numero: true, render: (l) => pct(l.dy) },
   ]
 
   return (
     <>
       <div className="linha-kpis" style={{ marginBottom: 0 }}>
-        <Kpi rotulo="Patrimônio" valor={moedaCompacta(total, 2)} detalhe={temPm ? <>resultado <Var x={total / custo - 1} /> sobre o custo</> : `${posicoes.length} ativos`} />
-        <Kpi rotulo="Volatilidade anual" valor={pct(calc.vol)} detalhe={`beta ${num(calc.beta, 2)} contra o Ibovespa`} />
-        <Kpi rotulo="VaR 99% em 1 dia" valor={moeda(calc.var99 * total, 0)} detalhe={`${pct(calc.var99, 2)}; ES 97,5% ${pct(calc.es975, 2)}`} />
-        <Kpi rotulo="Concentração" valor={num(1 / hhi, 1)} detalhe={`ativos efetivos (1/HHI); maior peso ${pct(Math.max(...posicoes.map((p) => p.peso)))}`} />
-        <Kpi rotulo="Proventos estimados" valor={moedaCompacta(dy * total)} detalhe={`por ano, yield de ${pct(dy)} nos últimos 12m`} />
+        <Kpi rotulo={c.patrimonio} valor={moedaCompacta(total, 2)} detalhe={temPm ? <>{c.resultadoSobre} <Var x={total / custo - 1} /> {c.sobreCusto}</> : c.nAtivos(posicoes.length)} />
+        <Kpi rotulo={c.volAnual} valor={pct(calc.vol)} detalhe={c.betaContra(num(calc.beta, 2))} />
+        <Kpi rotulo={c.var1d} valor={moeda(calc.var99 * total, 0)} detalhe={c.varDetalhe(pct(calc.var99, 2), pct(calc.es975, 2))} />
+        <Kpi rotulo={c.concentracao} valor={num(1 / hhi, 1)} detalhe={c.concentracaoDetalhe(pct(Math.max(...posicoes.map((p) => p.peso))))} />
+        <Kpi rotulo={c.proventos} valor={moedaCompacta(dy * total)} detalhe={c.proventosDetalhe(pct(dy))} />
       </div>
 
       <div className="grade">
         <Cartao
           className="c8"
-          titulo="Histórico com os pesos atuais"
-          sub={`Retorno ${pct(calc.ret, 1, true)}, ${pct(calc.cagr, 1)} ao ano, Sharpe ${num(calc.sharpe, 2)}, drawdown máximo ${pct(calc.mdd)}`}
+          titulo={c.historico}
+          sub={c.historicoSub(pct(calc.ret, 1, true), pct(calc.cagr, 1), num(calc.sharpe, 2), pct(calc.mdd))}
           acoes={<Segmentado opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} />}
-          nota={`Simulação com os pesos de hoje mantidos constantes, sem custos nem impostos: mostra o comportamento da composição, não o resultado que você teve. ${calc.dias} pregões em comum a partir de ${data(calc.datas[0])}.`}
+          nota={c.historicoNota(calc.dias, data(calc.datas[0]))}
         >
           <GraficoSerie series={calc.series} altura={320} formato={(v) => num(v, 1)} />
         </Cartao>
-        <Cartao className="c4" titulo="Distância do topo">
+        <Cartao className="c4" titulo={t.comum.distanciaTopo}>
           <GraficoSerie series={calc.dd} altura={320} formato={(v) => pct(v, 1)} legenda={false} />
         </Cartao>
 
-        <Cartao className="c7" titulo="Peso contra parcela do risco" sub="Quando a barra de risco passa muito do peso, o ativo pesa mais na oscilação do que no patrimônio">
+        <Cartao className="c7" titulo={c.pesoRisco} sub={c.pesoRiscoSub}>
           <Barras
             categorias={tickers}
             series={[
-              { nome: 'Peso', cor: SERIES[0], valores: posicoes.map((p) => p.peso) },
-              { nome: 'Parcela do risco', cor: SERIES[1], valores: calc.contrib.map((c) => c / calc.vol) },
+              { nome: c.peso, cor: SERIES[0], valores: posicoes.map((p) => p.peso) },
+              { nome: c.parcelaRisco, cor: SERIES[1], valores: calc.contrib.map((x) => x / calc.vol) },
             ]}
             formato={(v) => pct(v, 0)}
             altura={260}
           />
         </Cartao>
-        <Cartao className="c5" titulo="Alocação">
+        <Cartao className="c5" titulo={c.alocacao}>
           <BarrasH itens={[...porSetor].map(([k, ps]) => ({ rotulo: k, valor: soma(ps.map((p) => p.peso)) })).sort((a, b) => b.valor - a.valor)} formato={(v) => pct(v, 1)} larguraRotulo={170} />
           <div className="legenda espaco-acima">
             {[...porClasse].map(([k, ps]) => (
@@ -326,21 +332,21 @@ function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }
           </div>
         </Cartao>
 
-        <Cartao className="c12" titulo="Ativos na janela">
+        <Cartao className="c12" titulo={c.ativosJanela}>
           <Tabela linhas={linhas} colunas={cols} ordemInicial={{ chave: 'peso', desc: true }} nomeCsv="carteira_metricas" />
         </Cartao>
 
-        <Cartao className="c7" titulo="Correlação dos retornos diários">
+        <Cartao className="c7" titulo={t.comum.correlacaoDiaria}>
           <MapaCalor linhas={tickers} colunas={tickers} valor={(i, j) => calc.corr[i][j]} cor={(v) => divergente(v)} formato={(v) => num(v, 2)} mostrarValores={tickers.length <= 10} larguraRotulo={64} alturaCelula={tickers.length > 10 ? 22 : 30} />
         </Cartao>
-        <Cartao className="c5" titulo="Piores dias da carteira" sub="Na janela escolhida, com o Ibovespa no mesmo dia">
+        <Cartao className="c5" titulo={c.piores} sub={c.pioresSub}>
           <table className="tabela">
             <thead>
               <tr>
-                <th>Data</th>
-                <th className="direita">Carteira</th>
+                <th>{c.data}</th>
+                <th className="direita">{c.carteira}</th>
                 <th className="direita">Ibovespa</th>
-                <th className="direita">Em R$ hoje</th>
+                <th className="direita">{c.emReais}</th>
               </tr>
             </thead>
             <tbody>
@@ -354,7 +360,7 @@ function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }
               ))}
             </tbody>
           </table>
-          <p className="cartao-nota">Os valores em reais aplicam a queda do dia ao patrimônio de hoje. Volatilidade realizada da série: {pct(calc.volHist)}.</p>
+          <p className="cartao-nota">{c.pioresNota(pct(calc.volHist))}</p>
         </Cartao>
       </div>
     </>

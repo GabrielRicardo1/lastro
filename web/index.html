@@ -7,6 +7,16 @@
     <meta name="description" content="Lastro: plataforma de inteligência de investimentos para assessores, especialistas de renda variável e gestores. Dados públicos de mercado e operação de assessoria simulada." />
     <meta name="theme-color" content="#0a0e16" />
     <title>Lastro · Investment Intelligence</title>
+    <script>
+      // idioma salvo aplicado antes da primeira pintura (o padrão é pt-BR)
+      try {
+        if (localStorage.getItem('lang') === 'en') {
+          document.documentElement.lang = 'en'
+          document.querySelector('meta[name="description"]').content =
+            'Lastro: investment intelligence platform for financial advisors, equity specialists and portfolio managers. Public market data and a simulated advisory operation.'
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
