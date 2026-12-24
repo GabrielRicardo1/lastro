@@ -1,5 +1,5 @@
 {{ config(tags=['pos_simulacao']) }}
--- o saldo final de um mês é o saldo inicial do mês seguinte (por cliente e produto)
+-- the closing balance of a month is the opening balance of the next (by client and product)
 with p as (
     select mes, id_cliente, id_produto, saldo_inicial, saldo_final
     from {{ ref('fato_posicao_mensal') }}

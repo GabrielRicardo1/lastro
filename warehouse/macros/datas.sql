@@ -1,2 +1,2 @@
-{# primeiro dia do mês da data-base (grão mensal da simulação) #}
+{# first day of the base-date month (monthly grain of the simulation) #}
 {% macro mes_base() %}date_trunc('month', date '{{ var("data_base") }}')::date{% endmacro %}

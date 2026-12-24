@@ -2,20 +2,20 @@ import os
 from datetime import date
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[2]
-DADOS = Path(os.getenv('LASTRO_DADOS', RAIZ / 'dados'))
-BRUTOS = DADOS / 'brutos'  # arquivos baixados das fontes, como vieram
-EXPORT = Path(os.getenv('LASTRO_EXPORT', RAIZ / 'web' / 'public' / 'data'))
-WAREHOUSE = RAIZ / 'warehouse'
+ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = Path(os.getenv('LASTRO_DADOS', ROOT / 'dados'))
+RAW_DIR = DATA_DIR / 'brutos'  # files downloaded from the sources, as they came
+EXPORT_DIR = Path(os.getenv('LASTRO_EXPORT', ROOT / 'web' / 'public' / 'data'))
+WAREHOUSE = ROOT / 'warehouse'
 
 DB_URL = os.getenv('LASTRO_DB_URL', 'postgresql://lastro:lastro@localhost:5433/lastro')
 
-# janela do projeto
-INICIO = date(2014, 1, 1)
-FIM = date(2026, 11, 30)
-ANOS = list(range(INICIO.year, FIM.year + 1))
+# project window
+START = date(2014, 1, 1)
+END = date(2026, 11, 30)
+YEARS = list(range(START.year, END.year + 1))
 
-# data de referência da operação simulada (último fechamento de mês da base)
-DATA_BASE = date(2026, 11, 30)
+# reference date of the simulated business (last month-end close in the data)
+BASE_DATE = date(2026, 11, 30)
 
 USER_AGENT = 'Mozilla/5.0 (lastro-pipeline)'

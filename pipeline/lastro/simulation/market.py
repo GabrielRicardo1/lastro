@@ -1,7 +1,8 @@
-"""Retornos mensais reais que movem a operação simulada.
+"""Real monthly returns that drive the simulated business.
 
-Tudo aqui vem dos marts de mercado (B3, BCB, Tesouro). A operação da assessoria
-é simulada, mas cada real investido rende o que o mercado de fato rendeu."""
+Everything here comes from the market marts (B3, BCB, Tesouro). The advisory
+business is simulated, but every real invested earns what the market actually
+returned."""
 
 from itertools import pairwise
 
@@ -9,21 +10,22 @@ import numpy as np
 import pandas as pd
 
 from .. import db
+from ..config import BASE_DATE
 
 
-def meses(inicio='2019-01-01', fim='2026-11-30'):
-    return pd.period_range(inicio, fim, freq='M')
+def months(start='2019-01-01', end=BASE_DATE):
+    return pd.period_range(start, end, freq='M')
 
 
-def cdi_mensal():
-    df = db.consultar('select mes, cdi_mes, ipca, selic_meta_fim from core.fato_macro_mensal order by mes')
+def monthly_macro():
+    df = db.query('select mes, cdi_mes, ipca, selic_meta_fim from core.fato_macro_mensal order by mes')
     df['mes'] = pd.to_datetime(df['mes']).dt.to_period('M')
     return df.set_index('mes')
 
 
-def ativos_mensais():
-    """Retorno total mensal de cada ativo do universo (ações, ETFs, FIIs)."""
-    df = db.consultar("""
+def monthly_asset_returns():
+    """Monthly total return of each asset in the universe (stocks, ETFs, FIIs)."""
+    df = db.query("""
         select ticker, date_trunc('month', data)::date as mes,
                exp(sum(ln(1 + coalesce(retorno_total, 0)))) - 1 as retorno,
                avg(volume_financeiro) as volume
@@ -37,29 +39,29 @@ def ativos_mensais():
     return ret, vol
 
 
-def tesouro_prazo_constante(titulo, prazo_anos):
-    """Retorno mensal de uma carteira que, a cada mês, segura o título do tipo
-    pedido com vencimento mais próximo do prazo-alvo (rolagem mensal)."""
-    df = db.consultar(
+def constant_maturity_treasury(bond, maturity_years):
+    """Monthly return of a portfolio that, every month, holds the bond of the
+    requested type whose maturity is closest to the target (monthly roll)."""
+    df = db.query(
         """
         select vencimento, data, pu_base
         from staging.stg_tesouro__taxas
         where titulo = %s and pu_base > 0 and data >= '2018-11-01'
     """,
-        (titulo,),
+        (bond,),
     )
     df['data'] = pd.to_datetime(df['data'])
     df['vencimento'] = pd.to_datetime(df['vencimento'])
     df['mes'] = df['data'].dt.to_period('M')
-    fim_mes = df.sort_values('data').groupby(['vencimento', 'mes']).last().reset_index()
-    pu = fim_mes.pivot(index='mes', columns='vencimento', values='pu_base')
-    saida = {}
+    month_end = df.sort_values('data').groupby(['vencimento', 'mes']).last().reset_index()
+    pu = month_end.pivot(index='mes', columns='vencimento', values='pu_base')
+    out = {}
     idx = list(pu.index)
     for a, b in pairwise(idx):
         ok = pu.loc[a].notna() & pu.loc[b].notna()
         if not ok.any():
             continue
-        prazos = (pu.columns[ok] - a.to_timestamp()).days / 365.25
-        venc = pu.columns[ok][np.argmin(np.abs(prazos - prazo_anos))]
-        saida[b] = pu.loc[b, venc] / pu.loc[a, venc] - 1
-    return pd.Series(saida, name=titulo)
+        terms = (pu.columns[ok] - a.to_timestamp()).days / 365.25
+        maturity = pu.columns[ok][np.argmin(np.abs(terms - maturity_years))]
+        out[b] = pu.loc[b, maturity] / pu.loc[a, maturity] - 1
+    return pd.Series(out, name=bond)

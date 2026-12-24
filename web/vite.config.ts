@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// base relativa: o build roda em qualquer subpasta (GitHub Pages incluso)
+// relative base: the build runs from any subfolder (GitHub Pages included)
 export default defineConfig({
   base: './',
   plugins: [react()],

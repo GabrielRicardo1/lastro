@@ -1,10 +1,10 @@
-"""API só de leitura do Lastro.
+"""Read-only Lastro API.
 
-Serve os mesmos pacotes que o exportador grava em web/public/data, pela mesma
-função (lastro.exportar.pacote). O site funciona com qualquer um dos dois:
-arquivos estáticos (padrão) ou esta API (VITE_API=1 no build do front).
+Serves the same packages the exporter writes to web/public/data, through the
+same function (lastro.export.package). The site works with either one:
+static files (default) or this API (VITE_API=1 in the front-end build).
 
-    uvicorn main:app --reload        (com pipeline/ no PYTHONPATH)
+    uvicorn main:app --reload        (with pipeline/ on PYTHONPATH)
 """
 
 from functools import lru_cache
@@ -12,32 +12,33 @@ from functools import lru_cache
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from lastro import db, exportar
+from lastro import db, export
 
 app = FastAPI(
     title='Lastro API',
     version='1.0.0',
-    description='Leitura dos marts do Lastro. Dados de mercado públicos (B3, CVM, BCB, Tesouro); '
-    'dados de assessoria (wealth/*, bi/*) são SIMULADOS.',
+    description='Read access to the Lastro marts. Market data is public (B3, CVM, BCB, Tesouro); '
+    'advisory data (wealth/*, bi/*) is SIMULATED.',
 )
 app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['GET'])
 
 
 @lru_cache(maxsize=512)
-def _pacote(nome):
-    # os marts só mudam quando o pipeline roda de novo; reinicie a API depois dele
-    return exportar.pacote(nome)
+def _package(name):
+    # the marts only change when the pipeline runs again; restart the API after it
+    return export.package(name)
 
 
-@app.get('/api/saude')
-def saude():
-    db.consultar('select 1 as ok')
+@app.get('/api/health')
+@app.get('/api/saude')  # original route, kept for existing clients
+def health():
+    db.query('select 1 as ok')
     return {'status': 'ok'}
 
 
-@app.get('/api/{caminho:path}')
-def ler(caminho: str):
+@app.get('/api/{path:path}')
+def read(path: str):
     try:
-        return _pacote(caminho.removesuffix('.json'))
+        return _package(path.removesuffix('.json'))
     except KeyError as e:
-        raise HTTPException(404, f'conjunto desconhecido: {caminho}') from e
+        raise HTTPException(404, f'unknown dataset: {path}') from e

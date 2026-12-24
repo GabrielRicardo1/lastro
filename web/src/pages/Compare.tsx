@@ -1,64 +1,64 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Cartao, Carregando, Estado, Segmentado, Var, Vazio } from '../componentes/base'
-import { GraficoSerie, type SerieLW } from '../componentes/graficos/Serie'
-import { MapaCalor } from '../componentes/graficos/svg'
-import { Cabecalho } from '../componentes/Layout'
-import { Tabela, type Coluna } from '../componentes/Tabela'
-import { useI18n } from '../i18n/contexto'
-import { cat } from '../i18n/estado'
-import { divergente, NEUTRO, SERIES } from '../lib/cores'
-import { useTabela, useTabelas, type Linha } from '../lib/dados'
+import { Card, Loading, State, Segmented, Var, Empty } from '../components/base'
+import { SeriesChart, type LwSeries } from '../components/charts/SeriesChart'
+import { Heatmap } from '../components/charts/svg'
+import { Header } from '../components/Layout'
+import { Table, type Column } from '../components/Table'
+import { useI18n } from '../i18n/context'
+import { cat } from '../i18n/state'
+import { diverging, NEUTRAL, SERIES } from '../lib/colors'
+import { useTable, useTables, type Row } from '../lib/data'
 import {
-  acumular, alinhar, beta, cagr, correlacao, esHistorico, maxDrawdown, retornos, serieDrawdown, sharpe, varHistorico, volAnual,
-} from '../lib/estatistica'
-import { compacto, num, pct } from '../lib/formato'
-import { inicioPeriodo, PERIODOS, pontos, paraMapa, precoAjustado, useAtivos, type Periodo } from '../lib/series'
+  accumulate, align, beta, cagr, correlation, historicalEs, maxDrawdown, returns, drawdownSeries, sharpe, historicalVar, annualVol,
+} from '../lib/stats'
+import { compact, num, pct } from '../lib/format'
+import { periodStart, PERIODS, points, toMap, adjustedPrice, useAssets, type Period } from '../lib/series'
 
 const MAX = 5
-const REFERENCIA = '#8b95a7'
+const REFERENCE = '#8b95a7'
 
-export default function Comparador() {
+export default function Compare() {
   const [params, setParams] = useSearchParams()
   const tickers = (params.get('t') ?? '').split(',').map((t) => t.trim().toUpperCase()).filter(Boolean).slice(0, MAX)
-  const painel = useTabela('mercado/painel')
+  const painel = useTable('mercado/painel')
   const { t } = useI18n()
-  const definir = (lista: string[]) => setParams(lista.length ? { t: lista.join(',') } : {}, { replace: true })
+  const select = (list: string[]) => setParams(list.length ? { t: list.join(',') } : {}, { replace: true })
 
   return (
     <>
-      <Cabecalho
+      <Header
         titulo={t.layout.titulos.comparar}
         descricao={t.comparador.descricao}
       />
-      <Estado estado={painel}>
-        {(pn) => <Seletor painel={pn} tickers={tickers} definir={definir} />}
-      </Estado>
+      <State estado={painel}>
+        {(pn) => <Selector painel={pn} tickers={tickers} definir={select} />}
+      </State>
       {tickers.length === 0 ? (
-        <Cartao>
-          <Vazio texto={t.comparador.escolha} />
+        <Card>
+          <Empty texto={t.comparador.escolha} />
           <div className="filtros" style={{ justifyContent: 'center' }}>
             {[['PETR4', 'PRIO3', 'VALE3'], ['ITUB4', 'BBDC4', 'BBAS3', 'BPAC11'], ['WEGE3', 'RAIL3', 'SUZB3'], ['HGLG11', 'KNRI11', 'XPLG11'], ['BOVA11', 'IVVB11', 'GOLD11']].map((g) => (
-              <button key={g.join()} className="botao" onClick={() => definir(g)}>
+              <button key={g.join()} className="botao" onClick={() => select(g)}>
                 {g.join(' · ')}
               </button>
             ))}
           </div>
-        </Cartao>
+        </Card>
       ) : (
-        painel.dados && <Comparacao tickers={tickers} painel={painel.dados} />
+        painel.dados && <Comparison tickers={tickers} painel={painel.dados} />
       )}
     </>
   )
 }
 
-function Seletor(props: { painel: Linha[]; tickers: string[]; definir: (l: string[]) => void }) {
+function Selector(props: { painel: Row[]; tickers: string[]; definir: (l: string[]) => void }) {
   const [texto, setTexto] = useState('')
   const { t } = useI18n()
-  const validos = new Set(props.painel.map((l) => l.ticker))
-  const adicionar = () => {
+  const validItems = new Set(props.painel.map((l) => l.ticker))
+  const add = () => {
     const t = texto.trim().toUpperCase()
-    if (validos.has(t) && !props.tickers.includes(t) && props.tickers.length < MAX) props.definir([...props.tickers, t])
+    if (validItems.has(t) && !props.tickers.includes(t) && props.tickers.length < MAX) props.definir([...props.tickers, t])
     setTexto('')
   }
   return (
@@ -74,7 +74,7 @@ function Seletor(props: { painel: Linha[]; tickers: string[]; definir: (l: strin
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            adicionar()
+            add()
           }}
           className="filtros"
         >
@@ -91,10 +91,10 @@ function Seletor(props: { painel: Linha[]; tickers: string[]; definir: (l: strin
   )
 }
 
-function Comparacao({ tickers, painel }: { tickers: string[]; painel: Linha[] }) {
-  const { pacotes, faltando, carregando } = useAtivos(tickers)
-  const bench = useTabelas(['mercado/benchmarks'])
-  const [periodo, setPeriodo] = useState<Periodo>('3a')
+function Comparison({ tickers, painel }: { tickers: string[]; painel: Row[] }) {
+  const { pacotes, faltando, carregando } = useAssets(tickers)
+  const bench = useTables(['mercado/benchmarks'])
+  const [period, setPeriod] = useState<Period>('3a')
   const { t } = useI18n()
   const c = t.comparador
 
@@ -102,55 +102,55 @@ function Comparacao({ tickers, painel }: { tickers: string[]; painel: Linha[] })
     if (!bench.dados || !pacotes.length) return null
     const b = bench.dados[0]
     const ordem = tickers.filter((t) => pacotes.some((p) => p.ticker === t))
-    const precos = ordem.map((t) => precoAjustado(pacotes.find((p) => p.ticker === t)!))
-    const ibov = paraMapa(pontos(b, 'data', 'IBOV'))
-    const cdi = paraMapa(pontos(b, 'data', 'CDI'))
-    const ultima = [...precos[0].keys()].sort().pop()!
-    const { datas, valores } = alinhar([...precos, ibov, cdi], inicioPeriodo(ultima, periodo))
+    const prices = ordem.map((t) => adjustedPrice(pacotes.find((p) => p.ticker === t)!))
+    const ibov = toMap(points(b, 'data', 'IBOV'))
+    const cdi = toMap(points(b, 'data', 'CDI'))
+    const latestRow = [...prices[0].keys()].sort().pop()!
+    const { datas, valores } = align([...prices, ibov, cdi], periodStart(latestRow, period))
     if (datas.length < 30) return { ordem, curto: true as const }
-    const rets = valores.map(retornos)
+    const rets = valores.map(returns)
     const rIbov = rets[ordem.length], rCdi = rets[ordem.length + 1]
     const metricas = ordem.map((t, i) => {
-      const niv = valores[i], r = rets[i]
+      const lvl = valores[i], r = rets[i]
       return {
         ticker: t,
         cor: SERIES[tickers.indexOf(t)],
-        retorno: niv[niv.length - 1] / niv[0] - 1,
-        cagr: cagr(niv, r.length),
-        vol: volAnual(r),
+        retorno: lvl[lvl.length - 1] / lvl[0] - 1,
+        cagr: cagr(lvl, r.length),
+        vol: annualVol(r),
         sharpe: sharpe(r, rCdi),
-        mdd: maxDrawdown(niv),
+        mdd: maxDrawdown(lvl),
         beta: beta(r, rIbov),
-        corr: correlacao(r, rIbov),
-        var99: varHistorico(r, 0.99),
-        es975: esHistorico(r, 0.975),
+        corr: correlation(r, rIbov),
+        var99: historicalVar(r, 0.99),
+        es975: historicalEs(r, 0.975),
       }
     })
     const ib = valores[ordem.length]
     metricas.push({
-      ticker: 'Ibovespa', cor: REFERENCIA, retorno: ib[ib.length - 1] / ib[0] - 1, cagr: cagr(ib, rIbov.length), vol: volAnual(rIbov),
-      sharpe: sharpe(rIbov, rCdi), mdd: maxDrawdown(ib), beta: 1, corr: 1, var99: varHistorico(rIbov, 0.99), es975: esHistorico(rIbov, 0.975),
+      ticker: 'Ibovespa', cor: REFERENCE, retorno: ib[ib.length - 1] / ib[0] - 1, cagr: cagr(ib, rIbov.length), vol: annualVol(rIbov),
+      sharpe: sharpe(rIbov, rCdi), mdd: maxDrawdown(ib), beta: 1, corr: 1, var99: historicalVar(rIbov, 0.99), es975: historicalEs(rIbov, 0.975),
     })
     const nomes = [...ordem, 'Ibovespa']
-    const corr = nomes.map((_, i) => nomes.map((_, j) => correlacao(rets[i], rets[j])))
-    const serie = (i: number, transf: (n: number[]) => number[]) => {
+    const corr = nomes.map((_, i) => nomes.map((_, j) => correlation(rets[i], rets[j])))
+    const seriesData = (i: number, transf: (n: number[]) => number[]) => {
       const v = transf(valores[i])
       return datas.map((d, k) => ({ time: d, value: v[k] }))
     }
-    const norm: SerieLW[] = [
-      ...ordem.map((t, i) => ({ nome: t, cor: SERIES[tickers.indexOf(t)], pontos: serie(i, (n) => n.map((x) => (x / n[0]) * 100)) })),
-      { nome: 'Ibovespa', cor: REFERENCIA, pontos: serie(ordem.length, (n) => n.map((x) => (x / n[0]) * 100)), tracejada: true, largura: 1 },
-      { nome: 'CDI', cor: NEUTRO, pontos: serie(ordem.length + 1, (n) => acumular(retornos(n), 100)), largura: 1 },
+    const norm: LwSeries[] = [
+      ...ordem.map((t, i) => ({ nome: t, cor: SERIES[tickers.indexOf(t)], pontos: seriesData(i, (n) => n.map((x) => (x / n[0]) * 100)) })),
+      { nome: 'Ibovespa', cor: REFERENCE, pontos: seriesData(ordem.length, (n) => n.map((x) => (x / n[0]) * 100)), tracejada: true, largura: 1 },
+      { nome: 'CDI', cor: NEUTRAL, pontos: seriesData(ordem.length + 1, (n) => accumulate(returns(n), 100)), largura: 1 },
     ]
-    const dd: SerieLW[] = ordem.map((t, i) => ({ nome: t, cor: SERIES[tickers.indexOf(t)], pontos: serie(i, serieDrawdown), largura: 1 }))
+    const dd: LwSeries[] = ordem.map((t, i) => ({ nome: t, cor: SERIES[tickers.indexOf(t)], pontos: seriesData(i, drawdownSeries), largura: 1 }))
     return { ordem, curto: false as const, metricas, nomes, corr, norm, dd, dias: datas.length, desde: datas[0] }
-  }, [bench.dados, pacotes, tickers, periodo])
+  }, [bench.dados, pacotes, tickers, period])
 
-  if (carregando || !bench.dados) return <Carregando />
-  if (!calc) return <Vazio texto={c.nenhum} />
-  if (calc.curto) return <Vazio texto={c.curto} />
+  if (carregando || !bench.dados) return <Loading />
+  if (!calc) return <Empty texto={c.nenhum} />
+  if (calc.curto) return <Empty texto={c.curto} />
 
-  const cols: Coluna[] = [
+  const cols: Column[] = [
     { chave: 'ticker', titulo: t.comum.ativo, render: (l) => <span className="com-marcador"><i className="marcador" style={{ background: l.cor }} /><span className="ticker">{l.ticker}</span></span> },
     { chave: 'retorno', titulo: c.retorno, numero: true, render: (l) => <Var x={l.retorno} /> },
     { chave: 'cagr', titulo: c.aoAno, numero: true, render: (l) => <Var x={l.cagr} /> },
@@ -163,9 +163,9 @@ function Comparacao({ tickers, painel }: { tickers: string[]; painel: Linha[] })
     { chave: 'es975', titulo: c.es975, numero: true, render: (l) => pct(l.es975, 2) },
   ]
   const fund = calc.ordem.map((t) => painel.find((l) => l.ticker === t)!).filter(Boolean)
-  const linhasFund: { nome: string; f: (l: Linha) => string }[] = [
+  const fundRows: { nome: string; f: (l: Row) => string }[] = [
     { nome: t.comum.setor, f: (l) => cat(l.setor) ?? '-' },
-    { nome: t.comum.valorMercado, f: (l) => compacto(l.valor_mercado) },
+    { nome: t.comum.valorMercado, f: (l) => compact(l.valor_mercado) },
     { nome: t.comum.multiplos.p_l, f: (l) => num(l.p_l, 1) },
     { nome: t.comum.multiplos.p_vp, f: (l) => num(l.p_vp, 2) },
     { nome: t.comum.multiplos.ev_ebitda, f: (l) => num(l.ev_ebitda, 1) },
@@ -173,41 +173,41 @@ function Comparacao({ tickers, painel }: { tickers: string[]; painel: Linha[] })
     { nome: 'ROE', f: (l) => pct(l.roe) },
     { nome: c.margemLiquida, f: (l) => pct(l.margem_liquida) },
     { nome: c.dividaEbitda, f: (l) => num(l.divida_liquida_ebitda, 2) },
-    { nome: c.volume21, f: (l) => 'R$ ' + compacto(l.volume_medio_21d) },
+    { nome: c.volume21, f: (l) => 'R$ ' + compact(l.volume_medio_21d) },
   ]
 
   return (
     <div className="grade">
       {faltando.length > 0 && <div className="c12 aviso-simulado">{c.naoEncontrados(faltando.join(', '))}</div>}
-      <Cartao
+      <Card
         className="c12"
         titulo={c.retornoTotal}
         sub={c.retornoTotalSub(calc.dias)}
-        acoes={<Segmentado opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} />}
+        acoes={<Segmented opcoes={PERIODS} valor={period} onChange={setPeriod} />}
         nota={c.retornoTotalNota}
       >
-        <GraficoSerie series={calc.norm} altura={340} formato={(v) => num(v, 1)} />
-      </Cartao>
-      <Cartao className="c12" titulo={c.metricas}>
-        <Tabela linhas={calc.metricas} colunas={cols} />
-      </Cartao>
-      <Cartao className="c7" titulo={t.comum.distanciaTopo} sub={c.drawdownSub}>
-        <GraficoSerie series={calc.dd} altura={260} formato={(v) => pct(v, 1)} />
-      </Cartao>
-      <Cartao className="c5" titulo={t.comum.correlacaoDiaria}>
-        <MapaCalor
+        <SeriesChart series={calc.norm} altura={340} formato={(v) => num(v, 1)} />
+      </Card>
+      <Card className="c12" titulo={c.metricas}>
+        <Table linhas={calc.metricas} colunas={cols} />
+      </Card>
+      <Card className="c7" titulo={t.comum.distanciaTopo} sub={c.drawdownSub}>
+        <SeriesChart series={calc.dd} altura={260} formato={(v) => pct(v, 1)} />
+      </Card>
+      <Card className="c5" titulo={t.comum.correlacaoDiaria}>
+        <Heatmap
           linhas={calc.nomes}
           colunas={calc.nomes}
           valor={(i, j) => calc.corr[i][j]}
-          cor={(v) => divergente(v)}
+          cor={(v) => diverging(v)}
           formato={(v) => num(v, 2)}
           mostrarValores
           larguraRotulo={70}
           alturaCelula={34}
         />
-      </Cartao>
+      </Card>
       {fund.some((l) => l.classe === 'acao') && (
-        <Cartao className="c12" titulo={c.fundamentos}>
+        <Card className="c12" titulo={c.fundamentos}>
           <div className="tabela-envoltorio">
             <table className="tabela">
               <thead>
@@ -219,7 +219,7 @@ function Comparacao({ tickers, painel }: { tickers: string[]; painel: Linha[] })
                 </tr>
               </thead>
               <tbody>
-                {linhasFund.map((lf) => (
+                {fundRows.map((lf) => (
                   <tr key={lf.nome}>
                     <td className="medio">{lf.nome}</td>
                     {fund.map((l) => (
@@ -230,7 +230,7 @@ function Comparacao({ tickers, painel }: { tickers: string[]; painel: Linha[] })
               </tbody>
             </table>
           </div>
-        </Cartao>
+        </Card>
       )}
     </div>
   )

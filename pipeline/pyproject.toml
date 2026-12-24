@@ -1,7 +1,7 @@
 [project]
 name = "lastro-pipeline"
 version = "1.0.0"
-description = "Ingestão de dados públicos de mercado, simulação da operação de assessoria e laboratório quantitativo do Lastro"
+description = "Lastro: public market data ingestion, simulated advisory business and quant lab"
 requires-python = ">=3.11"
 dependencies = [
     "pandas>=2.2",
@@ -30,12 +30,12 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "BLE", "PLW", "RUF"]
-ignore = ["RUF001", "RUF002", "RUF003"]  # textos em português usam acentos e símbolos de propósito
+ignore = ["RUF001", "RUF002", "RUF003"]  # Portuguese data strings use accents and symbols on purpose
 
 [tool.ruff.lint.per-file-ignores]
-# Fontes externas: uma empresa, ano ou ticker com problema é registrado em log
-# e pulado, para não derrubar a carga inteira. O except amplo é intencional.
-"lastro/fontes/*.py" = ["BLE001"]
+# External sources: a failing company, year or ticker is logged and skipped
+# so it does not bring the whole load down. The broad except is intentional.
+"lastro/sources/*.py" = ["BLE001"]
 
 [tool.ruff.format]
 quote-style = "single"

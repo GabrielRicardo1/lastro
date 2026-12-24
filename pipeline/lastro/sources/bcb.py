@@ -1,4 +1,4 @@
-"""Banco Central: séries do SGS e expectativas do boletim Focus (Olinda)."""
+"""Central Bank of Brazil: SGS time series and Focus survey expectations (Olinda API)."""
 
 import json
 import logging
@@ -7,9 +7,9 @@ from datetime import date
 import pandas as pd
 
 from .. import db
-from ..config import FIM, INICIO
-from ..registro import tarefa
-from .http import baixar
+from ..config import END, START
+from ..runlog import task
+from .http import download
 
 log = logging.getLogger('lastro.bcb')
 
@@ -25,54 +25,54 @@ SERIES = {
 }
 
 
-def _sgs(codigo, inicio, fim):
-    # a API limita consultas diárias a 10 anos: busca em blocos
-    partes, ini = [], inicio
-    while ini <= fim:
-        fim_bloco = min(date(ini.year + 9, 12, 31), fim)
+def _sgs(code, start, end):
+    # the API limits daily series to 10 years per request: fetch in blocks
+    parts, first = [], start
+    while first <= end:
+        block_end = min(date(first.year + 9, 12, 31), end)
         url = (
-            f'https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados?formato=json'
-            f'&dataInicial={ini:%d/%m/%Y}&dataFinal={fim_bloco:%d/%m/%Y}'
+            f'https://api.bcb.gov.br/dados/serie/bcdata.sgs.{code}/dados?formato=json'
+            f'&dataInicial={first:%d/%m/%Y}&dataFinal={block_end:%d/%m/%Y}'
         )
-        partes += json.loads(baixar(url))
-        ini = date(fim_bloco.year + 1, 1, 1)
-    return partes
+        parts += json.loads(download(url))
+        first = date(block_end.year + 1, 1, 1)
+    return parts
 
 
-@tarefa('BCB SGS', 'raw.bcb_sgs')
+@task('BCB SGS', 'raw.bcb_sgs')
 def sgs():
-    linhas = []
-    for codigo, (nome, descricao, unidade) in SERIES.items():
-        for p in _sgs(codigo, INICIO, FIM):
-            linhas.append(
+    rows = []
+    for code, (name, description, unit) in SERIES.items():
+        for p in _sgs(code, START, END):
+            rows.append(
                 {
-                    'codigo_sgs': codigo,
-                    'serie': nome,
-                    'descricao': descricao,
-                    'unidade': unidade,
+                    'codigo_sgs': code,
+                    'serie': name,
+                    'descricao': description,
+                    'unidade': unit,
                     'data': p['data'],
                     'valor': float(p['valor']),
                 }
             )
-    return db.gravar(pd.DataFrame(linhas), 'bcb_sgs')
+    return db.write(pd.DataFrame(rows), 'bcb_sgs')
 
 
-FOCUS_INDICADORES = ['IPCA', 'Selic', 'PIB Total', 'Câmbio']
+FOCUS_INDICATORS = ['IPCA', 'Selic', 'PIB Total', 'Câmbio']
 
 
-@tarefa('BCB Focus', 'raw.bcb_focus')
+@task('BCB Focus', 'raw.bcb_focus')
 def focus():
     base = 'https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata'
-    partes = []
-    for ind in FOCUS_INDICADORES:
-        filtro = f"Indicador eq '{ind}' and Data ge '2018-01-01' and baseCalculo eq 0"
+    parts = []
+    for ind in FOCUS_INDICATORS:
+        odata_filter = f"Indicador eq '{ind}' and Data ge '2018-01-01' and baseCalculo eq 0"
         url = (
-            f'{base}/ExpectativasMercadoAnuais?$filter={filtro}'
+            f'{base}/ExpectativasMercadoAnuais?$filter={odata_filter}'
             '&$select=Indicador,Data,DataReferencia,Media,Mediana,DesvioPadrao,Minimo,Maximo,numeroRespondentes'
             '&$format=json&$top=100000'
         ).replace(' ', '%20')
-        partes += json.loads(baixar(url, timeout=300))['value']
-    df = pd.DataFrame(partes).rename(
+        parts += json.loads(download(url, timeout=300))['value']
+    df = pd.DataFrame(parts).rename(
         columns={
             'Indicador': 'indicador',
             'Data': 'data',
@@ -85,4 +85,4 @@ def focus():
             'numeroRespondentes': 'respondentes',
         }
     )
-    return db.gravar(df, 'bcb_focus')
+    return db.write(df, 'bcb_focus')

@@ -16,7 +16,7 @@ services:
       interval: 5s
       retries: 20
 
-  # roda a carga completa: fontes -> raw -> dbt -> export
+  # runs the full load: sources -> raw -> dbt -> export
   pipeline:
     build:
       context: .
@@ -46,7 +46,7 @@ services:
       db:
         condition: service_healthy
 
-  # site estático com os JSON já exportados em web/public/data
+  # static site with the JSON already exported in web/public/data
   web:
     build:
       context: ./web

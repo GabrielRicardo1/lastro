@@ -1,5 +1,5 @@
-/* Lastro: tema escuro grafite e azul profundo.
-   Verde e vermelho só para variação; latão é a cor da marca, nunca de série. */
+/* Lastro: dark theme in graphite and deep blue.
+   Green and red only for changes; brass is the brand color, never a series color. */
 :root {
   color-scheme: dark;
   --fundo: #0a0e16;
@@ -43,7 +43,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 ::selection { background: rgba(110, 168, 254, 0.3); }
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: 4px; }
 
-/* ---------- estrutura ---------- */
+/* ---------- layout ---------- */
 .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100%; }
 .lateral {
   position: sticky; top: 0; height: 100vh; overflow-y: auto;
@@ -107,13 +107,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .idioma button:hover { color: var(--texto-2); }
 .idioma button.ativo { color: var(--texto); background: var(--superficie-3); }
 
-/* ---------- cabeçalho de página ---------- */
+/* ---------- page header ---------- */
 .pagina-cabecalho { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
 .pagina-cabecalho h1 { font-size: 22px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
 .pagina-cabecalho p { margin: 4px 0 0; color: var(--texto-2); max-width: 820px; }
 .pagina-cabecalho .acoes { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-/* ---------- grade ---------- */
+/* ---------- grid ---------- */
 .grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
 .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; }
 .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; }
@@ -125,7 +125,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pilha { display: flex; flex-direction: column; gap: 14px; }
 .espaco-acima { margin-top: 14px; }
 
-/* ---------- cartões ---------- */
+/* ---------- cards ---------- */
 .cartao {
   background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
   padding: 16px 18px; min-width: 0;
@@ -141,7 +141,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .kpi-valor { font-size: 24px; font-weight: 620; margin-top: 4px; letter-spacing: -0.01em; }
 .kpi-detalhe { font-size: 12px; color: var(--texto-3); margin-top: 2px; }
 
-/* ---------- selos ---------- */
+/* ---------- badges ---------- */
 .selo {
   display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 4px;
   font-size: 10.5px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
@@ -157,14 +157,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-size: 12.5px; color: var(--texto-2);
 }
 
-/* ---------- números ---------- */
+/* ---------- numbers ---------- */
 .num { font-variant-numeric: tabular-nums; }
 .alta { color: var(--alta); }
 .baixa { color: var(--baixa); }
 .fraco { color: var(--texto-3); }
 .medio { color: var(--texto-2); }
 
-/* ---------- controles ---------- */
+/* ---------- controls ---------- */
 .segmentado { display: inline-flex; max-width: 100%; border: 1px solid var(--borda-forte); border-radius: 7px; overflow-x: auto; scrollbar-width: none; }
 .segmentado button {
   border: 0; background: transparent; padding: 4px 10px; font-size: 12px; color: var(--texto-2); cursor: pointer; white-space: nowrap;
@@ -196,7 +196,7 @@ select.campo { padding-right: 6px; }
 .abas button:hover { color: var(--texto); }
 .abas button.ativo { color: var(--texto); border-bottom-color: var(--marca); }
 
-/* ---------- tabela ---------- */
+/* ---------- table ---------- */
 .tabela-envoltorio { overflow: auto; border: 1px solid var(--borda); border-radius: 8px; }
 .tabela-envoltorio.alta-max { max-height: 560px; }
 table.tabela { width: 100%; border-collapse: collapse; font-size: 12.5px; }
@@ -216,7 +216,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .tabela-rodape { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--texto-3); }
 .tabela-rodape .acoes { margin-left: auto; display: flex; gap: 6px; }
 
-/* ---------- gráficos ---------- */
+/* ---------- charts ---------- */
 .grafico { position: relative; width: 100%; }
 .grafico svg { display: block; overflow: visible; }
 .grafico text { fill: var(--texto-2); font-size: 11px; font-family: var(--fonte); }
@@ -238,7 +238,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .legenda button.apagado { opacity: 0.4; }
 .lw-container { width: 100%; position: relative; }
 
-/* ---------- estados ---------- */
+/* ---------- states ---------- */
 .estado { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 120px; color: var(--texto-3); font-size: 13px; }
 .estado.erro { color: var(--baixa); }
 .estado.erro:has(.botao) { flex-direction: column; gap: 8px; min-height: 240px; text-align: center; }
@@ -251,7 +251,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 }
 @keyframes correr { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 
-/* ---------- busca ---------- */
+/* ---------- search ---------- */
 .busca-fundo { position: fixed; inset: 0; z-index: 100; background: rgba(4, 7, 12, 0.6); display: flex; justify-content: center; padding-top: 12vh; }
 .busca-caixa { width: min(620px, 92vw); background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: 12px; box-shadow: 0 24px 60px rgba(0,0,0,.55); overflow: hidden; align-self: flex-start; }
 .busca-caixa input { width: 100%; height: 50px; border: 0; border-bottom: 1px solid var(--borda); background: transparent; padding: 0 18px; font-size: 15px; outline: none; }
@@ -262,7 +262,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .busca-item .nome { color: var(--texto-2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .busca-item .tipo { font-size: 11px; color: var(--texto-3); }
 
-/* ---------- texto corrido (método, laboratório) ---------- */
+/* ---------- running text (method, lab) ---------- */
 .texto { color: var(--texto-2); line-height: 1.65; max-width: 860px; }
 .texto p { margin: 0 0 10px; }
 .texto strong { color: var(--texto); font-weight: 600; }
@@ -274,7 +274,7 @@ dl.dicionario { display: grid; grid-template-columns: 220px 1fr; gap: 10px 20px;
 dl.dicionario dt { font-weight: 600; color: var(--texto); }
 dl.dicionario dd { margin: 0; color: var(--texto-2); }
 
-/* ---------- celular e tablet: menu em gaveta ---------- */
+/* ---------- phone and tablet: drawer menu ---------- */
 .topo-menu, .veu { display: none; }
 @media (max-width: 900px) {
   .app { grid-template-columns: minmax(0, 1fr); }
@@ -312,7 +312,7 @@ dl.dicionario dd { margin: 0; color: var(--texto-2); }
   .lateral, .lateral.aberta, .veu { transition: none; }
 }
 
-/* ---------- peças das telas ---------- */
+/* ---------- screen parts ---------- */
 dl.dicionario > div { display: contents; }
 .filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 12px; }
 .filtros form.filtros, form.filtros { margin-bottom: 0; }

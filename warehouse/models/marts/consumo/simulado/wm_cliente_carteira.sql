@@ -1,5 +1,5 @@
--- Foto de cada cliente ativo na data-base: concentração, aderência ao perfil,
--- rentabilidade de 12 meses contra o CDI, receita e participação no patrimônio.
+-- Snapshot of each active client on the base date: concentration, profile fit,
+-- 12-month return against CDI, revenue and share of wallet.
 with base as (
     select p.id_cliente, p.id_assessor, p.id_produto, p.classe, p.saldo_final
     from {{ ref('fato_posicao_mensal') }} p
@@ -25,7 +25,7 @@ classes as (
     from por_classe group by 1
 ),
 aderencia as (
-    -- metade da soma dos desvios por classe = fração da carteira que precisaria ser realocada
+    -- half the sum of deviations by class = fraction of the portfolio that would need to be reallocated
     select c.id_cliente,
            0.5 * sum(abs(coalesce(pc.w, 0) - ap.peso_alvo)) as distancia_modelo,
            max(ap.limite_risco_perfil) as limite_risco

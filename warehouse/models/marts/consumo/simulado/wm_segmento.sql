@@ -1,5 +1,5 @@
--- Resumo na data-base por segmento e por perfil: base, AUC, participação no
--- patrimônio declarado (share of wallet), receita e enquadramento.
+-- Summary on the base date by segment and by profile: client base, AUC, share of
+-- declared wealth (share of wallet), revenue and suitability compliance.
 select
     case when grouping(segmento) = 0 then 'segmento'
          when grouping(perfil_suitability) = 0 then 'perfil'

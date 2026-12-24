@@ -1,11 +1,11 @@
--- desdobramento e bonificação: fator em % de ações novas (300 = cada ação vira 4);
--- grupamento: fator é o multiplicador direto (0,1 = dez viram uma).
--- multiplicador_acoes = quantas ações o acionista tem depois, por ação de antes.
+-- split and stock dividend: factor in % of new shares (300 = each share becomes 4);
+-- reverse split: the factor is the direct multiplier (0.1 = ten become one).
+-- multiplicador_acoes = how many shares the holder has afterwards, per share held before.
 select distinct
     emissor,
     isin,
-    -- a espécie está no ISIN: BRMGLUACNOR2 -> AC (ação) + NOR (ordinária);
-    -- CD é certificado de depósito (unit) e CT, cota de fundo
+    -- the share type is in the ISIN: BRMGLUACNOR2 -> AC (share) + NOR (common);
+    -- CD is a deposit certificate (unit) and CT a fund unit
     emissor || case
         when substr(isin, 7, 2) in ('CD', 'CT') then '11'
         when substr(isin, 9, 3) = 'NOR' then '3'
@@ -24,6 +24,6 @@ select distinct
 from {{ source('raw', 'b3_evento_acao') }}
 where upper(trim(tipo)) in ('DESDOBRAMENTO', 'GRUPAMENTO', 'BONIFICACAO')
   and fator > 0
-  -- só o ISIN principal da espécie (AC ação, CD unit, CT cota). Os demais são
-  -- ISINs temporários de recibos e direitos e repetiriam o mesmo evento
+  -- only the main ISIN of the type (AC share, CD unit, CT fund unit). The others are
+  -- temporary ISINs for receipts and rights and would repeat the same event
   and substr(isin, 7, 2) in ('AC', 'CD', 'CT')

@@ -1,7 +1,7 @@
-"""Yahoo Finance: só o que não existe em fonte oficial gratuita
-(índices internacionais, commodities, cripto e o nível do Ibovespa) e o preço
-ajustado do Yahoo, usado apenas para conferir o retorno total calculado a partir
-da B3. Não é fonte primária de nada que aparece como dado da B3."""
+"""Yahoo Finance: only what has no free official source (international
+indices, commodities, crypto and the Ibovespa level) and the Yahoo adjusted
+price, used only to check the total return computed from B3 data. It is not
+the primary source of anything shown as B3 data."""
 
 import logging
 
@@ -9,12 +9,12 @@ import pandas as pd
 import yfinance as yf
 
 from .. import db
-from ..config import FIM, INICIO
-from ..registro import tarefa
+from ..config import END, START
+from ..runlog import task
 
 log = logging.getLogger('lastro.yahoo')
 
-GLOBAIS = {
+GLOBAL_TICKERS = {
     '^BVSP': ('Ibovespa', 'indice_br', 'BRL'),
     '^GSPC': ('S&P 500', 'indice_global', 'USD'),
     '^IXIC': ('Nasdaq Composite', 'indice_global', 'USD'),
@@ -31,11 +31,11 @@ GLOBAIS = {
 }
 
 
-def _baixar(tickers, auto_adjust):
+def _download(tickers, auto_adjust):
     df = yf.download(
         tickers,
-        start=str(INICIO),
-        end=str(FIM + pd.Timedelta(days=1)),
+        start=str(START),
+        end=str(END + pd.Timedelta(days=1)),
         auto_adjust=auto_adjust,
         progress=False,
         threads=False,
@@ -44,60 +44,60 @@ def _baixar(tickers, auto_adjust):
     return df
 
 
-@tarefa('Yahoo Finance', 'raw.yahoo_global')
-def globais():
-    df = _baixar(list(GLOBAIS), auto_adjust=True)
-    linhas = []
-    for t, (nome, grupo, moeda) in GLOBAIS.items():
+@task('Yahoo Finance', 'raw.yahoo_global', name='globais')
+def global_assets():
+    df = _download(list(GLOBAL_TICKERS), auto_adjust=True)
+    frames = []
+    for t, (name, group, currency) in GLOBAL_TICKERS.items():
         s = df['Close'][t].dropna()
         if s.empty:
-            log.warning('sem dados no Yahoo: %s', t)
+            log.warning('no Yahoo data: %s', t)
             continue
-        linhas.append(
+        frames.append(
             pd.DataFrame(
-                {'codigo': t, 'nome': nome, 'grupo': grupo, 'moeda': moeda, 'data': s.index, 'fechamento': s.values}
+                {'codigo': t, 'nome': name, 'grupo': group, 'moeda': currency, 'data': s.index, 'fechamento': s.values}
             )
         )
-    return db.gravar(pd.concat(linhas), 'yahoo_global')
+    return db.write(pd.concat(frames), 'yahoo_global')
 
 
-@tarefa('Yahoo Finance', 'raw.yahoo_evento')
-def eventos(tickers):
-    """Desdobramentos, grupamentos e bonificações registrados no Yahoo.
-    Complementa o cadastro da B3, que não traz parte dos eventos antigos.
-    No dbt só entra o evento que o salto de preço do COTAHIST confirma."""
-    linhas = []
+@task('Yahoo Finance', 'raw.yahoo_evento', name='eventos')
+def corporate_events(tickers):
+    """Splits, reverse splits and stock dividends recorded by Yahoo.
+    Complements the B3 company record, which misses some older events.
+    In dbt an event only counts when the COTAHIST price jump confirms it."""
+    rows = []
     for t in tickers:
         try:
             s = yf.Ticker(f'{t}.SA').splits
         except Exception as e:
-            log.warning('sem eventos no Yahoo para %s: %s', t, e)
+            log.warning('no Yahoo events for %s: %s', t, e)
             continue
         for d, v in s.items():
-            linhas.append({'ticker': t, 'data_ex': d.date(), 'multiplicador': float(v)})
-    return db.gravar(pd.DataFrame(linhas), 'yahoo_evento')
+            rows.append({'ticker': t, 'data_ex': d.date(), 'multiplicador': float(v)})
+    return db.write(pd.DataFrame(rows), 'yahoo_evento')
 
 
-@tarefa('Yahoo Finance', 'raw.yahoo_provento')
-def proventos(tickers):
-    """Rendimentos de FIIs. A B3 só expõe os últimos 12 meses no cadastro do
-    fundo; o histórico anterior vem daqui, marcado como fonte complementar."""
-    linhas = []
+@task('Yahoo Finance', 'raw.yahoo_provento', name='proventos')
+def dividends(tickers):
+    """FII distributions. B3 only exposes the last 12 months in the fund
+    record; earlier history comes from here, flagged as a complementary source."""
+    rows = []
     for t in tickers:
         try:
             s = yf.Ticker(f'{t}.SA').dividends
         except Exception as e:
-            log.warning('sem proventos no Yahoo para %s: %s', t, e)
+            log.warning('no Yahoo dividends for %s: %s', t, e)
             continue
         for d, v in s.items():
-            linhas.append({'ticker': t, 'data_ex': d.date(), 'valor': float(v)})
-    return db.gravar(pd.DataFrame(linhas), 'yahoo_provento')
+            rows.append({'ticker': t, 'data_ex': d.date(), 'valor': float(v)})
+    return db.write(pd.DataFrame(rows), 'yahoo_provento')
 
 
-@tarefa('Yahoo Finance', 'raw.yahoo_ajustado')
-def ajustados(tickers):
-    df = _baixar([f'{t}.SA' for t in tickers], auto_adjust=True)['Close']
+@task('Yahoo Finance', 'raw.yahoo_ajustado', name='ajustados')
+def adjusted_closes(tickers):
+    df = _download([f'{t}.SA' for t in tickers], auto_adjust=True)['Close']
     df.columns = [c.removesuffix('.SA') for c in df.columns]
-    longo = df.stack().rename('fechamento_ajustado').reset_index()
-    longo.columns = ['data', 'ticker', 'fechamento_ajustado']
-    return db.gravar(longo, 'yahoo_ajustado')
+    long = df.stack().rename('fechamento_ajustado').reset_index()
+    long.columns = ['data', 'ticker', 'fechamento_ajustado']
+    return db.write(long, 'yahoo_ajustado')

@@ -1,7 +1,7 @@
--- Uma linha por empresa, documento, data de referência, período e conta.
--- Regras: só a versão mais recente de cada entrega (reapresentações substituem
--- a original); demonstração consolidada quando existe, individual quando não;
--- valores em reais (a CVM publica em MIL ou UNIDADE).
+-- One row per company, filing, reference date, period and account.
+-- Rules: only the latest version of each filing (restatements replace
+-- the original); consolidated statement when it exists, individual otherwise;
+-- values in BRL (the CVM publishes in MIL (thousands) or UNIDADE (units)).
 with base as (
     select
         cd_cvm,

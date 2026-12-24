@@ -1,12 +1,12 @@
--- Quantidade de ações em circulação por formulário da CVM, na escala certa.
+-- Shares outstanding per CVM filing, on the right scale.
 --
--- Parte das companhias informa o capital em milhares de ações e o arquivo não
--- diz. Para cada formulário a quantidade é comparada com uma referência: a
--- quantidade atual do cadastro da B3 desfeita pelos eventos do papel
--- (desdobramentos, grupamentos, bonificações) até a data do formulário. Fica a
--- escala, 1 ou 1000, que deixa a quantidade mais perto da referência em log.
--- Comparar com a quantidade de hoje, sem desfazer eventos, erra em quem fez
--- grupamento ou desdobramento grande no meio do caminho.
+-- Some companies report share capital in thousands of shares and the file does
+-- not say so. For each filing the count is compared with a reference: the
+-- current count in the B3 company record, unwound through the stock's events
+-- (splits, reverse splits, stock dividends) back to the filing date. The scale
+-- kept, 1 or 1000, is the one that brings the count closest to the reference in logs.
+-- Comparing with today's count, without unwinding events, fails for companies
+-- that did a large split or reverse split along the way.
 with papel as (
     select emissor, min(ticker) as ticker
     from {{ ref('universo_ativos') }}

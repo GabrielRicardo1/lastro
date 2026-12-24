@@ -1,4 +1,4 @@
--- Retorno total calculado (B3) x fechamento ajustado do Yahoo, por ativo, desde 2016.
+-- Computed total return (B3) x Yahoo adjusted close, per asset, since 2016.
 with y as (
     select ticker, data,
            fechamento_ajustado / lag(fechamento_ajustado) over (partition by ticker order by data) - 1 as ry

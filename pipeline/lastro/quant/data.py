@@ -1,15 +1,15 @@
-"""Leitura dos marts de mercado para o laboratório. Tudo em formato largo
-(data x ticker), que é o que as janelas móveis do pandas esperam."""
+"""Reads the market marts for the lab. Everything in wide format
+(date x ticker), which is what pandas rolling windows expect."""
 
 import pandas as pd
 
 from .. import db
 
 
-def cotacoes(classes=('acao',)):
-    """OHLC ajustado por proventos e eventos, retorno total e volume.
-    Abertura, máxima e mínima recebem o mesmo fator de ajuste do fechamento."""
-    df = db.consultar(
+def prices(classes=('acao',)):
+    """OHLC adjusted for dividends and corporate actions, total return and volume.
+    Open, high and low get the same adjustment factor as the close."""
+    df = db.query(
         """
         select c.ticker, c.data, c.abertura, c.maxima, c.minima, c.fechamento,
                c.fechamento_ajustado, c.retorno_total, c.volume_financeiro
@@ -21,12 +21,12 @@ def cotacoes(classes=('acao',)):
         (list(classes),),
     )
     df['data'] = pd.to_datetime(df['data'])
-    fator = df['fechamento_ajustado'] / df['fechamento']
+    factor = df['fechamento_ajustado'] / df['fechamento']
     for c in ('abertura', 'maxima', 'minima'):
-        df[c] = df[c] * fator
-    largo = {
-        nome: df.pivot(index='data', columns='ticker', values=col)
-        for nome, col in [
+        df[c] = df[c] * factor
+    wide = {
+        name: df.pivot(index='data', columns='ticker', values=col)
+        for name, col in [
             ('abertura', 'abertura'),
             ('maxima', 'maxima'),
             ('minima', 'minima'),
@@ -35,20 +35,20 @@ def cotacoes(classes=('acao',)):
             ('volume', 'volume_financeiro'),
         ]
     }
-    return largo
+    return wide
 
 
-def cdi_diario():
-    df = db.consultar('select data, cdi_dia from core.fato_macro_diario order by data')
+def daily_cdi():
+    df = db.query('select data, cdi_dia from core.fato_macro_diario order by data')
     return df.set_index(pd.to_datetime(df['data']))['cdi_dia'].astype(float)
 
 
-def benchmark(nome):
-    df = db.consultar('select data, nivel from core.fato_benchmark_diario where benchmark = %s order by data', (nome,))
+def benchmark(name):
+    df = db.query('select data, nivel from core.fato_benchmark_diario where benchmark = %s order by data', (name,))
     return df.set_index(pd.to_datetime(df['data']))['nivel'].astype(float)
 
 
-def ativos():
-    return db.consultar(
+def assets():
+    return db.query(
         'select ticker, classe, emissor, setor, volume_medio_3m, negociado_na_data_base from core.dim_ativo'
     )

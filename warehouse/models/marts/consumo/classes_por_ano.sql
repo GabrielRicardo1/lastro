@@ -1,5 +1,5 @@
--- Retorno anual de cada classe/benchmark e da inflação: a tabela que relaciona
--- ciclo macro e desempenho das classes de ativos.
+-- Annual return of each class/benchmark and of inflation: the table that relates
+-- the macro cycle to asset class performance.
 with fim_ano as (
     select benchmark, extract(year from data)::int as ano,
            (array_agg(nivel order by data desc))[1] as nivel_fim

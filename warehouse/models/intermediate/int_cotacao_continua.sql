@@ -1,6 +1,6 @@
--- Série contínua de cada ativo do universo. Quando o papel trocou de código
--- (ELET3 -> AXIA3, CCRO3 -> MOTV3...), os pregões do código antigo entram com
--- o código atual, convertidos pela relação de troca.
+-- Continuous series for each asset in the universe. When the stock changed its
+-- ticker (ELET3 -> AXIA3, CCRO3 -> MOTV3...), the sessions of the old ticker come in
+-- under the current ticker, converted by the exchange ratio.
 with uni as (
     select ticker from {{ ref('universo_ativos') }}
 ),

@@ -1,4 +1,4 @@
--- Desempenho por setor (ações), ponderado por valor de mercado e mediana.
+-- Performance by sector (stocks), market-cap weighted and median.
 select
     setor,
     count(*)                                                     as ativos,

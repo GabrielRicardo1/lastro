@@ -1,5 +1,5 @@
-"""B3: série histórica oficial (COTAHIST), proventos, eventos sobre ações
-e composição de índices."""
+"""B3: official historical series (COTAHIST), dividends, corporate actions
+and index composition."""
 
 import io
 import logging
@@ -9,14 +9,14 @@ from datetime import date
 import pandas as pd
 
 from .. import db
-from ..config import FIM
-from ..registro import tarefa
-from .http import b3_json, em_cache
+from ..config import END
+from ..runlog import task
+from .http import b3_json, cached
 
 log = logging.getLogger('lastro.b3')
 
-# layout do COTAHIST (posições 1-based, inclusivas)
-CAMPOS = {
+# COTAHIST layout (1-based, inclusive positions)
+FIELDS = {
     'data_pregao': (3, 10),
     'codbdi': (11, 12),
     'ticker': (13, 24),
@@ -34,88 +34,88 @@ CAMPOS = {
     'fator_cotacao': (211, 217),
     'isin': (231, 242),
 }
-# 02 lote padrão (ações e units), 12 fundos imobiliários, 14 ETFs e certificados
+# 02 round lot (shares and units), 12 real estate funds, 14 ETFs and certificates
 CODBDI = {'02', '12', '14'}
 
 
-def ler_cotahist(conteudo: bytes) -> pd.DataFrame:
-    with zipfile.ZipFile(io.BytesIO(conteudo)) as z:
-        texto = z.read(z.namelist()[0]).decode('latin-1')
-    regs = []
-    for linha in texto.splitlines():
-        if linha[:2] != '01' or linha[10:12] not in CODBDI or linha[24:27] != '010':
+def parse_cotahist(content: bytes) -> pd.DataFrame:
+    with zipfile.ZipFile(io.BytesIO(content)) as z:
+        text = z.read(z.namelist()[0]).decode('latin-1')
+    records = []
+    for line in text.splitlines():
+        if line[:2] != '01' or line[10:12] not in CODBDI or line[24:27] != '010':
             continue
-        regs.append({k: linha[a - 1 : b].strip() for k, (a, b) in CAMPOS.items()})
-    df = pd.DataFrame(regs)
+        records.append({k: line[a - 1 : b].strip() for k, (a, b) in FIELDS.items()})
+    df = pd.DataFrame(records)
     df['data_pregao'] = pd.to_datetime(df['data_pregao'], format='%Y%m%d')
-    fator = df['fator_cotacao'].astype(int)
+    factor = df['fator_cotacao'].astype(int)
     for c in ['abertura', 'maxima', 'minima', 'media', 'fechamento']:
-        df[c] = df[c].astype('int64') / 100 / fator
+        df[c] = df[c].astype('int64') / 100 / factor
     df['volume'] = df['volume'].astype('int64') / 100
     df['negocios'] = df['negocios'].astype('int64')
     df['quantidade'] = df['quantidade'].astype('int64')
-    df['fator_cotacao'] = fator
+    df['fator_cotacao'] = factor
     df.drop(columns=['tpmerc'], inplace=True)
     return df
 
 
-@tarefa('B3 COTAHIST', 'raw.b3_cotahist')
-def cotahist(ano):
-    corrente = ano >= FIM.year
-    bruto = em_cache(
-        f'b3/COTAHIST_A{ano}.ZIP',
-        f'https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_A{ano}.ZIP',
+@task('B3 COTAHIST', 'raw.b3_cotahist')
+def cotahist(year):
+    current = year >= END.year
+    raw = cached(
+        f'b3/COTAHIST_A{year}.ZIP',
+        f'https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_A{year}.ZIP',
         timeout=600,
-        renovar=corrente,
+        refresh=current,
     )
-    df = ler_cotahist(bruto)
-    df = df[df['data_pregao'] <= pd.Timestamp(FIM)]
-    df['ano'] = ano
-    return db.gravar(df, 'b3_cotahist', substituir_onde='ano = %s', params=(ano,))
+    df = parse_cotahist(raw)
+    df = df[df['data_pregao'] <= pd.Timestamp(END)]
+    df['ano'] = year
+    return db.write(df, 'b3_cotahist', replace_where='ano = %s', params=(year,))
 
 
-# ---- proventos e eventos -------------------------------------------------
+# ---- dividends and corporate actions ------------------------------------
 
 
-def _empresa(emissor):
+def _company(issuer):
     r = b3_json(
         'listedCompaniesProxy/CompanyCall/GetListedSupplementCompany',
-        {'issuingCompany': emissor, 'language': 'pt-br'},
-        cache=f'b3/empresa/{emissor}.json',
+        {'issuingCompany': issuer, 'language': 'pt-br'},
+        cache=f'b3/empresa/{issuer}.json',
     )
     return r[0] if r else None
 
 
-def _fii(emissor):
+def _fii(issuer):
     return b3_json(
         'fundsProxy/fundsCall/GetListedSupplementFunds',
-        {'cnpj': '0', 'identifierFund': emissor, 'typeFund': 7},
-        cache=f'b3/fii/{emissor}.json',
+        {'cnpj': '0', 'identifierFund': issuer, 'typeFund': 7},
+        cache=f'b3/fii/{issuer}.json',
     )
 
 
-def _dividendos_paginados(nome_pregao, emissor):
-    """Histórico completo de dividendos e JCP (o cadastro só traz os recentes)."""
-    linhas, pagina = [], 1
+def _paged_dividends(trading_name, issuer):
+    """Full history of cash dividends and interest on equity (the company record only has the recent ones)."""
+    rows, page = [], 1
     while True:
         r = b3_json(
             'listedCompaniesProxy/CompanyCall/GetListedCashDividends',
-            {'language': 'pt-br', 'pageNumber': pagina, 'pageSize': 100, 'tradingName': nome_pregao},
-            cache=f'b3/dividendos/{emissor}_{pagina}.json',
+            {'language': 'pt-br', 'pageNumber': page, 'pageSize': 100, 'tradingName': trading_name},
+            cache=f'b3/dividendos/{issuer}_{page}.json',
         )
-        linhas += r.get('results') or []
-        if pagina >= (r.get('page') or {}).get('totalPages', 1):
-            return linhas
-        pagina += 1
+        rows += r.get('results') or []
+        if page >= (r.get('page') or {}).get('totalPages', 1):
+            return rows
+        page += 1
 
 
-def _coletar(emissor, classe):
-    prov, eventos, empresas = [], [], []
-    if classe == 'fii':
-        d = _fii(emissor)
-        empresas.append(
+def _collect(issuer, asset_class):
+    divs, events, companies = [], [], []
+    if asset_class == 'fii':
+        d = _fii(issuer)
+        companies.append(
             {
-                'emissor': emissor,
+                'emissor': issuer,
                 'nome_pregao': d.get('fund'),
                 'acoes_on': 0,
                 'acoes_pn': _num(d.get('quantity')),
@@ -124,9 +124,9 @@ def _coletar(emissor, classe):
             }
         )
         for p in d.get('cashDividends') or []:
-            prov.append(
+            divs.append(
                 {
-                    'emissor': emissor,
+                    'emissor': issuer,
                     'isin': p['isinCode'],
                     'tipo_acao': 'CI',
                     'tipo': p['label'],
@@ -137,16 +137,16 @@ def _coletar(emissor, classe):
                     'fonte': 'cadastro_fii',
                 }
             )
-        return prov, eventos, empresas
-    if classe != 'acao':
-        return prov, eventos, empresas
-    d = _empresa(emissor)
+        return divs, events, companies
+    if asset_class != 'acao':
+        return divs, events, companies
+    d = _company(issuer)
     if d is None:
-        log.warning('sem cadastro na B3: %s', emissor)
-        return prov, eventos, empresas
-    empresas.append(
+        log.warning('no B3 company record: %s', issuer)
+        return divs, events, companies
+    companies.append(
         {
-            'emissor': emissor,
+            'emissor': issuer,
             'nome_pregao': d['tradingName'].strip(),
             'acoes_on': _num(d['numberCommonShares']),
             'acoes_pn': _num(d['numberPreferredShares']),
@@ -155,9 +155,9 @@ def _coletar(emissor, classe):
         }
     )
     for e in d.get('stockDividends') or []:
-        eventos.append(
+        events.append(
             {
-                'emissor': emissor,
+                'emissor': issuer,
                 'isin': e['isinCode'],
                 'tipo': e['label'],
                 'fator': _num(e['factor']),
@@ -165,12 +165,12 @@ def _coletar(emissor, classe):
                 'data_aprovacao': e['approvedOn'],
             }
         )
-    # a busca por nome não aceita barra: "AMBEV S/A" volta vazio, "AMBEV S.A." funciona
-    nome_busca = d['tradingName'].strip().replace(' S/A', ' S.A.')
-    for p in _dividendos_paginados(nome_busca, emissor):
-        prov.append(
+    # the name search does not accept a slash: "AMBEV S/A" comes back empty, "AMBEV S.A." works
+    search_name = d['tradingName'].strip().replace(' S/A', ' S.A.')
+    for p in _paged_dividends(search_name, issuer):
+        divs.append(
             {
-                'emissor': emissor,
+                'emissor': issuer,
                 'isin': None,
                 'tipo_acao': p['typeStock'],
                 'tipo': p['corporateAction'],
@@ -182,31 +182,31 @@ def _coletar(emissor, classe):
                 'preco_data_com': _num(p.get('closingPricePriorExDate')),
             }
         )
-    return prov, eventos, empresas
+    return divs, events, companies
 
 
-@tarefa('B3 empresas listadas', 'raw.b3_provento, raw.b3_evento_acao, raw.b3_empresa')
-def proventos(universo: pd.DataFrame):
-    # o serviço da B3 leva ~25s por resposta: 6 coletas em paralelo
+@task('B3 empresas listadas', 'raw.b3_provento, raw.b3_evento_acao, raw.b3_empresa', name='proventos')
+def dividends(universe: pd.DataFrame):
+    # the B3 service takes ~25s per response: 6 requests in parallel
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
-    prov, eventos, empresas = [], [], []
-    pares = list(universo[['emissor', 'classe']].drop_duplicates().itertuples(index=False))
+    divs, events, companies = [], [], []
+    pairs = list(universe[['emissor', 'classe']].drop_duplicates().itertuples(index=False))
     with ThreadPoolExecutor(6) as ex:
-        futuros = {ex.submit(_coletar, e, c): e for e, c in pares}
-        for f in as_completed(futuros):
+        futures = {ex.submit(_collect, e, c): e for e, c in pairs}
+        for f in as_completed(futures):
             try:
-                p, ev, em = f.result()
-            except Exception as e:  # uma empresa com problema não derruba a carga
-                log.warning('falha ao coletar %s: %s', futuros[f], e)
+                p, ev, co = f.result()
+            except Exception as e:  # one failing company does not bring the whole load down
+                log.warning('failed to collect %s: %s', futures[f], e)
                 continue
-            prov += p
-            eventos += ev
-            empresas += em
+            divs += p
+            events += ev
+            companies += co
 
-    n = db.gravar(pd.DataFrame(prov), 'b3_provento')
-    n += db.gravar(pd.DataFrame(eventos), 'b3_evento_acao')
-    n += db.gravar(pd.DataFrame(empresas), 'b3_empresa')
+    n = db.write(pd.DataFrame(divs), 'b3_provento')
+    n += db.write(pd.DataFrame(events), 'b3_evento_acao')
+    n += db.write(pd.DataFrame(companies), 'b3_empresa')
     return n
 
 
@@ -216,25 +216,25 @@ def _num(s):
     return float(str(s).replace('.', '').replace(',', '.'))
 
 
-# ---- composição de índices ----------------------------------------------
+# ---- index composition ---------------------------------------------------
 
 INDICES = ['IBOV', 'IBXX', 'SMLL', 'IDIV', 'IFIX', 'UTIL', 'IFNC', 'IMAT', 'ICON', 'INDX', 'IEEX']
 
 
-@tarefa('B3 carteira teórica', 'raw.b3_carteira_indice')
-def carteiras():
-    linhas = []
-    hoje = date.today().isoformat()
+@task('B3 carteira teórica', 'raw.b3_carteira_indice', name='carteiras')
+def index_portfolios():
+    rows = []
+    today = date.today().isoformat()
     for ind in INDICES:
-        pagina = 1
+        page = 1
         while True:
             r = b3_json(
                 'indexProxy/indexCall/GetPortfolioDay',
-                {'language': 'pt-br', 'pageNumber': pagina, 'pageSize': 120, 'index': ind, 'segment': '1'},
-                cache=f'b3/carteiras/{hoje}_{ind}_{pagina}.json',
+                {'language': 'pt-br', 'pageNumber': page, 'pageSize': 120, 'index': ind, 'segment': '1'},
+                cache=f'b3/carteiras/{today}_{ind}_{page}.json',
             )
             for x in r.get('results') or []:
-                linhas.append(
+                rows.append(
                     {
                         'indice': ind,
                         'ticker': x['cod'].strip(),
@@ -245,7 +245,7 @@ def carteiras():
                         'data_carteira': r['header']['date'],
                     }
                 )
-            if pagina >= r['page']['totalPages']:
+            if page >= r['page']['totalPages']:
                 break
-            pagina += 1
-    return db.gravar(pd.DataFrame(linhas), 'b3_carteira_indice')
+            page += 1
+    return db.write(pd.DataFrame(rows), 'b3_carteira_indice')

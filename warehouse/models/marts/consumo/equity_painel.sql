@@ -1,5 +1,5 @@
--- Uma linha por ativo na data-base: preço, retornos por janela (retorno total),
--- risco, liquidez, técnicos e múltiplos. É a tabela do Market Watch e do screener.
+-- One row per asset on the base date: price, returns by window (total return),
+-- risk, liquidity, technicals and multiples. It is the table behind the Market Watch and the screener.
 {% set base = var('data_base') %}
 with cal as (
     select data, numero_pregao from {{ ref('dim_calendario') }}

@@ -1,6 +1,6 @@
 {{ config(tags=['pos_simulacao']) }}
--- AUC fecha: inicial + transferência interna + captação líquida + mercado = final,
--- e a transferência interna se anula no total do escritório
+-- AUC reconciles: opening + internal transfer + net new money + market = closing,
+-- and the internal transfer nets to zero in the office total
 select mes, id_equipe,
        auc_final - (auc_inicial + captacao_liquida + efeito_mercado) as diferenca,
        transferencia_interna

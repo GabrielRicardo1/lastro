@@ -1,6 +1,6 @@
-"""Log das execuções. Cada carga vira uma linha em meta.execucao, com fonte,
-tabela de destino, linhas gravadas, duração e erro. É daí que sai a linhagem
-"de onde veio esse número" exibida no app."""
+"""Run log. Every load becomes a row in meta.execucao with source, target
+table, rows written, duration and error. This is where the "where does this
+number come from" lineage shown in the app comes from."""
 
 import functools
 import json
@@ -31,58 +31,64 @@ create table if not exists meta.execucao (
 """
 
 
-def configurar_log(nivel=logging.INFO):
+def setup_logging(level=logging.INFO):
     logging.basicConfig(
-        level=nivel,
+        level=level,
         format='%(asctime)s %(levelname)-7s %(name)s | %(message)s',
         datefmt='%H:%M:%S',
     )
 
 
-def preparar():
-    db.executar(DDL)
+def prepare():
+    db.execute(DDL)
 
 
 _repr = reprlib.Repr(maxlist=5, maxstring=120, maxother=120)
 
 
-def _curto(v):
+def _short(v):
     return v if isinstance(v, (int, float)) else _repr.repr(v)
 
 
-def tarefa(fonte, destino):
-    """Decorador: registra início, fim, status e linhas de cada carga.
-    A função decorada devolve o número de linhas gravadas."""
+def task(source, target, name=None):
+    """Decorator: records start, end, status and rows of each load.
+    The decorated function returns the number of rows written.
+
+    name is the value stored in meta.execucao.tarefa and shown on the Method
+    page; it defaults to the function name. Loaders whose function was renamed
+    pass their original name so the run history stays continuous."""
 
     def deco(fn):
+        task_name = name or fn.__name__
+
         @functools.wraps(fn)
-        def envolvida(*args, **kwargs):
-            # só um resumo curto de cada argumento: métodos recebem listas enormes
-            params = {'args': [_curto(a) for a in args], **{k: _curto(v) for k, v in kwargs.items()}}
-            with db.conectar() as con:
+        def wrapper(*args, **kwargs):
+            # only a short summary of each argument: some loaders receive huge lists
+            params = {'args': [_short(a) for a in args], **{k: _short(v) for k, v in kwargs.items()}}
+            with db.connect() as con:
                 id_ = con.execute(
                     'insert into meta.execucao (tarefa, fonte, destino, parametros, inicio, status) '
                     'values (%s, %s, %s, %s, %s, %s) returning id',
-                    (fn.__name__, fonte, destino, json.dumps(params), datetime.now(), 'rodando'),
+                    (task_name, source, target, json.dumps(params), datetime.now(), 'rodando'),
                 ).fetchone()[0]
                 con.commit()
             t0 = time.perf_counter()
             try:
-                linhas = fn(*args, **kwargs)
+                rows = fn(*args, **kwargs)
             except Exception as e:
-                db.executar(
+                db.execute(
                     'update meta.execucao set fim = %s, status = %s, mensagem = %s where id = %s',
                     (datetime.now(), 'erro', ''.join(traceback.format_exception_only(e)).strip(), id_),
                 )
-                log.error('%s falhou: %s', fn.__name__, e)
+                log.error('%s failed: %s', task_name, e)
                 raise
-            db.executar(
+            db.execute(
                 'update meta.execucao set fim = %s, status = %s, linhas = %s where id = %s',
-                (datetime.now(), 'ok', linhas, id_),
+                (datetime.now(), 'ok', rows, id_),
             )
-            log.info('%s -> %s: %s linhas em %.1fs', fn.__name__, destino, linhas, time.perf_counter() - t0)
-            return linhas
+            log.info('%s -> %s: %s rows in %.1fs', task_name, target, rows, time.perf_counter() - t0)
+            return rows
 
-        return envolvida
+        return wrapper
 
     return deco

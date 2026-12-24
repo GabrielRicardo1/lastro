@@ -1,4 +1,4 @@
-{# a combinação de colunas identifica uma única linha (o grão do modelo) #}
+{# the combination of columns identifies a single row (the model's grain) #}
 {% test chave_unica(model, colunas) %}
 select {{ colunas | join(', ') }}, count(*) as linhas
 from {{ model }}

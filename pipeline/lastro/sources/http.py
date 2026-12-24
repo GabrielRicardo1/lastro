@@ -6,62 +6,62 @@ from pathlib import Path
 
 import requests
 
-from ..config import BRUTOS, USER_AGENT
+from ..config import RAW_DIR, USER_AGENT
 
 log = logging.getLogger('lastro.http')
-_sessao = requests.Session()
-_sessao.headers['User-Agent'] = USER_AGENT
+_session = requests.Session()
+_session.headers['User-Agent'] = USER_AGENT
 
 
-def baixar(url, timeout=120, tentativas=4):
-    for i in range(tentativas):
+def download(url, timeout=120, retries=4):
+    for i in range(retries):
         try:
-            r = _sessao.get(url, timeout=timeout)
+            r = _session.get(url, timeout=timeout)
             r.raise_for_status()
             return r.content
         except requests.RequestException as e:
-            if i == tentativas - 1:
+            if i == retries - 1:
                 raise
-            espera = 2**i
-            log.warning('falha em %s (%s), nova tentativa em %ss', url[:90], e, espera)
-            time.sleep(espera)
+            wait = 2**i
+            log.warning('request to %s failed (%s), retrying in %ss', url[:90], e, wait)
+            time.sleep(wait)
 
 
-def em_cache(nome, url, timeout=300, renovar=False):
-    """Baixa uma vez e guarda em dados/brutos. Arquivos do ano corrente
-    devem ser renovados (renovar=True) porque a fonte ainda os atualiza."""
-    caminho = BRUTOS / nome
-    if caminho.exists() and not renovar:
-        return caminho.read_bytes()
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    conteudo = baixar(url, timeout=timeout)
-    caminho.write_bytes(conteudo)
-    return conteudo
+def cached(name, url, timeout=300, refresh=False):
+    """Download once and keep it in dados/brutos. Files for the current year
+    should be refreshed (refresh=True) because the source still updates them."""
+    path = RAW_DIR / name
+    if path.exists() and not refresh:
+        return path.read_bytes()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    content = download(url, timeout=timeout)
+    path.write_bytes(content)
+    return content
 
 
-def b3_json(servico, params, cache=None, renovar=False):
-    """As APIs públicas do site da B3 recebem os parâmetros em JSON codificado
-    em base64 no próprio caminho da URL."""
-    cod = base64.b64encode(json.dumps(params, separators=(',', ':')).encode()).decode()
-    url = f'https://sistemaswebb3-listados.b3.com.br/{servico}/{cod}'
-    caminho = BRUTOS / cache if cache else None
-    if caminho and caminho.exists() and not renovar:
-        return json.loads(caminho.read_bytes())
-    # o serviço às vezes responde vazio sob carga: só entra no cache JSON válido
+def b3_json(service, params, cache=None, refresh=False):
+    """The public APIs behind the B3 website take their parameters as
+    base64-encoded JSON in the URL path itself."""
+    encoded = base64.b64encode(json.dumps(params, separators=(',', ':')).encode()).decode()
+    url = f'https://sistemaswebb3-listados.b3.com.br/{service}/{encoded}'
+    path = RAW_DIR / cache if cache else None
+    if path and path.exists() and not refresh:
+        return json.loads(path.read_bytes())
+    # under load the service sometimes answers empty: only valid JSON goes into the cache
     for i in range(5):
-        conteudo = baixar(url)
+        content = download(url)
         try:
-            dados = json.loads(conteudo)
+            data = json.loads(content)
         except ValueError:
-            log.warning('resposta inválida da B3 (%s), nova tentativa', servico.split('/')[-1])
+            log.warning('invalid response from B3 (%s), retrying', service.split('/')[-1])
             time.sleep(5 * (i + 1))
             continue
-        if caminho:
-            caminho.parent.mkdir(parents=True, exist_ok=True)
-            caminho.write_bytes(conteudo)
-        return dados
-    raise ValueError(f'B3 não devolveu JSON válido: {servico}')
+        if path:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        return data
+    raise ValueError(f'B3 did not return valid JSON: {service}')
 
 
-def arquivo(nome) -> Path:
-    return BRUTOS / nome
+def raw_path(name) -> Path:
+    return RAW_DIR / name

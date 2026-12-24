@@ -1,4 +1,4 @@
--- Dias de pregão da B3 (qualquer dia com negócio no mercado à vista).
+-- B3 trading days (any day with trades in the cash market).
 with dias as (
     select distinct data from {{ ref('stg_b3__cotacoes') }}
     where data >= date '2014-01-01'

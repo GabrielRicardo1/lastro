@@ -1,6 +1,6 @@
--- Grão: empresa (código CVM) x trimestre. Fluxos do trimestre e acumulados em
--- 12 meses (TTM, soma dos 4 últimos trimestres, só quando os 4 existem e são
--- consecutivos). Balanço na data de referência.
+-- Grain: company (CVM code) x quarter. Quarterly flows and trailing
+-- 12 months (TTM, sum of the last 4 quarters, only when all 4 exist and are
+-- consecutive). Balance sheet on the reference date.
 with t as (
     select * from {{ ref('int_fundamentos_trimestre') }}
 ),
@@ -41,12 +41,12 @@ select
     case when ttm_valido then ebitda_ttm end                   as ebitda_ttm,
     case when ttm_valido then lucro_liquido_ttm end            as lucro_liquido_ttm,
     case when ttm_valido then lucro_controladores_ttm end      as lucro_controladores_ttm,
-    -- indicadores contábeis (independem de preço)
+    -- accounting ratios (independent of price)
     case when ttm_valido and ebit is not null then resultado_bruto_ttm / nullif(receita_ttm, 0) end as margem_bruta,
     case when ttm_valido and ebit is not null then ebitda_ttm / nullif(receita_ttm, 0) end          as margem_ebitda,
     case when ttm_valido and ebit is not null then lucro_controladores_ttm / nullif(receita_ttm, 0) end as margem_liquida,
-    -- ROE só com patrimônio positivo nas duas pontas: com PL negativo ou cruzando
-    -- zero o indicador não tem leitura econômica
+    -- ROE only with positive equity at both ends: with negative equity or crossing
+    -- zero the ratio has no economic meaning
     case when ttm_valido and pl_controladores > 0 and pl_controladores_4t > 0
          then lucro_controladores_ttm / ((pl_controladores + pl_controladores_4t) / 2) end as roe,
     case when ttm_valido and ebit is not null and ebitda_ttm > 0 then divida_liquida / ebitda_ttm end as divida_liquida_ebitda

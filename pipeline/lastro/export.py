@@ -1,10 +1,11 @@
-"""Exporta os marts para JSON estático em web/public/data.
+"""Exports the marts to static JSON in web/public/data.
 
-O site lê esses arquivos direto (funciona em qualquer hospedagem estática).
-A API em api/ serve as mesmas consultas para quem preferir rodar o backend.
+The site reads these files directly (it works on any static host).
+The API in api/ serves the same queries for anyone who prefers to run the backend.
 
-Formato de tabela: {"colunas": [...], "dados": [[...], ...]}, números com 6
-algarismos significativos, datas ISO, nulos como null.
+Table format: {"colunas": [...], "dados": [[...], ...]}, numbers with 6
+significant digits, ISO dates, nulls as null. File names and keys are a
+published contract (the site and other projects read them): keep them.
 """
 
 import json
@@ -18,14 +19,14 @@ import numpy as np
 import pandas as pd
 import psycopg
 
-from . import consultas
-from .config import DATA_BASE, EXPORT, WAREHOUSE
+from . import queries
+from .config import BASE_DATE, EXPORT_DIR, WAREHOUSE
 
-log = logging.getLogger('lastro.exportar')
-PASTAS = ['mercado', 'wealth', 'bi', 'quant', 'metodo', 'ativos']
+log = logging.getLogger('lastro.export')
+FOLDERS = ['mercado', 'wealth', 'bi', 'quant', 'metodo', 'ativos']
 
 
-def _valor(v):
+def _value(v):
     if v is None or isinstance(v, str):
         return v
     if isinstance(v, (bool, np.bool_)):
@@ -35,56 +36,56 @@ def _valor(v):
     if isinstance(v, (float, np.floating, Decimal)):
         v = float(v)
         return None if math.isnan(v) or math.isinf(v) else float(f'{v:.6g}')
-    if isinstance(v, datetime):  # inclui pd.Timestamp
+    if isinstance(v, datetime):  # includes pd.Timestamp
         if pd.isna(v):
             return None
         return v.date().isoformat() if v.time() == datetime.min.time() else v.isoformat(timespec='seconds')
     if isinstance(v, date):
         return v.isoformat()
     if isinstance(v, (list, tuple)):
-        return [_valor(x) for x in v]
+        return [_value(x) for x in v]
     if pd.isna(v):
         return None
     return str(v)
 
 
-def tabela(df):
+def table(df):
     if df is None or len(df) == 0:
         return {'colunas': list(df.columns) if df is not None else [], 'dados': []}
-    dados = [[_valor(v) for v in linha] for linha in df.itertuples(index=False, name=None)]
-    return {'colunas': [str(c) for c in df.columns], 'dados': dados}
+    data = [[_value(v) for v in row] for row in df.itertuples(index=False, name=None)]
+    return {'colunas': [str(c) for c in df.columns], 'dados': data}
 
 
-def _gravar(caminho, obj):
-    arq = EXPORT / f'{caminho}.json'
-    arq.parent.mkdir(parents=True, exist_ok=True)
-    with open(arq, 'w', encoding='utf-8') as f:
+def _write(path, obj):
+    out = EXPORT_DIR / f'{path}.json'
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, 'w', encoding='utf-8') as f:
         json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
-    return arq.stat().st_size
+    return out.stat().st_size
 
 
-def linhagem_dbt():
-    """Grafo do dbt (fontes, seeds, modelos) e quantos testes cobrem cada nó."""
-    arq = WAREHOUSE / 'target' / 'manifest.json'
-    if not arq.exists():
+def dbt_lineage():
+    """dbt graph (sources, seeds, models) and how many tests cover each node."""
+    path = WAREHOUSE / 'target' / 'manifest.json'
+    if not path.exists():
         return None
-    m = json.loads(arq.read_text(encoding='utf-8'))
-    nos, arestas, testes = [], [], {}
+    m = json.loads(path.read_text(encoding='utf-8'))
+    nodes, edges, tests = [], [], {}
     for n in m['nodes'].values():
         if n['resource_type'] == 'test':
             for dep in n.get('depends_on', {}).get('nodes', []):
-                testes[dep] = testes.get(dep, 0) + 1
+                tests[dep] = tests.get(dep, 0) + 1
     for uid, n in {**m['nodes'], **m['sources']}.items():
-        tipo = n['resource_type']
-        if tipo not in ('model', 'seed', 'source'):
+        kind = n['resource_type']
+        if kind not in ('model', 'seed', 'source'):
             continue
-        nos.append(
+        nodes.append(
             {
                 'id': uid,
-                'nome': n['name'] if tipo != 'source' else f'{n["source_name"]}.{n["name"]}',
-                'tipo': tipo,
+                'nome': n['name'] if kind != 'source' else f'{n["source_name"]}.{n["name"]}',
+                'tipo': kind,
                 'schema': n.get('schema'),
-                'camada': _camada(n),
+                'camada': _layer(n),
                 'descricao': (n.get('description') or '').strip(),
                 'tags': n.get('tags', []),
                 'materializacao': n.get('config', {}).get('materialized'),
@@ -92,87 +93,87 @@ def linhagem_dbt():
             }
         )
         for dep in n.get('depends_on', {}).get('nodes', []):
-            arestas.append({'de': dep, 'para': uid})
-    for no in nos:
-        no['testes'] = testes.get(no['id'], 0)
+            edges.append({'de': dep, 'para': uid})
+    for node in nodes:
+        node['testes'] = tests.get(node['id'], 0)
     return {
-        'nos': nos,
-        'arestas': arestas,
+        'nos': nodes,
+        'arestas': edges,
         'total_testes': sum(1 for n in m['nodes'].values() if n['resource_type'] == 'test'),
     }
 
 
-def _camada(n):
+def _layer(n):
     if n['resource_type'] == 'source':
         return 'fonte'
     if n['resource_type'] == 'seed':
         return 'referencia'
-    partes = n.get('original_file_path', '').replace('\\', '/').split('/')
+    parts = n.get('original_file_path', '').replace('\\', '/').split('/')
     for c in ('staging', 'intermediate', 'core', 'consumo'):
-        if c in partes:
+        if c in parts:
             return c
     return n.get('schema')
 
 
-def pacote_ativo(ticker):
+def asset_package(ticker):
     return {
         k: (
-            tabela(v)
+            table(v)
             if isinstance(v, pd.DataFrame)
-            else {c: _valor(x) for c, x in v.items()}
+            else {c: _value(x) for c, x in v.items()}
             if isinstance(v, dict)
             else v
         )
-        for k, v in consultas.ativo(ticker).items()
+        for k, v in queries.asset(ticker).items()
     }
 
 
-def indice(tickers=None):
+def index(tickers=None):
     return {
         'gerado_em': datetime.now().isoformat(timespec='seconds'),
-        'data_base': DATA_BASE.isoformat(),
+        'data_base': BASE_DATE.isoformat(),
         'conjuntos': [
             {'nome': n, 'descricao': d, 'simulado': n.split('/')[0] in ('wealth', 'bi')}
-            for n, (_, d) in consultas.CONJUNTOS.items()
+            for n, (_, d) in queries.DATASETS.items()
         ],
-        'ativos': tickers if tickers is not None else consultas.tickers(),
+        'ativos': tickers if tickers is not None else queries.tickers(),
     }
 
 
-ESPECIAIS = {
-    'mercado/benchmarks': lambda: tabela(consultas.benchmarks()),
-    'mercado/curva': lambda: tabela(consultas.curva_datas()),
-    'metodo/execucoes': lambda: tabela(consultas.linhagem()),
-    'metodo/linhagem_dbt': linhagem_dbt,
-    'indice': indice,
+SPECIAL = {
+    'mercado/benchmarks': lambda: table(queries.benchmarks()),
+    'mercado/curva': lambda: table(queries.curve_snapshots()),
+    'metodo/execucoes': lambda: table(queries.run_history()),
+    'metodo/linhagem_dbt': dbt_lineage,
+    'indice': index,
 }
 
 
-def pacote(nome):
-    """Conteúdo de qualquer caminho publicado (ex.: 'mercado/painel', 'ativos/PETR4')."""
-    if nome in consultas.CONJUNTOS:
-        return tabela(consultas.conjunto(nome))
-    if nome in ESPECIAIS:
-        return ESPECIAIS[nome]()
-    if nome.startswith('ativos/'):
-        return pacote_ativo(nome.split('/', 1)[1].upper())
-    raise KeyError(nome)
+def package(name):
+    """Content of any published path (e.g. 'mercado/painel', 'ativos/PETR4')."""
+    if name in queries.DATASETS:
+        return table(queries.dataset(name))
+    if name in SPECIAL:
+        return SPECIAL[name]()
+    if name.startswith('ativos/'):
+        return asset_package(name.split('/', 1)[1].upper())
+    raise KeyError(name)
 
 
-def tudo():
-    for p in PASTAS:
-        shutil.rmtree(EXPORT / p, ignore_errors=True)
+def export_all():
+    for p in FOLDERS:
+        shutil.rmtree(EXPORT_DIR / p, ignore_errors=True)
     total = 0
-    tks = consultas.tickers()
-    nomes = [*consultas.CONJUNTOS, *(n for n in ESPECIAIS if n != 'indice'), *(f'ativos/{t}' for t in tks)]
-    for nome in nomes:
+    tks = queries.tickers()
+    names = [*queries.DATASETS, *(n for n in SPECIAL if n != 'indice'), *(f'ativos/{t}' for t in tks)]
+    for name in names:
         try:
-            obj = pacote(nome)
-        except psycopg.errors.UndefinedTable as e:  # etapa opcional ainda não gerada (ex.: quant)
-            log.warning('%s não exportado: %s', nome, e)
+            obj = package(name)
+        except psycopg.errors.UndefinedTable as e:  # optional step not generated yet (e.g. quant)
+            log.warning('%s not exported: %s', name, e)
             continue
         if obj is not None:
-            total += _gravar(nome, obj)
-    total += _gravar('indice', indice(tks))
-    log.info('exportado: %s arquivos, %.1f MB em %s', len(nomes) + 1, total / 1e6, EXPORT)
+            total += _write(name, obj)
+    total += _write('indice', index(tks))
+    log.info('exported: %s files, %.1f MB in %s', len(names) + 1, total / 1e6, EXPORT_DIR)
     return total

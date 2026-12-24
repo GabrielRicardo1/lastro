@@ -1,4 +1,4 @@
--- Funil comercial por trimestre de criação da oportunidade, equipe e tipo.
+-- Sales funnel by quarter of opportunity creation, team and type.
 select
     date_trunc('quarter', data_criacao)::date as trimestre,
     id_equipe, tipo,

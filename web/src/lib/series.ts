@@ -1,27 +1,27 @@
-// Utilitários de séries usados por várias telas.
+// Series utilities used by several screens.
 import { useEffect, useState } from 'react'
-import type { Ponto } from '../componentes/graficos/Serie'
-import { carregar, paraObjetos, type Linha, type Tabela } from './dados'
-import { dic } from '../i18n/estado'
-import { dataMenosAnos, dataMenosMeses, type SerieData } from './estatistica'
+import type { Point } from '../components/charts/SeriesChart'
+import { load, toObjects, type Row, type Table } from './data'
+import { dict } from '../i18n/state'
+import { minusYears, minusMonths, type DatedSeries } from './stats'
 
-export type Periodo = '6m' | '1a' | '3a' | '5a' | 'max'
-// o rótulo é lido na hora de renderizar, então acompanha o idioma
-export const PERIODOS: { valor: Periodo; rotulo: string }[] = (['6m', '1a', '3a', '5a', 'max'] as Periodo[]).map((valor) => ({
+export type Period = '6m' | '1a' | '3a' | '5a' | 'max'
+// the label is read at render time, so it follows the language
+export const PERIODS: { valor: Period; rotulo: string }[] = (['6m', '1a', '3a', '5a', 'max'] as Period[]).map((valor) => ({
   valor,
   get rotulo() {
-    return dic().periodos[valor]
+    return dict().periodos[valor]
   },
 }))
 
-export function inicioPeriodo(base: string, p: Periodo) {
+export function periodStart(base: string, p: Period) {
   if (p === 'max') return '0000-00-00'
-  if (p === '6m') return dataMenosMeses(base, 6)
-  return dataMenosAnos(base, +p[0])
+  if (p === '6m') return minusMonths(base, 6)
+  return minusYears(base, +p[0])
 }
 
-export function pontos(linhas: Linha[], x: string, y: string): Ponto[] {
-  const out: Ponto[] = []
+export function points(linhas: Row[], x: string, y: string): Point[] {
+  const out: Point[] = []
   for (const l of linhas) {
     const v = l[y]
     if (v !== null && v !== undefined && isFinite(v)) out.push({ time: String(l[x]).slice(0, 10), value: v })
@@ -29,52 +29,52 @@ export function pontos(linhas: Linha[], x: string, y: string): Ponto[] {
   return out
 }
 
-// ponto vazio (NaN) depois de um buraco maior que `dias`, para a linha não ligar as pontas
-export function quebrarBuracos(p: Ponto[], dias = 15): Ponto[] {
-  const out: Ponto[] = []
+// empty point (NaN) after a gap longer than `days`, so the line does not join the ends
+export function breakGaps(p: Point[], days = 15): Point[] {
+  const out: Point[] = []
   for (let i = 0; i < p.length; i++) {
     out.push(p[i])
-    const prox = p[i + 1]
-    if (!prox) break
+    const next = p[i + 1]
+    if (!next) break
     const t0 = Date.parse(p[i].time)
-    if (Date.parse(prox.time) - t0 > dias * 864e5) {
+    if (Date.parse(next.time) - t0 > days * 864e5) {
       out.push({ time: new Date(t0 + 864e5).toISOString().slice(0, 10), value: NaN })
     }
   }
   return out
 }
 
-/** Rebase para 100 no primeiro ponto a partir de `desde`. */
-export function base100(p: Ponto[], desde = '0000') {
-  const f = p.filter((x) => x.time >= desde)
+/** Rebase to 100 at the first point from `since` on. */
+export function base100(p: Point[], since = '0000') {
+  const f = p.filter((x) => x.time >= since)
   if (!f.length) return []
   const b = f[0].value
   return f.map((x) => ({ time: x.time, value: (x.value / b) * 100 }))
 }
 
-export const paraMapa = (p: Ponto[]): SerieData => new Map(p.map((x) => [x.time, x.value]))
+export const toMap = (p: Point[]): DatedSeries => new Map(p.map((x) => [x.time, x.value]))
 
-export type PacoteAtivo = {
+export type AssetPackage = {
   ticker: string
-  painel: Linha
-  cotacoes: Linha[]
-  proventos: Linha[]
-  eventos: Linha[]
-  multiplos: Linha[]
-  fundamentos: Linha[]
-  risco: Linha[]
-  var_backtest: Linha[]
-  fatores: Linha[]
-  sinal: Linha[]
+  painel: Row
+  cotacoes: Row[]
+  proventos: Row[]
+  eventos: Row[]
+  multiplos: Row[]
+  fundamentos: Row[]
+  risco: Row[]
+  var_backtest: Row[]
+  fatores: Row[]
+  sinal: Row[]
 }
 
-type Bruto = Record<string, unknown>
+type Raw = Record<string, unknown>
 
-export function abrirPacote(b: Bruto): PacoteAtivo {
-  const t = (k: string) => paraObjetos(b[k] as Tabela | undefined)
+export function unpack(b: Raw): AssetPackage {
+  const t = (k: string) => toObjects(b[k] as Table | undefined)
   return {
     ticker: String(b.ticker),
-    painel: (b.painel ?? {}) as Linha,
+    painel: (b.painel ?? {}) as Row,
     cotacoes: t('cotacoes'),
     proventos: t('proventos'),
     eventos: t('eventos'),
@@ -87,51 +87,51 @@ export function abrirPacote(b: Bruto): PacoteAtivo {
   }
 }
 
-const memo = new Map<string, Promise<PacoteAtivo>>()
-export function carregarAtivo(ticker: string) {
+const memo = new Map<string, Promise<AssetPackage>>()
+export function loadAsset(ticker: string) {
   let p = memo.get(ticker)
   if (!p) {
-    p = carregar<Bruto>(`ativos/${ticker}`).then(abrirPacote)
+    p = load<Raw>(`ativos/${ticker}`).then(unpack)
     p.catch(() => memo.delete(ticker))
     memo.set(ticker, p)
   }
   return p
 }
 
-/** Carrega vários ativos; os que falharem vão para `faltando`. */
-export function useAtivos(tickers: string[]) {
-  const chave = tickers.join(',')
-  const [estado, setEstado] = useState<{ pacotes: PacoteAtivo[]; faltando: string[]; carregando: boolean }>({
+/** Loads several assets; the ones that fail go to `faltando`. */
+export function useAssets(tickers: string[]) {
+  const key = tickers.join(',')
+  const [state, setCurrent] = useState<{ pacotes: AssetPackage[]; faltando: string[]; carregando: boolean }>({
     pacotes: [],
     faltando: [],
     carregando: tickers.length > 0,
   })
   useEffect(() => {
-    let vivo = true
-    const lista = chave ? chave.split(',') : []
-    setEstado((e) => ({ ...e, carregando: lista.length > 0 }))
-    Promise.allSettled(lista.map(carregarAtivo)).then((rs) => {
-      if (!vivo) return
-      const pacotes: PacoteAtivo[] = []
+    let alive = true
+    const list = key ? key.split(',') : []
+    setCurrent((e) => ({ ...e, carregando: list.length > 0 }))
+    Promise.allSettled(list.map(loadAsset)).then((rs) => {
+      if (!alive) return
+      const pacotes: AssetPackage[] = []
       const faltando: string[] = []
-      rs.forEach((r, i) => (r.status === 'fulfilled' ? pacotes.push(r.value) : faltando.push(lista[i])))
-      setEstado({ pacotes, faltando, carregando: false })
+      rs.forEach((r, i) => (r.status === 'fulfilled' ? pacotes.push(r.value) : faltando.push(list[i])))
+      setCurrent({ pacotes, faltando, carregando: false })
     })
     return () => {
-      vivo = false
+      alive = false
     }
-  }, [chave])
-  return estado
+  }, [key])
+  return state
 }
 
-/** Série de preço ajustado de um pacote. */
-export const precoAjustado = (p: PacoteAtivo) => paraMapa(pontos(p.cotacoes, 'data', 'fechamento_ajustado'))
+/** Adjusted price series from a package. */
+export const adjustedPrice = (p: AssetPackage) => toMap(points(p.cotacoes, 'data', 'fechamento_ajustado'))
 
-/** Agrupa linhas por uma chave preservando a ordem de chegada. */
-export function agrupar<T extends Linha>(linhas: T[], chave: (l: T) => string) {
+/** Groups rows by a key, preserving arrival order. */
+export function groupBy<T extends Row>(linhas: T[], key: (l: T) => string) {
   const m = new Map<string, T[]>()
   for (const l of linhas) {
-    const k = chave(l)
+    const k = key(l)
     const g = m.get(k)
     if (g) g.push(l)
     else m.set(k, [l])
@@ -139,4 +139,4 @@ export function agrupar<T extends Linha>(linhas: T[], chave: (l: T) => string) {
   return m
 }
 
-export const soma = (x: (number | null | undefined)[]) => x.reduce<number>((a, b) => a + (b ?? 0), 0)
+export const sum = (x: (number | null | undefined)[]) => x.reduce<number>((a, b) => a + (b ?? 0), 0)

@@ -1,5 +1,5 @@
--- Grão: pregão B3. CDI, Selic meta e câmbio do Banco Central; Ibovespa do Yahoo.
--- Séries sem valor no dia (feriado só de uma das fontes) repetem o último valor.
+-- Grain: B3 session. CDI, Selic target and FX from the Central Bank; Ibovespa from Yahoo.
+-- Series without a value on the day (holiday in only one of the sources) repeat the last value.
 with cal as (select data from {{ ref('dim_calendario') }}),
 sgs as (
     select data,

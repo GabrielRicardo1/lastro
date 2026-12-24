@@ -1,9 +1,9 @@
--- Curva de juros a partir das taxas indicativas do Tesouro Direto.
--- Nominal: Tesouro Prefixado (LTN) e Prefixado com juros (NTN-F).
--- Real: Tesouro IPCA+ (NTN-B Principal) e IPCA+ com juros (NTN-B).
--- Vértices fixos interpolados linearmente na taxa entre os dois vencimentos
--- mais próximos; inflação implícita pela relação de Fisher no mesmo vértice.
--- Para títulos com cupom a taxa é a do papel (aproximação da curva zero).
+-- Yield curve from Tesouro Direto indicative rates.
+-- Nominal: Tesouro Prefixado (LTN) and Prefixado com juros (NTN-F).
+-- Real: Tesouro IPCA+ (NTN-B Principal) and IPCA+ com juros (NTN-B).
+-- Fixed vertices linearly interpolated in rate between the two closest
+-- maturities; breakeven inflation from the Fisher relation at the same vertex.
+-- For coupon bonds the rate is the bond's own yield (an approximation of the zero curve).
 with t as (
     select data,
            case when titulo in ('LTN', 'NTN-F') then 'nominal'

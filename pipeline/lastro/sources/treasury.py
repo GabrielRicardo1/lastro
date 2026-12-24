@@ -1,14 +1,14 @@
-"""Tesouro Transparente: taxas e preços diários dos títulos do Tesouro Direto.
-É a base da curva de juros nominal (prefixados), real (IPCA+) e da inflação
-implícita."""
+"""Tesouro Transparente: daily rates and prices of Tesouro Direto bonds.
+This is the base for the nominal (fixed-rate), real (IPCA+) and breakeven
+inflation curves."""
 
 import io
 
 import pandas as pd
 
 from .. import db
-from ..registro import tarefa
-from .http import em_cache
+from ..runlog import task
+from .http import cached
 
 URL = (
     'https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/'
@@ -16,10 +16,10 @@ URL = (
 )
 
 
-@tarefa('Tesouro Transparente', 'raw.tesouro_taxas')
-def taxas():
-    bruto = em_cache('tesouro/precotaxatesourodireto.csv', URL, timeout=600, renovar=True)
-    df = pd.read_csv(io.BytesIO(bruto), sep=';', decimal=',', encoding='latin-1', dtype={'Tipo Titulo': str})
+@task('Tesouro Transparente', 'raw.tesouro_taxas', name='taxas')
+def rates():
+    raw = cached('tesouro/precotaxatesourodireto.csv', URL, timeout=600, refresh=True)
+    df = pd.read_csv(io.BytesIO(raw), sep=';', decimal=',', encoding='latin-1', dtype={'Tipo Titulo': str})
     df.columns = [
         'tipo_titulo',
         'data_vencimento',
@@ -30,4 +30,4 @@ def taxas():
         'pu_venda',
         'pu_base',
     ]
-    return db.gravar(df, 'tesouro_taxas')
+    return db.write(df, 'tesouro_taxas')

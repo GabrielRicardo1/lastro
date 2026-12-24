@@ -1,19 +1,20 @@
-"""Consultas de leitura usadas pelo exportador estático e pela API.
+"""Read queries used by the static exporter and by the API.
 
-Um único lugar para cada número: o JSON servido pelo site e a resposta da API
-saem da mesma SQL, sobre os marts (consumo, core e quant). Nada é recalculado
-aqui além de pivôs e amostragem.
+One place for each number: the JSON served by the site and the API response
+come from the same SQL, over the marts (consumo, core and quant). Nothing is
+recomputed here beyond pivots and sampling.
 """
 
 import pandas as pd
 import psycopg
 
 from . import db
-from .config import DATA_BASE
+from .config import BASE_DATE
 
-# nome -> (sql, descrição). Os nomes viram caminhos: mercado/painel -> mercado/painel.json
-CONJUNTOS = {
-    # ---- mercado (dados públicos reais)
+# name -> (sql, description). Names become paths: mercado/painel -> mercado/painel.json.
+# The descriptions are published in indice.json and stay in Portuguese.
+DATASETS = {
+    # ---- market (real public data)
     'mercado/painel': (
         'select * from consumo.equity_painel order by ticker',
         'Painel de ações, ETFs e FIIs na data-base: retornos, risco, técnica e múltiplos',
@@ -65,7 +66,7 @@ CONJUNTOS = {
         order by p.data_ex desc""",
         'Proventos com data ex nos últimos 12 meses',
     ),
-    # ---- wealth management (operação SIMULADA)
+    # ---- wealth management (SIMULATED business)
     'wealth/auc_mensal': (
         'select * from consumo.wm_auc_mensal order by id_equipe, mes',
         'AUC mensal decomposto em captação, mercado e transferência interna (SIMULADO)',
@@ -91,7 +92,7 @@ CONJUNTOS = {
         'Foto de cada carteira de cliente na data-base (SIMULADO)',
     ),
     'wealth/produtos': ('select * from core.dim_produto order by id_produto', 'Prateleira de produtos (SIMULADO)'),
-    # ---- advisor BI (operação SIMULADA)
+    # ---- advisor BI (SIMULATED business)
     'bi/scorecard': (
         'select * from consumo.bi_scorecard_assessor order by ranking_geral',
         'Scorecard de 12 meses dos assessores ativos (SIMULADO)',
@@ -114,7 +115,7 @@ CONJUNTOS = {
     ),
     'bi/assessores': ('select * from core.dim_assessor order by id_assessor', 'Assessores (SIMULADO)'),
     'bi/equipes': ('select * from core.dim_equipe order by id_equipe', 'Equipes (SIMULADO)'),
-    # ---- laboratório quantitativo (dados reais de mercado)
+    # ---- quant lab (real market data)
     'quant/estrategias': (
         'select * from quant.estrategia_metricas order by sharpe desc nulls last',
         'Métricas das estratégias fora da amostra, com PSR e Sharpe deflacionado',
@@ -150,19 +151,19 @@ CONJUNTOS = {
 }
 
 
-def conjunto(nome):
-    sql, _ = CONJUNTOS[nome]
-    return db.consultar(sql, {'base': DATA_BASE} if '%(base)s' in sql else None)
+def dataset(name):
+    sql, _ = DATASETS[name]
+    return db.query(sql, {'base': BASE_DATE} if '%(base)s' in sql else None)
 
 
 def benchmarks():
-    df = db.consultar('select data, benchmark, nivel from core.fato_benchmark_diario order by data')
+    df = db.query('select data, benchmark, nivel from core.fato_benchmark_diario order by data')
     return df.pivot(index='data', columns='benchmark', values='nivel').reset_index()
 
 
-def curva_datas():
-    """Curva inteira na data-base e em datas de comparação (1, 6, 12 e 24 meses antes)."""
-    return db.consultar(
+def curve_snapshots():
+    """Full curve on the base date and on comparison dates (1, 6, 12 and 24 months earlier)."""
+    return db.query(
         """
         with alvo as (
             select rotulo, (%(base)s::date - intervalo)::date as d
@@ -176,32 +177,32 @@ def curva_datas():
         select e.rotulo, c.*
         from escolhida e join core.fato_curva_juros c using (data)
         order by c.data desc, c.prazo_anos""",
-        {'base': DATA_BASE},
+        {'base': BASE_DATE},
     )
 
 
 def tickers():
-    return db.consultar('select ticker from core.dim_ativo order by ticker')['ticker'].tolist()
+    return db.query('select ticker from core.dim_ativo order by ticker')['ticker'].tolist()
 
 
-def ativo(ticker):
-    """Tudo que a página do ativo precisa, num só pacote."""
+def asset(ticker):
+    """Everything the asset page needs, in a single package."""
     p = {'ticker': ticker}
-    cad = db.consultar('select * from consumo.equity_painel where ticker = %s', (ticker,))
-    p['painel'] = cad.iloc[0].to_dict() if len(cad) else None
-    p['cotacoes'] = db.consultar(
+    row = db.query('select * from consumo.equity_painel where ticker = %s', (ticker,))
+    p['painel'] = row.iloc[0].to_dict() if len(row) else None
+    p['cotacoes'] = db.query(
         """
         select data, abertura, maxima, minima, fechamento, fechamento_ajustado, volume_financeiro
         from core.fato_cotacao_diaria where ticker = %s order by data""",
         (ticker,),
     )
-    p['proventos'] = db.consultar(
+    p['proventos'] = db.query(
         """
         select data_com, data_ex, tipos_provento, provento_por_acao, jcp_por_acao, yield_evento
         from core.fato_provento where ticker = %s order by data_ex""",
         (ticker,),
     )
-    p['eventos'] = db.consultar(
+    p['eventos'] = db.query(
         """
         select data, multiplicador_evento, tipos_evento
         from core.fato_cotacao_diaria
@@ -209,45 +210,45 @@ def ativo(ticker):
         order by data""",
         (ticker,),
     )
-    # múltiplos: último pregão de cada semana basta para o gráfico
-    p['multiplos'] = db.consultar(
+    # multiples: the last session of each week is enough for the chart
+    p['multiplos'] = db.query(
         """
         select distinct on (date_trunc('week', data)) data, p_l, p_vp, ev_ebitda, dy_12m, valor_mercado
         from core.fato_multiplo_diario where ticker = %s
         order by date_trunc('week', data), data desc""",
         (ticker,),
     )
-    p['fundamentos'] = db.consultar(
+    p['fundamentos'] = db.query(
         """
         select f.* from core.fato_fundamento_trimestral f
         join core.dim_ativo a on a.cd_cvm = f.cd_cvm
         where a.ticker = %s order by f.trimestre""",
         (ticker,),
     )
-    p['risco'] = _talvez(
+    p['risco'] = _optional(
         """
         select data, retorno, var99_historico, var99_ewma, var99_fhs, es975_historico
         from quant.var_diario
         where ticker = %s and data > %s::date - interval '3 years' order by data""",
-        (ticker, DATA_BASE),
+        (ticker, BASE_DATE),
     )
-    p['var_backtest'] = _talvez('select * from quant.var_backtest where ticker = %s', (ticker,))
-    p['fatores'] = _talvez('select * from quant.fator_exposicao where ticker = %s', (ticker,))
-    p['sinal'] = _talvez('select * from quant.sinal_atual where ticker = %s', (ticker,))
+    p['var_backtest'] = _optional('select * from quant.var_backtest where ticker = %s', (ticker,))
+    p['fatores'] = _optional('select * from quant.fator_exposicao where ticker = %s', (ticker,))
+    p['sinal'] = _optional('select * from quant.sinal_atual where ticker = %s', (ticker,))
     return p
 
 
-def linhagem():
-    """Última execução bem-sucedida de cada carga (meta.execucao)."""
-    return db.consultar("""
+def run_history():
+    """Last successful run of each load (meta.execucao)."""
+    return db.query("""
         select distinct on (tarefa, destino) tarefa, fonte, destino, inicio, fim, linhas
         from meta.execucao where status = 'ok'
         order by tarefa, destino, fim desc""")
 
 
-def _talvez(sql, params):
-    """Tabelas do schema quant podem ainda não existir (laboratório não rodou)."""
+def _optional(sql, params):
+    """Tables in the quant schema may not exist yet (the lab has not run)."""
     try:
-        return db.consultar(sql, params)
+        return db.query(sql, params)
     except psycopg.errors.UndefinedTable:
         return pd.DataFrame()

@@ -1,5 +1,5 @@
-# Publica o site (web/) no GitHub Pages a cada push na main.
-# Os dados já vêm exportados em web/public/data; o pipeline não roda aqui.
+# Publishes the site (web/) to GitHub Pages on every push to main.
+# The data is already exported in web/public/data; the pipeline does not run here.
 name: site
 
 on:

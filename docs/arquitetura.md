@@ -43,6 +43,8 @@ flowchart LR
 | Exportação | `python -m lastro exportar` | Gera `web/public/data/*.json` a partir das mesmas consultas da API. |
 | Tudo | `python -m lastro tudo` | Todas as etapas em ordem. |
 
+Cada etapa também aceita o nome em inglês: `load`, `transform`, `simulate`, `quant`, `export` e `all`.
+
 ## Camadas do dbt
 
 - **staging**: tipos, nomes e limpeza de cada fonte, um modelo por tabela bruta.
@@ -52,7 +54,7 @@ flowchart LR
 
 ## Por que JSON estático
 
-O site não precisa de servidor: o exportador grava um pacote por tela e um por ativo, e o build do Vite publica tudo junto. A API existe para quem quiser consultar os marts direto; ela chama a mesma função (`lastro.exportar.pacote`), então os dois caminhos não divergem.
+O site não precisa de servidor: o exportador grava um pacote por tela e um por ativo, e o build do Vite publica tudo junto. A API existe para quem quiser consultar os marts direto; ela chama a mesma função (`lastro.export.package`), então os dois caminhos não divergem.
 
 ## Docker
 

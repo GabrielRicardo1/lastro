@@ -1,7 +1,7 @@
--- Evolução do AUC por mês, do escritório (id_equipe = 'TOTAL') e de cada equipe.
+-- AUC by month, for the office (id_equipe = 'TOTAL') and for each team.
 --   auc_final = auc_inicial + transferencia_interna + captacao_liquida + efeito_mercado
--- transferencia_interna: carteira que muda de equipe quando um assessor sai.
--- É zero no total: troca de assessor não é captação do escritório.
+-- transferencia_interna: the book that changes teams when an advisor leaves.
+-- It is zero in the total: an advisor change is not net new money for the office.
 with pos as (
     select p.mes, a.id_equipe, p.id_cliente,
            p.saldo_inicial, p.entradas, p.saidas, p.rendimento, p.saldo_final, p.receita,
@@ -51,7 +51,7 @@ select
     g.auc_final,
     g.receita,
     g.receita * 12 / nullif((g.auc_inicial + g.auc_final) / 2, 0) as roa_anualizado,
-    -- fluxos no fim do mês: o retorno ponderado pelo tempo do mês é exato
+    -- flows at month end: the month's time-weighted return is exact
     g.efeito_mercado / nullif(g.auc_inicial, 0) as rentabilidade_mes,
     mm.cdi_mes,
     g.clientes_ativos, g.novos_clientes, g.clientes_perdidos,

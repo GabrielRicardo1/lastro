@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { useJson, type Indice } from '../lib/dados'
-import { useI18n } from '../i18n/contexto'
+import { useJson, type Index } from '../lib/data'
+import { useI18n } from '../i18n/context'
 import type { Dicionario } from '../i18n/pt-BR'
-import { SeletorIdioma } from '../i18n/SeletorIdioma'
-import { data as fmtData } from '../lib/formato'
-import { SeloSimulado } from './base'
-import { Busca } from './Busca'
-import { Icone } from './Icones'
+import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
+import { date as fmtDate } from '../lib/format'
+import { SimulatedBadge } from './base'
+import { Search } from './Search'
+import { Icon } from './Icons'
 
-type Tela = keyof Dicionario['layout']['telas']
-const GRUPOS: { grupo: keyof Dicionario['layout']['grupos']; simulado?: boolean; links: { rota: string; tela: Tela; icone: keyof typeof Icone }[] }[] = [
+type Screen = keyof Dicionario['layout']['telas']
+const GROUPS: { grupo: keyof Dicionario['layout']['grupos']; simulado?: boolean; links: { rota: string; tela: Screen; icone: keyof typeof Icon }[] }[] = [
   {
     grupo: 'mercado',
     links: [
@@ -39,28 +39,28 @@ const GRUPOS: { grupo: keyof Dicionario['layout']['grupos']; simulado?: boolean;
 ]
 
 export function Layout({ children }: { children: ReactNode }) {
-  const [busca, setBusca] = useState(false)
-  // no celular o menu lateral vira gaveta
+  const [search, setSearch] = useState(false)
+  // on mobile the side menu becomes a drawer
   const [menu, setMenu] = useState(false)
-  const botaoMenu = useRef<HTMLButtonElement>(null)
-  const lateral = useRef<HTMLElement>(null)
-  const indice = useJson<Indice>('indice')
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const sidebar = useRef<HTMLElement>(null)
+  const index = useJson<Index>('indice')
   const loc = useLocation()
-  const secao = loc.pathname.split('/')[1] ?? ''
+  const section = loc.pathname.split('/')[1] ?? ''
   const { t } = useI18n()
-  const titulo = t.layout.titulos[secao] ?? 'Lastro'
+  const titulo = t.layout.titulos[section] ?? 'Lastro'
 
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => {
-      const alvo = e.target as HTMLElement
-      const digitando = ['INPUT', 'TEXTAREA', 'SELECT'].includes(alvo.tagName)
-      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !digitando)) {
+    const pressedKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
         e.preventDefault()
-        setBusca(true)
+        setSearch(true)
       }
     }
-    window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
+    window.addEventListener('keydown', pressedKey)
+    return () => window.removeEventListener('keydown', pressedKey)
   }, [])
 
   useEffect(() => {
@@ -71,8 +71,8 @@ export function Layout({ children }: { children: ReactNode }) {
     document.title = `${titulo} · Lastro`
   }, [titulo])
 
-  // voltar ou avançar no navegador também fecha a gaveta (os links fecham no clique;
-  // amarrar isso à troca de rota fecharia a gaveta reaberta enquanto a tela carrega)
+  // going back or forward in the browser also closes the drawer (links close it on click;
+  // tying this to the route change would close a drawer reopened while the screen loads)
   useEffect(() => {
     const fechar = () => setMenu(false)
     window.addEventListener('popstate', fechar)
@@ -81,16 +81,16 @@ export function Layout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!menu) return
-    lateral.current?.querySelector<HTMLElement>('.nav-link.ativo, .nav-link')?.focus()
-    const tecla = (e: KeyboardEvent) => {
+    sidebar.current?.querySelector<HTMLElement>('.nav-link.ativo, .nav-link')?.focus()
+    const pressedKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       setMenu(false)
-      botaoMenu.current?.focus()
+      menuButton.current?.focus()
     }
-    window.addEventListener('keydown', tecla)
+    window.addEventListener('keydown', pressedKey)
     document.body.classList.add('sem-rolagem')
     return () => {
-      window.removeEventListener('keydown', tecla)
+      window.removeEventListener('keydown', pressedKey)
       document.body.classList.remove('sem-rolagem')
     }
   }, [menu])
@@ -100,8 +100,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <aside
         className={`lateral ${menu ? 'aberta' : ''}`}
         id="lateral"
-        ref={lateral}
-        // qualquer link fecha a gaveta, inclusive o da tela em que já se está
+        ref={sidebar}
+        // any link closes the drawer, including the one for the current screen
         onClick={(e) => (e.target as HTMLElement).closest('a') && setMenu(false)}
       >
         <NavLink to="/" className="logo" aria-label={t.layout.logoAria}>
@@ -116,15 +116,15 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </NavLink>
         <nav aria-label={t.layout.navAria}>
-          {GRUPOS.map((g) => (
+          {GROUPS.map((g) => (
             <div className="nav-grupo" key={g.grupo}>
               <div className="nav-titulo">
-                {t.layout.grupos[g.grupo]} {g.simulado && <SeloSimulado />}
+                {t.layout.grupos[g.grupo]} {g.simulado && <SimulatedBadge />}
               </div>
               {g.links.map((l) => {
-                const I = Icone[l.icone]
+                const I = Icon[l.icone]
                 return (
-                  <NavLink key={l.rota} to={l.rota} end={l.rota === '/'} className={({ isActive }) => `nav-link ${isActive || (l.rota === '/mercado' && secao === 'ativo') ? 'ativo' : ''}`}>
+                  <NavLink key={l.rota} to={l.rota} end={l.rota === '/'} className={({ isActive }) => `nav-link ${isActive || (l.rota === '/mercado' && section === 'ativo') ? 'ativo' : ''}`}>
                     <I />
                     {t.layout.telas[l.tela]}
                   </NavLink>
@@ -141,39 +141,39 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="principal">
         <header className="topo">
           <button
-            ref={botaoMenu}
+            ref={menuButton}
             className="topo-menu"
             onClick={() => setMenu((m) => !m)}
             aria-expanded={menu}
             aria-controls="lateral"
             aria-label={menu ? t.layout.fecharMenu : t.layout.abrirMenu}
           >
-            <Icone.menu />
+            <Icon.menu />
           </button>
           <div>
             <div className="topo-titulo">{titulo}</div>
           </div>
           <div className="topo-espaco" />
-          <button className="busca-botao" onClick={() => setBusca(true)} aria-label={t.layout.buscarAria}>
-            <Icone.busca />
+          <button className="busca-botao" onClick={() => setSearch(true)} aria-label={t.layout.buscarAria}>
+            <Icon.busca />
             <span className="rotulo">{t.layout.buscarRotulo}</span>
             <span className="tecla">Ctrl K</span>
           </button>
-          {indice.dados && (
-            <span className="chip num" title={t.layout.geradoEm(indice.dados.gerado_em.replace('T', ' '))}>
-              {t.layout.base(fmtData(indice.dados.data_base))}
+          {index.dados && (
+            <span className="chip num" title={t.layout.geradoEm(index.dados.gerado_em.replace('T', ' '))}>
+              {t.layout.base(fmtDate(index.dados.data_base))}
             </span>
           )}
-          <SeletorIdioma />
+          <LanguageSwitcher />
         </header>
         <main className="conteudo">{children}</main>
       </div>
-      <Busca aberta={busca} fechar={() => setBusca(false)} />
+      <Search aberta={search} fechar={() => setSearch(false)} />
     </div>
   )
 }
 
-export function Cabecalho(props: { titulo: ReactNode; descricao?: ReactNode; acoes?: ReactNode }) {
+export function Header(props: { titulo: ReactNode; descricao?: ReactNode; acoes?: ReactNode }) {
   return (
     <div className="pagina-cabecalho">
       <div>

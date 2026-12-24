@@ -1,6 +1,6 @@
--- proventos em dinheiro por ação, já no código de negociação.
--- O histórico de dividendos da B3 informa a espécie (ON, PN, PNA, PNB, UNT);
--- o código é emissor + sufixo da espécie.
+-- cash dividends per share, already on the trading ticker.
+-- The B3 dividend history reports the share type (ON, PN, PNA, PNB, UNT);
+-- the ticker is issuer + type suffix.
 with base as (
     select
         emissor,

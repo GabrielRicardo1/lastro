@@ -1,6 +1,6 @@
--- Variação diária acima de 35% sem evento registrado e fora de um dia de
--- estresse geral do mercado. Aviso, não erro: cada caso precisa de revisão manual
--- (evento ausente nas fontes ou movimento real da empresa).
+-- Daily move above 35% with no recorded event and outside a day of
+-- market-wide stress. Warning, not error: each case needs manual review
+-- (event missing from the sources or a real company move).
 {{ config(severity='warn') }}
 with mercado as (
     select data, retorno from {{ ref('fato_benchmark_diario') }} where benchmark = 'IBOV'

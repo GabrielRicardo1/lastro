@@ -2,7 +2,7 @@ version: 2
 
 sources:
   - name: raw
-    description: Dados como vieram das fontes, gravados pelo pipeline Python (pipeline/lastro/fontes).
+    description: Dados como vieram das fontes, gravados pelo pipeline Python (pipeline/lastro/sources).
     loaded_at_field: null
     tables:
       - name: b3_cotahist

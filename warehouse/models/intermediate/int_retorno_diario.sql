@@ -1,9 +1,9 @@
--- Retorno total diário calculado só com dados da B3:
+-- Daily total return computed from B3 data only:
 --   r_t = (P_t * m_t + D_t) / P_{t-1} - 1
--- P preço de fechamento, m multiplicador de ações do evento (desdobramento,
--- grupamento, bonificação) e D provento em dinheiro por ação (bruto de IR),
--- ambos na data ex. O preço ajustado é o índice de retorno total reescalado
--- para coincidir com o último fechamento, mesma convenção dos terminais.
+-- P closing price, m share multiplier of the event (split,
+-- reverse split, stock dividend) and D cash dividend per share (before tax),
+-- both on the ex-date. The adjusted price is the total return index rescaled
+-- to match the last close, the same convention as market data terminals.
 with base as (
     select
         c.ticker, c.data, c.fechamento, c.volume_financeiro, c.negocios,
@@ -26,7 +26,7 @@ indice as (
     select *,
         exp(sum(ln(1 + coalesce(retorno_total, 0))) over (partition by ticker order by data)) as indice_rt,
         exp(sum(ln(1 + coalesce(retorno_preco, 0))) over (partition by ticker order by data)) as indice_preco,
-        -- quantas ações hoje equivalem a uma ação do início da série
+        -- how many shares today are equivalent to one share at the start of the series
         exp(sum(ln(multiplicador)) over (partition by ticker order by data))                  as indice_quantidade
     from retornos
 )

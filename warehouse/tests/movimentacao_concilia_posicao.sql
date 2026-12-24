@@ -1,6 +1,6 @@
 {{ config(tags=['pos_simulacao']) }}
--- as movimentações explicam as entradas e saídas da posição. Tolerância de
--- R$ 1 por linha: resíduos abaixo disso não viram movimentação.
+-- the flows explain the position's inflows and outflows. Tolerance of
+-- BRL 1 per row: residuals below that do not become a flow.
 with m as (
     select mes, id_cliente, id_produto,
            sum(valor) filter (where valor_com_sinal > 0) as entradas,

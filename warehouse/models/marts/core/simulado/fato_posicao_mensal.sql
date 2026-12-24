@@ -1,5 +1,5 @@
 {{ config(indexes=[{'columns': ['mes']}, {'columns': ['id_cliente']}, {'columns': ['id_assessor']}]) }}
--- Grão: cliente x produto x mês. id_assessor é o responsável pelo cliente no mês.
+-- Grain: client x product x month. id_assessor is the advisor responsible for the client that month.
 select
     p.mes, p.id_cliente, p.id_assessor, p.id_produto, pr.classe,
     p.saldo_inicial, p.entradas, p.saidas, p.rendimento, p.saldo_final, p.receita,

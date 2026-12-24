@@ -1,4 +1,4 @@
--- taxa_compra: taxa que o investidor recebe comprando o título nessa data (% a.a.)
+-- taxa_compra: rate the investor earns buying the bond on that date (% p.a.)
 select
     tipo_titulo,
     case

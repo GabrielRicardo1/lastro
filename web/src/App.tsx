@@ -1,56 +1,56 @@
 import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { Carregando } from './componentes/base'
-import { Layout } from './componentes/Layout'
-import { Protecao } from './componentes/Protecao'
-import { useI18n } from './i18n/contexto'
-import { ProvedorI18n } from './i18n/Provedor'
+import { Loading } from './components/base'
+import { Layout } from './components/Layout'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { useI18n } from './i18n/context'
+import { I18nProvider } from './i18n/Provider'
 
-// cada tela num pedaço próprio do bundle
-const VisaoGeral = lazy(() => import('./paginas/VisaoGeral'))
-const Mercado = lazy(() => import('./paginas/Mercado'))
-const Ativo = lazy(() => import('./paginas/Ativo'))
-const Comparador = lazy(() => import('./paginas/Comparador'))
-const Carteira = lazy(() => import('./paginas/Carteira'))
-const Wealth = lazy(() => import('./paginas/Wealth'))
-const Assessores = lazy(() => import('./paginas/Assessores'))
-const Macro = lazy(() => import('./paginas/Macro'))
-const Laboratorio = lazy(() => import('./paginas/Laboratorio'))
-const Metodo = lazy(() => import('./paginas/Metodo'))
+// each screen in its own bundle chunk
+const Overview = lazy(() => import('./pages/Overview'))
+const Market = lazy(() => import('./pages/Market'))
+const Asset = lazy(() => import('./pages/Asset'))
+const Compare = lazy(() => import('./pages/Compare'))
+const Portfolio = lazy(() => import('./pages/Portfolio'))
+const Wealth = lazy(() => import('./pages/Wealth'))
+const Advisors = lazy(() => import('./pages/Advisors'))
+const Macro = lazy(() => import('./pages/Macro'))
+const Lab = lazy(() => import('./pages/Lab'))
+const Method = lazy(() => import('./pages/Method'))
 
-function Telas() {
+function Screens() {
   const { pathname } = useLocation()
-  // as telas voltam a renderizar quando o idioma muda
+  // screens render again when the language changes
   const { idioma } = useI18n()
   return (
-    <Protecao chave={pathname} idioma={idioma}>
-      <Suspense fallback={<Carregando />}>
+    <ErrorBoundary chave={pathname} idioma={idioma}>
+      <Suspense fallback={<Loading />}>
         <Routes>
-          <Route path="/" element={<VisaoGeral />} />
-          <Route path="/mercado" element={<Mercado />} />
-          <Route path="/ativo/:ticker" element={<Ativo />} />
-          <Route path="/comparar" element={<Comparador />} />
-          <Route path="/carteira" element={<Carteira />} />
+          <Route path="/" element={<Overview />} />
+          <Route path="/mercado" element={<Market />} />
+          <Route path="/ativo/:ticker" element={<Asset />} />
+          <Route path="/comparar" element={<Compare />} />
+          <Route path="/carteira" element={<Portfolio />} />
           <Route path="/wealth" element={<Wealth />} />
-          <Route path="/assessores" element={<Assessores />} />
+          <Route path="/assessores" element={<Advisors />} />
           <Route path="/macro" element={<Macro />} />
-          <Route path="/laboratorio" element={<Laboratorio />} />
-          <Route path="/metodo" element={<Metodo />} />
+          <Route path="/laboratorio" element={<Lab />} />
+          <Route path="/metodo" element={<Method />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-    </Protecao>
+    </ErrorBoundary>
   )
 }
 
 export default function App() {
   return (
-    <ProvedorI18n>
+    <I18nProvider>
       <HashRouter>
         <Layout>
-          <Telas />
+          <Screens />
         </Layout>
       </HashRouter>
-    </ProvedorI18n>
+    </I18nProvider>
   )
 }

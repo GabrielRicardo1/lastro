@@ -1,69 +1,69 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Abas, Cartao, Estado, Kpi, Segmentado, Var } from '../componentes/base'
-import { GraficoSerie, type SerieLW } from '../componentes/graficos/Serie'
-import { Barras, BarrasH, MapaCalor } from '../componentes/graficos/svg'
-import { Cabecalho } from '../componentes/Layout'
-import { Tabela, type Coluna } from '../componentes/Tabela'
-import { useI18n } from '../i18n/contexto'
-import { cat, dic } from '../i18n/estado'
-import { Rico } from '../i18n/Rico'
-import { divergente, MARCA, NEUTRO, SERIES } from '../lib/cores'
-import { useTabelas, type Linha } from '../lib/dados'
-import { data, inteiro, num, pct } from '../lib/formato'
-import { agrupar, pontos, soma } from '../lib/series'
+import { Tabs, Card, State, Kpi, Segmented, Var } from '../components/base'
+import { SeriesChart, type LwSeries } from '../components/charts/SeriesChart'
+import { Bars, HBars, Heatmap } from '../components/charts/svg'
+import { Header } from '../components/Layout'
+import { Table, type Column } from '../components/Table'
+import { useI18n } from '../i18n/context'
+import { cat, dict } from '../i18n/state'
+import { RichText } from '../i18n/RichText'
+import { diverging, BRAND, NEUTRAL, SERIES } from '../lib/colors'
+import { useTables, type Row } from '../lib/data'
+import { date, integer, num, pct } from '../lib/format'
+import { groupBy, points, sum } from '../lib/series'
 
-type Aba = 'notebook' | 'meta' | 'backtest' | 'risco' | 'fatores' | 'sinais'
+type Tab = 'notebook' | 'meta' | 'backtest' | 'risco' | 'fatores' | 'sinais'
 
-export default function Laboratorio() {
-  const [busca, setBusca] = useSearchParams()
-  const aba = (busca.get('aba') as Aba) ?? 'notebook'
+export default function Lab() {
+  const [search, setSearch] = useSearchParams()
+  const tab = (search.get('aba') as Tab) ?? 'notebook'
   const { t } = useI18n()
-  const estado = useTabelas([
+  const state = useTables([
     'quant/estrategias', 'quant/curvas', 'quant/grade_cruzamento', 'quant/validacao', 'quant/importancia', 'quant/var_backtest',
     'quant/fatores_mensal', 'quant/fatores_resumo', 'quant/fatores_exposicao', 'quant/fatores_correlacao', 'quant/sinais',
   ])
   return (
     <>
-      <Cabecalho
+      <Header
         titulo={t.layout.titulos.laboratorio}
         descricao={t.lab.descricao}
       />
-      <Abas
+      <Tabs
         abas={(['notebook', 'meta', 'backtest', 'risco', 'fatores', 'sinais'] as const).map((valor) => ({ valor, rotulo: t.lab.abas[valor] }))}
-        valor={aba}
-        onChange={(v) => setBusca({ aba: v }, { replace: true })}
+        valor={tab}
+        onChange={(v) => setSearch({ aba: v }, { replace: true })}
       />
-      <Estado estado={estado}>
+      <State estado={state}>
         {([estr, curvas, grade, valid, imp, vb, fm, fr, fe, fc, sinais]) => (
           <>
-            {aba === 'notebook' && <Notebook valid={valid} />}
-            {aba === 'meta' && <Meta valid={valid} imp={imp} />}
-            {aba === 'backtest' && <Backtest estr={estr} curvas={curvas} grade={grade} />}
-            {aba === 'risco' && <Risco vb={vb} />}
-            {aba === 'fatores' && <Fatores fm={fm} fr={fr} fe={fe} fc={fc} />}
-            {aba === 'sinais' && <Sinais sinais={sinais} />}
+            {tab === 'notebook' && <Notebook valid={valid} />}
+            {tab === 'meta' && <Meta valid={valid} imp={imp} />}
+            {tab === 'backtest' && <Backtest estr={estr} curvas={curvas} grade={grade} />}
+            {tab === 'risco' && <Risk vb={vb} />}
+            {tab === 'fatores' && <Factors fm={fm} fr={fr} fe={fe} fc={fc} />}
+            {tab === 'sinais' && <Signals sinais={sinais} />}
           </>
         )}
-      </Estado>
+      </State>
     </>
   )
 }
 
-/** média das dobras ponderada pelo número de amostras */
-function medias(valid: Linha[], exp: string) {
+/** mean across folds weighted by the number of samples */
+function averages(valid: Row[], exp: string) {
   const m = new Map<string, number>()
-  const g = agrupar(valid.filter((l) => l.experimento === exp), (l) => `${l.modelo}|${l.validacao}|${l.metrica}`)
-  for (const [k, ls] of g) m.set(k, soma(ls.map((l) => l.valor * l.amostras)) / soma(ls.map((l) => l.amostras)))
+  const g = groupBy(valid.filter((l) => l.experimento === exp), (l) => `${l.modelo}|${l.validacao}|${l.metrica}`)
+  for (const [k, ls] of g) m.set(k, sum(ls.map((l) => l.valor * l.amostras)) / sum(ls.map((l) => l.amostras)))
   return m
 }
 
-const MODELOS = ['arvore', 'lda', 'random_forest', 'regressao_logistica']
+const MODELS = ['arvore', 'lda', 'random_forest', 'regressao_logistica']
 
 // --------------------------------------------------------------- notebook
-function Notebook({ valid }: { valid: Linha[] }) {
-  const m = medias(valid, 'A_notebook')
-  const modelos = MODELOS
+function Notebook({ valid }: { valid: Row[] }) {
+  const m = averages(valid, 'A_notebook')
+  const models = MODELS
   const { t } = useI18n()
   const L = t.lab
   const v = (mod: string, val: string, met: string) => m.get(`${mod}|${val}|${met}`) ?? null
@@ -72,39 +72,39 @@ function Notebook({ valid }: { valid: Linha[] }) {
   const base = v('random_forest', 'walk_forward', 'taxa_alta_20d')
   return (
     <div className="grade">
-      <Cartao className="c5" titulo={L.oQueFaz}>
+      <Card className="c5" titulo={L.oQueFaz}>
         <div className="texto">
           {L.notebookTexto.map((p) => (
             <p key={p}>{p}</p>
           ))}
         </div>
-      </Cartao>
+      </Card>
       <div className="c7 pilha">
         <div className="linha-kpis" style={{ marginBottom: 0 }}>
           <Kpi rotulo={L.acuraciaWf} valor={pct(acWf, 1)} detalhe={L.randomForest} />
           <Kpi rotulo={L.acertoDirecao} valor={pct(dirWf, 1)} detalhe={L.mesmoModelo} />
           <Kpi rotulo={L.taxaAlta} valor={pct(base, 1)} detalhe={L.chutar} />
         </div>
-        <Cartao titulo={L.acertoAlvo} sub={L.acertoAlvoSub}>
-          <Barras
-            categorias={modelos}
+        <Card titulo={L.acertoAlvo} sub={L.acertoAlvoSub}>
+          <Bars
+            categorias={models}
             rotulo={(c) => L.modelos[c]}
             series={[
-              { nome: L.alvoKfold, cor: SERIES[0], valores: modelos.map((x) => v(x, 'kfold_embaralhado', 'acuracia_alvo')) },
-              { nome: L.alvoWf, cor: SERIES[1], valores: modelos.map((x) => v(x, 'walk_forward', 'acuracia_alvo')) },
-              { nome: L.direcaoWf, cor: SERIES[2], valores: modelos.map((x) => v(x, 'walk_forward', 'acerto_direcao_20d')) },
+              { nome: L.alvoKfold, cor: SERIES[0], valores: models.map((x) => v(x, 'kfold_embaralhado', 'acuracia_alvo')) },
+              { nome: L.alvoWf, cor: SERIES[1], valores: models.map((x) => v(x, 'walk_forward', 'acuracia_alvo')) },
+              { nome: L.direcaoWf, cor: SERIES[2], valores: models.map((x) => v(x, 'walk_forward', 'acerto_direcao_20d')) },
             ]}
             linhaRef={base !== null ? { valor: base, rotulo: L.taxaAltaRef } : undefined}
             formato={(x) => pct(x, 0)}
             altura={260}
           />
-        </Cartao>
+        </Card>
       </div>
-      <Cartao className="c12" titulo={L.conclusao} nota={L.conclusaoNota}>
+      <Card className="c12" titulo={L.conclusao} nota={L.conclusaoNota}>
         <div className="texto">
           <p>{L.conclusaoTexto(pct(dirWf, 0), pct(base, 0))}</p>
         </div>
-      </Cartao>
+      </Card>
     </div>
   )
 }
@@ -112,8 +112,8 @@ function Notebook({ valid }: { valid: Linha[] }) {
 // ------------------------------------------------------------------- meta
 const VALIDACOES = ['kfold_embaralhado', 'kfold_purgado_embargo', 'walk_forward']
 
-function Meta({ valid, imp }: { valid: Linha[]; imp: Linha[] }) {
-  const m = medias(valid, 'B_meta_rotulagem')
+function Meta({ valid, imp }: { valid: Row[]; imp: Row[] }) {
+  const m = averages(valid, 'B_meta_rotulagem')
   const vals = VALIDACOES
   const v = (val: string, met: string) => m.get(`random_forest|${val}|${met}`) ?? null
   const ordem = [...imp].sort((a, b) => b.importancia_permutacao_auc - a.importancia_permutacao_auc)
@@ -121,15 +121,15 @@ function Meta({ valid, imp }: { valid: Linha[]; imp: Linha[] }) {
   const L = t.lab
   return (
     <div className="grade">
-      <Cartao className="c6" titulo={L.reformulado}>
+      <Card className="c6" titulo={L.reformulado}>
         <ol className="lista-simples">
           {L.passos.map((p) => (
-            <li key={p}><Rico texto={p} /></li>
+            <li key={p}><RichText texto={p} /></li>
           ))}
         </ol>
-      </Cartao>
-      <Cartao className="c6" titulo={L.aucValidacao} sub={L.aucValidacaoSub}>
-        <Barras
+      </Card>
+      <Card className="c6" titulo={L.aucValidacao} sub={L.aucValidacaoSub}>
+        <Bars
           categorias={vals}
           rotulo={(c) => L.validacoes[c]}
           series={[{ nome: 'AUC', cor: SERIES[0], valores: vals.map((x) => v(x, 'auc')) }]}
@@ -159,14 +159,14 @@ function Meta({ valid, imp }: { valid: Linha[]; imp: Linha[] }) {
             ))}
           </tbody>
         </table>
-      </Cartao>
-      <Cartao
+      </Card>
+      <Card
         className="c12"
         titulo={L.importancia}
         sub={L.importanciaSub}
         nota={L.importanciaNota}
       >
-        <BarrasH
+        <HBars
           itens={ordem.map((l) => ({
             rotulo: l.feature,
             valor: l.importancia_permutacao_auc,
@@ -183,40 +183,40 @@ function Meta({ valid, imp }: { valid: Linha[]; imp: Linha[] }) {
           larguraRotulo={130}
           alturaLinha={22}
         />
-      </Cartao>
+      </Card>
     </div>
   )
 }
 
 // --------------------------------------------------------------- backtest
 /** meta_h10_p055 -> Meta h10 p0,55 */
-function nomeEstr(id: string) {
-  const L = dic().lab
+function strategyName(id: string) {
+  const L = dict().lab
   if (L.estrategias[id]) return L.estrategias[id]
   const m = id.match(/^(meta|primario)_h(\d+)(?:_p(\d)(\d+))?$/)
   if (!m) return id
   return `${m[1] === 'meta' ? 'Meta' : L.primario} h${m[2]}${m[3] ? ` p${num(+`${m[3]}.${m[4]}`, m[4].length)}` : ''}`
 }
-const COR_ESTR: Record<string, string> = {
-  meta_h20_p050: SERIES[0], primario_h20: SERIES[1], cruzamento_10_60: SERIES[2], cruzamento_5_60_melhor: SERIES[3], igual_ponderada: SERIES[4], ibovespa: SERIES[5], cdi: NEUTRO,
+const STRATEGY_COLOR: Record<string, string> = {
+  meta_h20_p050: SERIES[0], primario_h20: SERIES[1], cruzamento_10_60: SERIES[2], cruzamento_5_60_melhor: SERIES[3], igual_ponderada: SERIES[4], ibovespa: SERIES[5], cdi: NEUTRAL,
 }
 
-function Backtest({ estr, curvas, grade }: { estr: Linha[]; curvas: Linha[]; grade: Linha[] }) {
+function Backtest({ estr, curvas, grade }: { estr: Row[]; curvas: Row[]; grade: Row[] }) {
   const [log, setLog] = useState(true)
   const { t } = useI18n()
   const L = t.lab
-  const series = useMemo<SerieLW[]>(() => {
-    const g = agrupar(curvas, (l) => l.estrategia)
-    return Object.keys(COR_ESTR)
+  const series = useMemo<LwSeries[]>(() => {
+    const g = groupBy(curvas, (l) => l.estrategia)
+    return Object.keys(STRATEGY_COLOR)
       .filter((k) => g.has(k))
-      .map((k) => ({ nome: nomeEstr(k), cor: COR_ESTR[k], pontos: pontos(g.get(k)!, 'data', 'indice'), tracejada: k === 'cdi', largura: k === 'meta_h20_p050' ? 2 : 1 }))
+      .map((k) => ({ nome: strategyName(k), cor: STRATEGY_COLOR[k], pontos: points(g.get(k)!, 'data', 'indice'), tracejada: k === 'cdi', largura: k === 'meta_h20_p050' ? 2 : 1 }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curvas, t])
-  const curtos = [...new Set(grade.map((l) => l.curto as number))].sort((a, b) => a - b)
-  const longos = [...new Set(grade.map((l) => l.longo as number))].sort((a, b) => a - b)
-  const celula = new Map(grade.map((l) => [`${l.curto}|${l.longo}`, l]))
-  const cols: Coluna[] = [
-    { chave: 'estrategia', titulo: L.estrategia, valor: (l) => nomeEstr(l.estrategia), render: (l) => <span className={l.principal ? 'marca' : ''} title={cat(l.descricao)}>{nomeEstr(l.estrategia)}</span> },
+  const shortWindows = [...new Set(grade.map((l) => l.curto as number))].sort((a, b) => a - b)
+  const longWindows = [...new Set(grade.map((l) => l.longo as number))].sort((a, b) => a - b)
+  const cell = new Map(grade.map((l) => [`${l.curto}|${l.longo}`, l]))
+  const cols: Column[] = [
+    { chave: 'estrategia', titulo: L.estrategia, valor: (l) => strategyName(l.estrategia), render: (l) => <span className={l.principal ? 'marca' : ''} title={cat(l.descricao)}>{strategyName(l.estrategia)}</span> },
     { chave: 'cagr', titulo: 'CAGR', numero: true, render: (l) => <Var x={l.cagr} /> },
     { chave: 'volatilidade', titulo: L.vol, numero: true, render: (l) => pct(l.volatilidade) },
     { chave: 'sharpe', titulo: 'Sharpe', numero: true, dica: t.comum.excessoCdi, render: (l) => num(l.sharpe, 2) },
@@ -228,34 +228,34 @@ function Backtest({ estr, curvas, grade }: { estr: Linha[]; curvas: Linha[]; gra
     { chave: 'tentativas', titulo: L.tentativas, numero: true, render: (l) => l.tentativas ?? '-' },
     { chave: 'dsr', titulo: 'DSR', numero: true, dica: L.dsrDica, render: (l) => (l.dsr === null ? '-' : <b className={l.dsr >= 0.95 ? 'alta' : ''}>{pct(l.dsr, 0)}</b>) },
   ]
-  const principal = estr.find((l) => l.principal)
+  const main = estr.find((l) => l.principal)
   return (
     <div className="grade">
       <div className="c12 linha-kpis" style={{ marginBottom: 0 }}>
-        <Kpi rotulo={L.foraAmostra} valor={L.intervalo(data(principal?.inicio).slice(6), data(principal?.fim).slice(6))} detalhe={L.pregoesRetreino(inteiro(principal?.pregoes))} />
+        <Kpi rotulo={L.foraAmostra} valor={L.intervalo(date(main?.inicio).slice(6), date(main?.fim).slice(6))} detalhe={L.pregoesRetreino(integer(main?.pregoes))} />
         <Kpi rotulo={L.custo} valor={pct(0.001, 2)} detalhe={L.custoDetalhe} />
         <Kpi rotulo={L.configuracao} valor={`h20, p ≥ ${num(0.5, 2)}`} detalhe={L.configuracaoDetalhe} />
         <Kpi rotulo={L.dsrAlto} valor={pct(Math.max(...estr.map((l) => l.dsr ?? 0)), 0)} detalhe={L.dsrAltoDetalhe} />
       </div>
-      <Cartao className="c12" titulo={L.curvas} sub={L.curvasSub} acoes={<Segmentado opcoes={[{ valor: 'log', rotulo: L.log }, { valor: 'linear', rotulo: L.linear }]} valor={log ? 'log' : 'linear'} onChange={(v) => setLog(v === 'log')} />}>
-        <GraficoSerie series={series} altura={360} logaritmica={log} formato={(v) => num(v, 2)} />
-      </Cartao>
-      <Cartao className="c12" titulo={L.metricas} nota={L.metricasNota}>
-        <Tabela linhas={estr} colunas={cols} ordemInicial={{ chave: 'sharpe', desc: true }} nomeCsv="lastro_estrategias" />
-      </Cartao>
-      <Cartao className="c7" titulo={L.pares} sub={L.paresSub}>
-        <MapaCalor
-          linhas={curtos.map((c) => `SMA ${c}`)}
-          colunas={longos.map(String)}
-          valor={(i, j) => celula.get(`${curtos[i]}|${longos[j]}`)?.sharpe ?? null}
-          cor={(v) => divergente(v / 0.3)}
+      <Card className="c12" titulo={L.curvas} sub={L.curvasSub} acoes={<Segmented opcoes={[{ valor: 'log', rotulo: L.log }, { valor: 'linear', rotulo: L.linear }]} valor={log ? 'log' : 'linear'} onChange={(v) => setLog(v === 'log')} />}>
+        <SeriesChart series={series} altura={360} logaritmica={log} formato={(v) => num(v, 2)} />
+      </Card>
+      <Card className="c12" titulo={L.metricas} nota={L.metricasNota}>
+        <Table linhas={estr} colunas={cols} ordemInicial={{ chave: 'sharpe', desc: true }} nomeCsv="lastro_estrategias" />
+      </Card>
+      <Card className="c7" titulo={L.pares} sub={L.paresSub}>
+        <Heatmap
+          linhas={shortWindows.map((c) => `SMA ${c}`)}
+          colunas={longWindows.map(String)}
+          valor={(i, j) => cell.get(`${shortWindows[i]}|${longWindows[j]}`)?.sharpe ?? null}
+          cor={(v) => diverging(v / 0.3)}
           formato={(v) => num(v, 2)}
           mostrarValores
           rotuloColuna={(c) => `SMA ${c}`}
           larguraRotulo={70}
           alturaCelula={34}
           dica={(i, j) => {
-            const c = celula.get(`${curtos[i]}|${longos[j]}`)
+            const c = cell.get(`${shortWindows[i]}|${longWindows[j]}`)
             return c ? (
               <>
                 <div className="dica-titulo">SMA {c.curto} / SMA {c.longo}{c.notebook ? L.doNotebook : ''}{c.escolhida ? L.melhor : ''}</div>
@@ -265,45 +265,45 @@ function Backtest({ estr, curvas, grade }: { estr: Linha[]; curvas: Linha[]; gra
             ) : null
           }}
         />
-      </Cartao>
-      <Cartao className="c5" titulo={L.deflacionar}>
+      </Card>
+      <Card className="c5" titulo={L.deflacionar}>
         <div className="texto">
           <p>
-            <Rico texto={L.deflacionarTexto} />
+            <RichText texto={L.deflacionarTexto} />
           </p>
           <p>{L.resultado(pct(estr.find((l) => l.estrategia === 'cruzamento_5_60_melhor')?.dsr, 0), pct(estr.find((l) => l.estrategia === 'cruzamento_10_60')?.dsr, 0))}</p>
         </div>
-      </Cartao>
+      </Card>
     </div>
   )
 }
 
-// ------------------------------------------------------------------ risco
-const METODOS = ['historico', 'ewma', 'fhs']
+// ------------------------------------------------------------------- risk
+const METHODS = ['historico', 'ewma', 'fhs']
 
-function Risco({ vb }: { vb: Linha[] }) {
+function Risk({ vb }: { vb: Row[] }) {
   const nav = useNavigate()
   const { t } = useI18n()
   const L = t.lab
-  const grupos = agrupar(vb, (l) => `${l.metodo}|${l.nivel}`)
-  const resumo = [...grupos].map(([k, ls]) => {
+  const groups = groupBy(vb, (l) => `${l.metodo}|${l.nivel}`)
+  const summary = [...groups].map(([k, ls]) => {
     const [metodo, nivel] = k.split('|')
-    const z = (zona: string) => ls.filter((l) => l.zona_basileia_250d === zona).length
+    const z = (zone: string) => ls.filter((l) => l.zona_basileia_250d === zone).length
     return {
       metodo, nivel: +nivel, ativos: ls.length,
-      taxa: soma(ls.map((l) => l.excecoes)) / soma(ls.map((l) => l.observacoes)),
+      taxa: sum(ls.map((l) => l.excecoes)) / sum(ls.map((l) => l.observacoes)),
       kupiec: ls.filter((l) => l.p_kupiec < 0.05).length / ls.length,
       christ: ls.filter((l) => l.p_christoffersen < 0.05).length / ls.length,
       verde: z('verde'), amarela: z('amarela'), vermelha: z('vermelha'),
     }
   })
-  const ordemM = METODOS
-  resumo.sort((a, b) => ordemM.indexOf(a.metodo) - ordemM.indexOf(b.metodo) || b.nivel - a.nivel)
-  const r99 = resumo.filter((r) => r.nivel === 0.99)
+  const methodOrder = METHODS
+  summary.sort((a, b) => methodOrder.indexOf(a.metodo) - methodOrder.indexOf(b.metodo) || b.nivel - a.nivel)
+  const r99 = summary.filter((r) => r.nivel === 0.99)
   const det = vb.filter((l) => l.nivel === 0.99 && l.metodo === 'fhs')
-  const cols: Coluna[] = [
+  const cols: Column[] = [
     { chave: 'ticker', titulo: t.comum.ativo, render: (l) => <span className="ticker">{l.ticker}</span> },
-    { chave: 'observacoes', titulo: L.dias, numero: true, render: (l) => inteiro(l.observacoes) },
+    { chave: 'observacoes', titulo: L.dias, numero: true, render: (l) => integer(l.observacoes) },
     { chave: 'excecoes', titulo: L.excecoes, numero: true, render: (l) => l.excecoes },
     { chave: 'taxa_excecao', titulo: L.taxa, numero: true, render: (l) => pct(l.taxa_excecao, 2) },
     { chave: 'p_kupiec', titulo: 'p Kupiec', numero: true, render: (l) => <span className={l.p_kupiec < 0.05 ? 'baixa' : ''}>{num(l.p_kupiec, 3)}</span> },
@@ -313,7 +313,7 @@ function Risco({ vb }: { vb: Linha[] }) {
   ]
   return (
     <div className="grade">
-      <Cartao className="c7" titulo={L.varUniverso} sub={L.varUniversoSub}>
+      <Card className="c7" titulo={L.varUniverso} sub={L.varUniversoSub}>
         <table className="tabela">
           <thead>
             <tr>
@@ -326,7 +326,7 @@ function Risco({ vb }: { vb: Linha[] }) {
             </tr>
           </thead>
           <tbody>
-            {resumo.map((r) => (
+            {summary.map((r) => (
               <tr key={r.metodo + r.nivel}>
                 <td>{L.metodos[r.metodo]}</td>
                 <td className="direita">{pct(r.nivel, 0)}</td>
@@ -339,29 +339,29 @@ function Risco({ vb }: { vb: Linha[] }) {
           </tbody>
         </table>
         <p className="cartao-nota">{L.varNota}</p>
-      </Cartao>
-      <Cartao className="c5" titulo={L.rejeitados} sub={L.rejeitadosSub}>
-        <BarrasH itens={r99.map((r) => ({ rotulo: L.metodosCurtos[r.metodo] ?? r.metodo, valor: r.kupiec }))} cor={MARCA} formato={(v) => pct(v, 0)} larguraRotulo={90} alturaLinha={34} />
+      </Card>
+      <Card className="c5" titulo={L.rejeitados} sub={L.rejeitadosSub}>
+        <HBars itens={r99.map((r) => ({ rotulo: L.metodosCurtos[r.metodo] ?? r.metodo, valor: r.kupiec }))} cor={BRAND} formato={(v) => pct(v, 0)} larguraRotulo={90} alturaLinha={34} />
         <div className="texto espaco-acima">
           <p>{L.rejeitadosTexto}</p>
         </div>
-      </Cartao>
-      <Cartao className="c12" titulo={L.detalheFhs}>
-        <Tabela linhas={det} colunas={cols} ordemInicial={{ chave: 'p_kupiec' }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={15} nomeCsv="lastro_var_backtest" />
-      </Cartao>
+      </Card>
+      <Card className="c12" titulo={L.detalheFhs}>
+        <Table linhas={det} colunas={cols} ordemInicial={{ chave: 'p_kupiec' }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={15} nomeCsv="lastro_var_backtest" />
+      </Card>
     </div>
   )
 }
 
-// ---------------------------------------------------------------- fatores
-const FATORES = ['MKT', 'SMB', 'HML', 'WML', 'IML']
+// ---------------------------------------------------------------- factors
+const FACTORS = ['MKT', 'SMB', 'HML', 'WML', 'IML']
 
-function Fatores({ fm, fr, fe, fc }: { fm: Linha[]; fr: Linha[]; fe: Linha[]; fc: Linha[] }) {
+function Factors({ fm, fr, fe, fc }: { fm: Row[]; fr: Row[]; fe: Row[]; fc: Row[] }) {
   const nav = useNavigate()
-  const nomes = FATORES
+  const nomes = FACTORS
   const { t: tr } = useI18n()
   const L = tr.lab
-  const series = useMemo<SerieLW[]>(
+  const series = useMemo<LwSeries[]>(
     () =>
       nomes.map((f, i) => {
         let ac = 1
@@ -372,7 +372,7 @@ function Fatores({ fm, fr, fe, fc }: { fm: Linha[]; fr: Linha[]; fe: Linha[]; fc
   )
   const corr = new Map(fc.map((l) => [`${l.fator_a}|${l.fator_b}`, l.correlacao as number]))
   const t = (x: number) => <span className={Math.abs(x) >= 2 ? '' : 'fraco'}>{num(x, 1)}</span>
-  const cols: Coluna[] = [
+  const cols: Column[] = [
     { chave: 'ticker', titulo: tr.comum.ativo, render: (l) => <span className="ticker">{l.ticker}</span> },
     { chave: 'beta_capm', titulo: L.betaCapm, numero: true, render: (l) => num(l.beta_capm, 2) },
     { chave: 'alfa_anual', titulo: L.alfaAno, numero: true, render: (l) => <Var x={l.alfa_anual} /> },
@@ -388,13 +388,13 @@ function Fatores({ fm, fr, fe, fc }: { fm: Linha[]; fr: Linha[]; fe: Linha[]; fc
   ]
   return (
     <div className="grade">
-      <Cartao className="c8" titulo={L.acumuladoFatores} sub={L.acumuladoFatoresSub} nota={L.acumuladoFatoresNota}>
-        <GraficoSerie series={series} altura={320} logaritmica formato={(v) => num(v, 2)} />
-      </Cartao>
-      <Cartao className="c4" titulo={L.correlacaoFatores} nota={L.correlacaoFatoresNota}>
-        <MapaCalor linhas={nomes} colunas={nomes} valor={(i, j) => corr.get(`${nomes[i]}|${nomes[j]}`) ?? null} cor={(v) => divergente(v)} formato={(v) => num(v, 2)} mostrarValores larguraRotulo={44} alturaCelula={34} />
-      </Cartao>
-      <Cartao className="c12" titulo={L.resumo}>
+      <Card className="c8" titulo={L.acumuladoFatores} sub={L.acumuladoFatoresSub} nota={L.acumuladoFatoresNota}>
+        <SeriesChart series={series} altura={320} logaritmica formato={(v) => num(v, 2)} />
+      </Card>
+      <Card className="c4" titulo={L.correlacaoFatores} nota={L.correlacaoFatoresNota}>
+        <Heatmap linhas={nomes} colunas={nomes} valor={(i, j) => corr.get(`${nomes[i]}|${nomes[j]}`) ?? null} cor={(v) => diverging(v)} formato={(v) => num(v, 2)} mostrarValores larguraRotulo={44} alturaCelula={34} />
+      </Card>
+      <Card className="c12" titulo={L.resumo}>
         <table className="tabela">
           <thead>
             <tr>
@@ -423,21 +423,21 @@ function Fatores({ fm, fr, fe, fc }: { fm: Linha[]; fr: Linha[]; fe: Linha[]; fc
             ))}
           </tbody>
         </table>
-      </Cartao>
-      <Cartao className="c12" titulo={L.exposicao} sub={L.exposicaoSub}>
-        <Tabela linhas={fe} colunas={cols} ordemInicial={{ chave: 'beta_capm', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={20} nomeCsv="lastro_exposicao_fatores" />
-      </Cartao>
+      </Card>
+      <Card className="c12" titulo={L.exposicao} sub={L.exposicaoSub}>
+        <Table linhas={fe} colunas={cols} ordemInicial={{ chave: 'beta_capm', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={20} nomeCsv="lastro_exposicao_fatores" />
+      </Card>
     </div>
   )
 }
 
-// ----------------------------------------------------------------- sinais
-function Sinais({ sinais }: { sinais: Linha[] }) {
+// ---------------------------------------------------------------- signals
+function Signals({ sinais }: { sinais: Row[] }) {
   const nav = useNavigate()
-  const comprados = sinais.filter((l) => l.comprado).length
+  const longs = sinais.filter((l) => l.comprado).length
   const { t } = useI18n()
   const L = t.lab
-  const cols: Coluna[] = [
+  const cols: Column[] = [
     { chave: 'ticker', titulo: t.comum.ativo, render: (l) => <span className="ticker">{l.ticker}</span> },
     { chave: 'comprado', titulo: 'SMA10 > SMA60', render: (l) => <span className={`selo ${l.comprado ? 'selo-ok' : 'selo-erro'}`}>{l.comprado ? t.comum.sim : t.comum.nao}</span> },
     { chave: 'pregoes_desde_cruzamento', titulo: L.desdeCruzamento, numero: true, render: (l) => t.comum.pregoes(String(l.pregoes_desde_cruzamento)) },
@@ -450,12 +450,12 @@ function Sinais({ sinais }: { sinais: Linha[] }) {
     { chave: 'prob_meta', titulo: L.probMeta, numero: true, dica: L.probMetaDica, render: (l) => (l.prob_meta === null ? <span className="fraco">-</span> : <b>{pct(l.prob_meta, 0)}</b>) },
   ]
   return (
-    <Cartao
-      titulo={L.comprados(comprados, sinais.length)}
-      sub={t.comum.leituraDe(data(sinais[0]?.data))}
+    <Card
+      titulo={L.comprados(longs, sinais.length)}
+      sub={t.comum.leituraDe(date(sinais[0]?.data))}
       nota={L.sinaisNota}
     >
-      <Tabela linhas={sinais} colunas={cols} ordemInicial={{ chave: 'prob_meta', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={20} nomeCsv="lastro_sinais" />
-    </Cartao>
+      <Table linhas={sinais} colunas={cols} ordemInicial={{ chave: 'prob_meta', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={20} nomeCsv="lastro_sinais" />
+    </Card>
   )
 }

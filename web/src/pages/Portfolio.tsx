@@ -1,76 +1,76 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Cartao, Carregando, Estado, Kpi, Segmentado, Var, Vazio } from '../componentes/base'
-import { GraficoSerie, type SerieLW } from '../componentes/graficos/Serie'
-import { Barras, BarrasH, MapaCalor } from '../componentes/graficos/svg'
-import { Cabecalho } from '../componentes/Layout'
-import { Tabela, type Coluna } from '../componentes/Tabela'
-import { useI18n } from '../i18n/contexto'
-import { cat } from '../i18n/estado'
-import { BAIXA, divergente, SERIES } from '../lib/cores'
-import { baixar, EXEMPLO, lerCsv, paraCsv, useCarteira, type Posicao } from '../lib/carteira'
-import { useTabela, useTabelas, type Linha } from '../lib/dados'
+import { Card, Loading, State, Kpi, Segmented, Var, Empty } from '../components/base'
+import { SeriesChart, type LwSeries } from '../components/charts/SeriesChart'
+import { Bars, HBars, Heatmap } from '../components/charts/svg'
+import { Header } from '../components/Layout'
+import { Table, type Column } from '../components/Table'
+import { useI18n } from '../i18n/context'
+import { cat } from '../i18n/state'
+import { DOWN, diverging, SERIES } from '../lib/colors'
+import { download, EXAMPLE, readCsv, toCsv, usePortfolio, type Position } from '../lib/portfolio'
+import { useTable, useTables, type Row } from '../lib/data'
 import {
-  acumular, alinhar, beta, cagr, contribuicaoRisco, correlacao, esHistorico, matrizCov, maxDrawdown, retornos, serieDrawdown, sharpe,
-  varHistorico, volAnual,
-} from '../lib/estatistica'
-import { data, moeda, moedaCompacta, num, pct } from '../lib/formato'
-import { agrupar, inicioPeriodo, PERIODOS, paraMapa, pontos, precoAjustado, soma, useAtivos, type Periodo } from '../lib/series'
+  accumulate, align, beta, cagr, riskContribution, correlation, historicalEs, covMatrix, maxDrawdown, returns, drawdownSeries, sharpe,
+  historicalVar, annualVol,
+} from '../lib/stats'
+import { date, currency, compactCurrency, num, pct } from '../lib/format'
+import { groupBy, periodStart, PERIODS, toMap, points, adjustedPrice, sum, useAssets, type Period } from '../lib/series'
 
-export default function Carteira() {
-  const [itens, setItens] = useCarteira()
-  const painel = useTabela('mercado/painel')
-  const arquivo = useRef<HTMLInputElement>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
+export default function Portfolio() {
+  const [itens, setItens] = usePortfolio()
+  const painel = useTable('mercado/painel')
+  const file = useRef<HTMLInputElement>(null)
+  const [warning, setWarning] = useState<string | null>(null)
   const { t } = useI18n()
   const c = t.carteira
 
-  const importar = async (f: File) => {
-    const { itens: novos, erros } = lerCsv(await f.text())
-    if (novos.length) setItens(consolidar(novos))
-    setAviso(erros.length ? c.importadasIgnoradas(novos.length, erros.slice(0, 3).join(', ') + (erros.length > 3 ? '…' : '')) : c.importadas(novos.length))
+  const importCsv = async (f: File) => {
+    const { itens: added, erros } = readCsv(await f.text())
+    if (added.length) setItens(consolidate(added))
+    setWarning(erros.length ? c.importadasIgnoradas(added.length, erros.slice(0, 3).join(', ') + (erros.length > 3 ? '…' : '')) : c.importadas(added.length))
   }
 
   return (
     <>
-      <Cabecalho
+      <Header
         titulo={c.titulo}
         descricao={c.descricao}
         acoes={
           <>
-            <button className="botao" onClick={() => setItens(EXEMPLO)}>{c.exemplo}</button>
-            <button className="botao" onClick={() => arquivo.current?.click()}>{c.importar}</button>
-            <button className="botao" disabled={!itens.length} onClick={() => baixar('minha_carteira.csv', paraCsv(itens))}>{c.exportar}</button>
+            <button className="botao" onClick={() => setItens(EXAMPLE)}>{c.exemplo}</button>
+            <button className="botao" onClick={() => file.current?.click()}>{c.importar}</button>
+            <button className="botao" disabled={!itens.length} onClick={() => download('minha_carteira.csv', toCsv(itens))}>{c.exportar}</button>
             <button className="botao fantasma" disabled={!itens.length} onClick={() => confirm(c.confirmarLimpar) && setItens([])}>{c.limpar}</button>
             <input
-              ref={arquivo}
+              ref={file}
               type="file"
               accept=".csv,.txt"
               hidden
               onChange={(e) => {
                 const f = e.target.files?.[0]
-                if (f) importar(f)
+                if (f) importCsv(f)
                 e.target.value = ''
               }}
             />
           </>
         }
       />
-      {aviso && (
+      {warning && (
         <div className="aviso-simulado" role="status" style={{ marginBottom: 14 }}>
-          <span>{aviso}</span>
-          <button className="botao fantasma" style={{ marginLeft: 'auto' }} onClick={() => setAviso(null)}>{c.fechar}</button>
+          <span>{warning}</span>
+          <button className="botao fantasma" style={{ marginLeft: 'auto' }} onClick={() => setWarning(null)}>{c.fechar}</button>
         </div>
       )}
-      <Estado estado={painel}>{(pn) => <Corpo itens={itens} setItens={setItens} painel={pn} />}</Estado>
+      <State estado={painel}>{(pn) => <Body itens={itens} setItens={setItens} painel={pn} />}</State>
     </>
   )
 }
 
-/** Junta linhas repetidas do mesmo ticker (preço médio ponderado). */
-function consolidar(lista: Posicao[]) {
-  const m = new Map<string, Posicao>()
-  for (const p of lista) {
+/** Merges repeated rows of the same ticker (weighted average price). */
+function consolidate(list: Position[]) {
+  const m = new Map<string, Position>()
+  for (const p of list) {
     const a = m.get(p.ticker)
     if (!a) m.set(p.ticker, { ...p })
     else {
@@ -82,49 +82,49 @@ function consolidar(lista: Posicao[]) {
   return [...m.values()]
 }
 
-function Corpo({ itens, setItens, painel }: { itens: Posicao[]; setItens: (p: Posicao[]) => void; painel: Linha[] }) {
-  const porTicker = useMemo(() => new Map(painel.map((l) => [l.ticker, l])), [painel])
-  const validas = itens.filter((p) => porTicker.has(p.ticker))
-  const posicoes = validas.map((p) => {
-    const l = porTicker.get(p.ticker)!
+function Body({ itens, setItens, painel }: { itens: Position[]; setItens: (p: Position[]) => void; painel: Row[] }) {
+  const byTicker = useMemo(() => new Map(painel.map((l) => [l.ticker, l])), [painel])
+  const validRows = itens.filter((p) => byTicker.has(p.ticker))
+  const posicoes = validRows.map((p) => {
+    const l = byTicker.get(p.ticker)!
     const valor = p.quantidade * l.fechamento
     return { ...p, linha: l, preco: l.fechamento as number, valor }
   })
-  const total = soma(posicoes.map((p) => p.valor))
-  const comPeso = posicoes.map((p) => ({ ...p, peso: total ? p.valor / total : 0 }))
+  const total = sum(posicoes.map((p) => p.valor))
+  const weighted = posicoes.map((p) => ({ ...p, peso: total ? p.valor / total : 0 }))
 
   return (
     <div className="pilha">
-      <Editor itens={itens} setItens={setItens} painel={painel} porTicker={porTicker} total={total} />
-      {comPeso.length > 0 && <Analise posicoes={comPeso} total={total} />}
+      <Editor itens={itens} setItens={setItens} painel={painel} porTicker={byTicker} total={total} />
+      {weighted.length > 0 && <Analysis posicoes={weighted} total={total} />}
     </div>
   )
 }
 
-function Editor(props: { itens: Posicao[]; setItens: (p: Posicao[]) => void; painel: Linha[]; porTicker: Map<string, Linha>; total: number }) {
-  const [novo, setNovo] = useState({ ticker: '', quantidade: '', preco: '' })
-  const [erro, setErro] = useState<string | null>(null)
+function Editor(props: { itens: Position[]; setItens: (p: Position[]) => void; painel: Row[]; porTicker: Map<string, Row>; total: number }) {
+  const [draft, setDraft] = useState({ ticker: '', quantidade: '', preco: '' })
+  const [erro, setError] = useState<string | null>(null)
   const { t } = useI18n()
   const c = t.carteira
-  const alterar = (i: number, campo: keyof Posicao, v: string) => {
-    const lista = [...props.itens]
+  const update = (i: number, field: keyof Position, v: string) => {
+    const list = [...props.itens]
     const n = Number(v.replace(',', '.'))
-    lista[i] = { ...lista[i], [campo]: campo === 'ticker' ? v.toUpperCase() : v === '' ? null : isFinite(n) ? n : lista[i][campo] }
-    props.setItens(lista)
+    list[i] = { ...list[i], [field]: field === 'ticker' ? v.toUpperCase() : v === '' ? null : isFinite(n) ? n : list[i][field] }
+    props.setItens(list)
   }
-  const incluir = () => {
-    const tk = novo.ticker.trim().toUpperCase()
-    const q = Number(novo.quantidade.replace(',', '.'))
-    if (!props.porTicker.has(tk)) return setErro(c.foraUniverso(tk || c.codigo))
-    if (!(q > 0)) return setErro(c.quantidadePositiva)
-    const pm = novo.preco ? Number(novo.preco.replace(',', '.')) : null
-    props.setItens(consolidar([...props.itens, { ticker: tk, quantidade: q, precoMedio: pm && isFinite(pm) ? pm : null }]))
-    setNovo({ ticker: '', quantidade: '', preco: '' })
-    setErro(null)
+  const include = () => {
+    const tk = draft.ticker.trim().toUpperCase()
+    const q = Number(draft.quantidade.replace(',', '.'))
+    if (!props.porTicker.has(tk)) return setError(c.foraUniverso(tk || c.codigo))
+    if (!(q > 0)) return setError(c.quantidadePositiva)
+    const pm = draft.preco ? Number(draft.preco.replace(',', '.')) : null
+    props.setItens(consolidate([...props.itens, { ticker: tk, quantidade: q, precoMedio: pm && isFinite(pm) ? pm : null }]))
+    setDraft({ ticker: '', quantidade: '', preco: '' })
+    setError(null)
   }
 
   return (
-    <Cartao titulo={c.posicoes} sub={c.posicoesSub}>
+    <Card titulo={c.posicoes} sub={c.posicoesSub}>
       {props.itens.length > 0 && (
         <div className="tabela-envoltorio" style={{ marginBottom: 12 }}>
           <table className="tabela editor">
@@ -152,13 +152,13 @@ function Editor(props: { itens: Posicao[]; setItens: (p: Posicao[]) => void; pai
                       <div className="fraco pequeno">{l?.nome ?? c.naoEncontrado}</div>
                     </td>
                     <td className="direita">
-                      <input className="campo curto num" inputMode="decimal" value={p.quantidade} onChange={(e) => alterar(i, 'quantidade', e.target.value)} aria-label={c.quantidadeDe(p.ticker)} />
+                      <input className="campo curto num" inputMode="decimal" value={p.quantidade} onChange={(e) => update(i, 'quantidade', e.target.value)} aria-label={c.quantidadeDe(p.ticker)} />
                     </td>
                     <td className="direita">
-                      <input className="campo curto num" inputMode="decimal" value={p.precoMedio ?? ''} placeholder="-" onChange={(e) => alterar(i, 'precoMedio', e.target.value)} aria-label={c.precoMedioDe(p.ticker)} />
+                      <input className="campo curto num" inputMode="decimal" value={p.precoMedio ?? ''} placeholder="-" onChange={(e) => update(i, 'precoMedio', e.target.value)} aria-label={c.precoMedioDe(p.ticker)} />
                     </td>
                     <td className="direita">{num(l?.fechamento, 2)}</td>
-                    <td className="direita">{moeda(valor, 0)}</td>
+                    <td className="direita">{currency(valor, 0)}</td>
                     <td className="direita">{valor !== null && props.total ? pct(valor / props.total, 1) : '-'}</td>
                     <td className="direita"><Var x={res} /></td>
                     <td className="direita">
@@ -175,55 +175,55 @@ function Editor(props: { itens: Posicao[]; setItens: (p: Posicao[]) => void; pai
         className="filtros"
         onSubmit={(e) => {
           e.preventDefault()
-          incluir()
+          include()
         }}
       >
-        <input className="campo" list="carteira-tickers" placeholder={c.codigoExemplo} value={novo.ticker} onChange={(e) => setNovo({ ...novo, ticker: e.target.value })} />
+        <input className="campo" list="carteira-tickers" placeholder={c.codigoExemplo} value={draft.ticker} onChange={(e) => setDraft({ ...draft, ticker: e.target.value })} />
         <datalist id="carteira-tickers">
           {props.painel.map((l) => (
             <option key={l.ticker} value={l.ticker}>{l.nome}</option>
           ))}
         </datalist>
-        <input className="campo curto" inputMode="decimal" placeholder={c.quantidade} value={novo.quantidade} onChange={(e) => setNovo({ ...novo, quantidade: e.target.value })} />
-        <input className="campo curto" inputMode="decimal" placeholder={c.precoMedio} value={novo.preco} onChange={(e) => setNovo({ ...novo, preco: e.target.value })} />
+        <input className="campo curto" inputMode="decimal" placeholder={c.quantidade} value={draft.quantidade} onChange={(e) => setDraft({ ...draft, quantidade: e.target.value })} />
+        <input className="campo curto" inputMode="decimal" placeholder={c.precoMedio} value={draft.preco} onChange={(e) => setDraft({ ...draft, preco: e.target.value })} />
         <button className="botao primario" type="submit">{c.incluir}</button>
         {erro && <span className="baixa pequeno">{erro}</span>}
       </form>
-      {!props.itens.length && <Vazio texto={c.vazia} />}
-    </Cartao>
+      {!props.itens.length && <Empty texto={c.vazia} />}
+    </Card>
   )
 }
 
-type PosicaoCalc = Posicao & { linha: Linha; preco: number; valor: number; peso: number }
+type ComputedPosition = Position & { linha: Row; preco: number; valor: number; peso: number }
 
-function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }) {
-  const chave = posicoes.map((p) => `${p.ticker}:${p.peso}`).join(',')
+function Analysis({ posicoes, total }: { posicoes: ComputedPosition[]; total: number }) {
+  const key = posicoes.map((p) => `${p.ticker}:${p.peso}`).join(',')
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const tickers = useMemo(() => posicoes.map((p) => p.ticker), [chave])
-  const { pacotes, carregando } = useAtivos(tickers)
-  const bench = useTabelas(['mercado/benchmarks'])
-  const [periodo, setPeriodo] = useState<Periodo>('3a')
+  const tickers = useMemo(() => posicoes.map((p) => p.ticker), [key])
+  const { pacotes, carregando } = useAssets(tickers)
+  const bench = useTables(['mercado/benchmarks'])
+  const [period, setPeriod] = useState<Period>('3a')
   const { t } = useI18n()
   const c = t.carteira
 
   const calc = useMemo(() => {
     if (!bench.dados || pacotes.length !== tickers.length) return null
     const b = bench.dados[0]
-    const precos = tickers.map((t) => precoAjustado(pacotes.find((p) => p.ticker === t)!))
-    const ibov = paraMapa(pontos(b, 'data', 'IBOV'))
-    const cdi = paraMapa(pontos(b, 'data', 'CDI'))
-    const ultima = [...ibov.keys()].sort().pop()!
-    const { datas, valores } = alinhar([...precos, ibov, cdi], inicioPeriodo(ultima, periodo))
+    const prices = tickers.map((t) => adjustedPrice(pacotes.find((p) => p.ticker === t)!))
+    const ibov = toMap(points(b, 'data', 'IBOV'))
+    const cdi = toMap(points(b, 'data', 'CDI'))
+    const latestRow = [...ibov.keys()].sort().pop()!
+    const { datas, valores } = align([...prices, ibov, cdi], periodStart(latestRow, period))
     if (datas.length < 30) return null
     const n = tickers.length
-    const R = valores.slice(0, n).map(retornos)
-    const rIbov = retornos(valores[n]), rCdi = retornos(valores[n + 1])
+    const R = valores.slice(0, n).map(returns)
+    const rIbov = returns(valores[n]), rCdi = returns(valores[n + 1])
     const w = posicoes.map((p) => p.peso)
-    // pesos atuais mantidos constantes (rebalanceamento diário)
+    // current weights held constant (daily rebalancing)
     const rP = rIbov.map((_, k) => R.reduce((a, r, i) => a + w[i] * r[k], 0))
-    const nivel = acumular(rP, 100)
-    const cov = matrizCov(R)
-    const { vol, contrib } = contribuicaoRisco(w, cov)
+    const nivel = accumulate(rP, 100)
+    const cov = covMatrix(R)
+    const { vol, contrib } = riskContribution(w, cov)
     const retTot = valores.slice(0, n).map((v) => v[v.length - 1] / v[0] - 1)
     const piores = rP.map((r, k) => ({ data: datas[k + 1], r, ibov: rIbov[k] })).sort((a, b) => a.r - b.r).slice(0, 8)
     return {
@@ -231,38 +231,38 @@ function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }
       nivel, rP,
       ret: nivel[nivel.length - 1] / 100 - 1,
       cagr: cagr(nivel, rP.length),
-      vol, volHist: volAnual(rP),
+      vol, volHist: annualVol(rP),
       sharpe: sharpe(rP, rCdi),
       mdd: maxDrawdown(nivel),
       beta: beta(rP, rIbov),
-      var99: varHistorico(rP, 0.99),
-      es975: esHistorico(rP, 0.975),
+      var99: historicalVar(rP, 0.99),
+      es975: historicalEs(rP, 0.975),
       contrib,
       retTot,
-      volAtivo: R.map(volAnual),
+      volAtivo: R.map(annualVol),
       betaAtivo: R.map((r) => beta(r, rIbov)),
-      corr: R.map((a) => R.map((b2) => correlacao(a, b2))),
+      corr: R.map((a) => R.map((b2) => correlation(a, b2))),
       piores,
       series: [
         { nome: c.carteira, cor: SERIES[0], pontos: datas.map((d, k) => ({ time: d, value: nivel[k] })), largura: 2 },
         { nome: 'Ibovespa', cor: SERIES[1], pontos: datas.map((d, k) => ({ time: d, value: (valores[n][k] / valores[n][0]) * 100 })) },
         { nome: 'CDI', cor: SERIES[2], pontos: datas.map((d, k) => ({ time: d, value: (valores[n + 1][k] / valores[n + 1][0]) * 100 })), tracejada: true },
-      ] as SerieLW[],
-      dd: [{ nome: t.ativo.drawdown, cor: BAIXA, tipo: 'area', pontos: serieDrawdown(nivel).map((v, k) => ({ time: datas[k], value: v })) }] as SerieLW[],
+      ] as LwSeries[],
+      dd: [{ nome: t.ativo.drawdown, cor: DOWN, tipo: 'area', pontos: drawdownSeries(nivel).map((v, k) => ({ time: datas[k], value: v })) }] as LwSeries[],
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bench.dados, pacotes, chave, periodo, t])
+  }, [bench.dados, pacotes, key, period, t])
 
-  // alocação e indicadores que não dependem do histórico
-  const hhi = soma(posicoes.map((p) => p.peso ** 2))
-  const dy = soma(posicoes.map((p) => p.peso * (p.linha.dy_12m ?? 0)))
-  const custo = soma(posicoes.map((p) => (p.precoMedio ? p.precoMedio * p.quantidade : p.valor)))
-  const temPm = posicoes.some((p) => p.precoMedio)
-  const porSetor = agrupar(posicoes, (p) => (p.linha.classe === 'acao' ? cat(p.linha.setor) ?? c.semSetor : c.classes[p.linha.classe]))
-  const porClasse = agrupar(posicoes, (p) => c.classes[p.linha.classe] ?? p.linha.classe)
+  // allocation and metrics that do not depend on history
+  const hhi = sum(posicoes.map((p) => p.peso ** 2))
+  const dy = sum(posicoes.map((p) => p.peso * (p.linha.dy_12m ?? 0)))
+  const cost = sum(posicoes.map((p) => (p.precoMedio ? p.precoMedio * p.quantidade : p.valor)))
+  const hasPm = posicoes.some((p) => p.precoMedio)
+  const bySector = groupBy(posicoes, (p) => (p.linha.classe === 'acao' ? cat(p.linha.setor) ?? c.semSetor : c.classes[p.linha.classe]))
+  const byClass = groupBy(posicoes, (p) => c.classes[p.linha.classe] ?? p.linha.classe)
 
-  if (carregando || !bench.dados) return <Carregando texto={c.carregandoHistorico} />
-  if (!calc) return <Vazio texto={c.historicoCurto} />
+  if (carregando || !bench.dados) return <Loading texto={c.carregandoHistorico} />
+  if (!calc) return <Empty texto={c.historicoCurto} />
 
   const linhas = posicoes.map((p, i) => ({
     ticker: p.ticker,
@@ -276,9 +276,9 @@ function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }
     contrib_ret: p.peso * calc.retTot[i],
     dy: p.linha.dy_12m,
   }))
-  const cols: Coluna[] = [
+  const cols: Column[] = [
     { chave: 'ticker', titulo: t.comum.ativo, render: (l) => <Link className="ticker" to={`/ativo/${l.ticker}`}>{l.ticker}</Link> },
-    { chave: 'valor', titulo: c.valor, numero: true, render: (l) => moeda(l.valor, 0) },
+    { chave: 'valor', titulo: c.valor, numero: true, render: (l) => currency(l.valor, 0) },
     { chave: 'peso', titulo: c.peso, numero: true, render: (l) => pct(l.peso) },
     { chave: 'risco', titulo: c.parcelaRisco, numero: true, dica: c.parcelaRiscoDica, render: (l) => <span className={l.risco > l.peso * 1.25 ? 'baixa' : ''}>{pct(l.risco)}</span> },
     { chave: 'retorno', titulo: c.retornoJanela, numero: true, render: (l) => <Var x={l.retorno} /> },
@@ -291,29 +291,29 @@ function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }
   return (
     <>
       <div className="linha-kpis" style={{ marginBottom: 0 }}>
-        <Kpi rotulo={c.patrimonio} valor={moedaCompacta(total, 2)} detalhe={temPm ? <>{c.resultadoSobre} <Var x={total / custo - 1} /> {c.sobreCusto}</> : c.nAtivos(posicoes.length)} />
+        <Kpi rotulo={c.patrimonio} valor={compactCurrency(total, 2)} detalhe={hasPm ? <>{c.resultadoSobre} <Var x={total / cost - 1} /> {c.sobreCusto}</> : c.nAtivos(posicoes.length)} />
         <Kpi rotulo={c.volAnual} valor={pct(calc.vol)} detalhe={c.betaContra(num(calc.beta, 2))} />
-        <Kpi rotulo={c.var1d} valor={moeda(calc.var99 * total, 0)} detalhe={c.varDetalhe(pct(calc.var99, 2), pct(calc.es975, 2))} />
+        <Kpi rotulo={c.var1d} valor={currency(calc.var99 * total, 0)} detalhe={c.varDetalhe(pct(calc.var99, 2), pct(calc.es975, 2))} />
         <Kpi rotulo={c.concentracao} valor={num(1 / hhi, 1)} detalhe={c.concentracaoDetalhe(pct(Math.max(...posicoes.map((p) => p.peso))))} />
-        <Kpi rotulo={c.proventos} valor={moedaCompacta(dy * total)} detalhe={c.proventosDetalhe(pct(dy))} />
+        <Kpi rotulo={c.proventos} valor={compactCurrency(dy * total)} detalhe={c.proventosDetalhe(pct(dy))} />
       </div>
 
       <div className="grade">
-        <Cartao
+        <Card
           className="c8"
           titulo={c.historico}
           sub={c.historicoSub(pct(calc.ret, 1, true), pct(calc.cagr, 1), num(calc.sharpe, 2), pct(calc.mdd))}
-          acoes={<Segmentado opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} />}
-          nota={c.historicoNota(calc.dias, data(calc.datas[0]))}
+          acoes={<Segmented opcoes={PERIODS} valor={period} onChange={setPeriod} />}
+          nota={c.historicoNota(calc.dias, date(calc.datas[0]))}
         >
-          <GraficoSerie series={calc.series} altura={320} formato={(v) => num(v, 1)} />
-        </Cartao>
-        <Cartao className="c4" titulo={t.comum.distanciaTopo}>
-          <GraficoSerie series={calc.dd} altura={320} formato={(v) => pct(v, 1)} legenda={false} />
-        </Cartao>
+          <SeriesChart series={calc.series} altura={320} formato={(v) => num(v, 1)} />
+        </Card>
+        <Card className="c4" titulo={t.comum.distanciaTopo}>
+          <SeriesChart series={calc.dd} altura={320} formato={(v) => pct(v, 1)} legenda={false} />
+        </Card>
 
-        <Cartao className="c7" titulo={c.pesoRisco} sub={c.pesoRiscoSub}>
-          <Barras
+        <Card className="c7" titulo={c.pesoRisco} sub={c.pesoRiscoSub}>
+          <Bars
             categorias={tickers}
             series={[
               { nome: c.peso, cor: SERIES[0], valores: posicoes.map((p) => p.peso) },
@@ -322,24 +322,24 @@ function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }
             formato={(v) => pct(v, 0)}
             altura={260}
           />
-        </Cartao>
-        <Cartao className="c5" titulo={c.alocacao}>
-          <BarrasH itens={[...porSetor].map(([k, ps]) => ({ rotulo: k, valor: soma(ps.map((p) => p.peso)) })).sort((a, b) => b.valor - a.valor)} formato={(v) => pct(v, 1)} larguraRotulo={170} />
+        </Card>
+        <Card className="c5" titulo={c.alocacao}>
+          <HBars itens={[...bySector].map(([k, ps]) => ({ rotulo: k, valor: sum(ps.map((p) => p.peso)) })).sort((a, b) => b.valor - a.valor)} formato={(v) => pct(v, 1)} larguraRotulo={170} />
           <div className="legenda espaco-acima">
-            {[...porClasse].map(([k, ps]) => (
-              <span key={k}>{k}: <b className="num">{pct(soma(ps.map((p) => p.peso)))}</b></span>
+            {[...byClass].map(([k, ps]) => (
+              <span key={k}>{k}: <b className="num">{pct(sum(ps.map((p) => p.peso)))}</b></span>
             ))}
           </div>
-        </Cartao>
+        </Card>
 
-        <Cartao className="c12" titulo={c.ativosJanela}>
-          <Tabela linhas={linhas} colunas={cols} ordemInicial={{ chave: 'peso', desc: true }} nomeCsv="carteira_metricas" />
-        </Cartao>
+        <Card className="c12" titulo={c.ativosJanela}>
+          <Table linhas={linhas} colunas={cols} ordemInicial={{ chave: 'peso', desc: true }} nomeCsv="carteira_metricas" />
+        </Card>
 
-        <Cartao className="c7" titulo={t.comum.correlacaoDiaria}>
-          <MapaCalor linhas={tickers} colunas={tickers} valor={(i, j) => calc.corr[i][j]} cor={(v) => divergente(v)} formato={(v) => num(v, 2)} mostrarValores={tickers.length <= 10} larguraRotulo={64} alturaCelula={tickers.length > 10 ? 22 : 30} />
-        </Cartao>
-        <Cartao className="c5" titulo={c.piores} sub={c.pioresSub}>
+        <Card className="c7" titulo={t.comum.correlacaoDiaria}>
+          <Heatmap linhas={tickers} colunas={tickers} valor={(i, j) => calc.corr[i][j]} cor={(v) => diverging(v)} formato={(v) => num(v, 2)} mostrarValores={tickers.length <= 10} larguraRotulo={64} alturaCelula={tickers.length > 10 ? 22 : 30} />
+        </Card>
+        <Card className="c5" titulo={c.piores} sub={c.pioresSub}>
           <table className="tabela">
             <thead>
               <tr>
@@ -352,16 +352,16 @@ function Analise({ posicoes, total }: { posicoes: PosicaoCalc[]; total: number }
             <tbody>
               {calc.piores.map((d) => (
                 <tr key={d.data}>
-                  <td>{data(d.data)}</td>
+                  <td>{date(d.data)}</td>
                   <td className="direita"><Var x={d.r} casas={2} /></td>
                   <td className="direita"><Var x={d.ibov} casas={2} /></td>
-                  <td className="direita baixa">{moeda(d.r * total, 0)}</td>
+                  <td className="direita baixa">{currency(d.r * total, 0)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="cartao-nota">{c.pioresNota(pct(calc.volHist))}</p>
-        </Cartao>
+        </Card>
       </div>
     </>
   )

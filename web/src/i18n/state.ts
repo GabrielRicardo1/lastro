@@ -1,53 +1,53 @@
-// Idioma ativo. Fica num módulo sem React para que a formatação (lib/formato) e
-// funções fora de componentes leiam o mesmo valor; o provedor avisa o React.
-import { categoriasEn } from './categorias.ts'
+// Active language. It lives in a module without React so that formatting (lib/format) and
+// functions outside components read the same value; the provider notifies React.
+import { categoriasEn } from './categories.ts'
 import { en } from './en.ts'
 import { ptBR, type Dicionario } from './pt-BR.ts'
 
-export type Idioma = 'pt-BR' | 'en'
-export const IDIOMAS: Idioma[] = ['pt-BR', 'en']
-const CHAVE = 'lang'
+export type Language = 'pt-BR' | 'en'
+export const LANGUAGES: Language[] = ['pt-BR', 'en']
+const KEY = 'lang'
 
-const DICIONARIOS: Record<Idioma, Dicionario> = { 'pt-BR': ptBR, en }
+const DICTIONARIES: Record<Language, Dicionario> = { 'pt-BR': ptBR, en }
 
-/** PT-BR sempre, a não ser que a pessoa tenha escolhido EN antes. */
-export function idiomaSalvo(): Idioma {
+/** Always PT-BR, unless the person chose EN before. */
+export function savedLanguage(): Language {
   try {
-    return localStorage.getItem(CHAVE) === 'en' ? 'en' : 'pt-BR'
+    return localStorage.getItem(KEY) === 'en' ? 'en' : 'pt-BR'
   } catch {
     return 'pt-BR'
   }
 }
 
-let atual: Idioma = idiomaSalvo()
+let current: Language = savedLanguage()
 
-export const idiomaAtual = () => atual
-export const dic = (): Dicionario => DICIONARIOS[atual]
-export const dicionario = (i: Idioma): Dicionario => DICIONARIOS[i]
-/** Locale do Intl: números e datas. */
-export const locale = () => (atual === 'en' ? 'en-US' : 'pt-BR')
+export const currentLanguage = () => current
+export const dict = (): Dicionario => DICTIONARIES[current]
+export const dictionary = (i: Language): Dicionario => DICTIONARIES[i]
+/** Intl locale: numbers and dates. */
+export const locale = () => (current === 'en' ? 'en-US' : 'pt-BR')
 
-export function definirIdioma(i: Idioma) {
-  atual = i
+export function setLanguage(i: Language) {
+  current = i
   try {
-    localStorage.setItem(CHAVE, i)
+    localStorage.setItem(KEY, i)
   } catch {
-    // modo privado: vale só para esta visita
+    // private mode: applies to this visit only
   }
 }
 
-/** Categoria vinda dos dados (setor, perfil, equipe...): traduz quando há correspondência. */
+/** Category coming from the data (sector, profile, team...): translated when there is a match. */
 export function cat(v: string): string
 export function cat(v: string | null | undefined): string | null | undefined
 export function cat(v: string | null | undefined) {
-  if (atual === 'pt-BR' || v === null || v === undefined) return v
+  if (current === 'pt-BR' || v === null || v === undefined) return v
   return categoriasEn[v] ?? v
 }
 
-/** "DIVIDENDO, JCP" vira "dividendo, jcp" em PT e "dividend, JCP" em EN. */
-export function tiposProvento(v: unknown) {
+/** "DIVIDENDO, JCP" becomes "dividendo, jcp" in PT and "dividend, JCP" in EN. */
+export function dividendTypes(v: unknown) {
   const s = String(v ?? '')
-  if (atual === 'pt-BR') return s.toLowerCase()
+  if (current === 'pt-BR') return s.toLowerCase()
   return s
     .split(',')
     .map((p) => categoriasEn[p.trim()] ?? p.trim().toLowerCase())

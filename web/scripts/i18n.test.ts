@@ -1,222 +1,222 @@
-// Checagens do i18n: paridade entre os dicionários e varredura de texto fixo nas telas.
-// Roda com `npm run test:i18n` (node --test; o Node remove os tipos sozinho).
+// i18n checks: parity between the dictionaries and a scan for hard-coded text in the screens.
+// Run with `npm run test:i18n` (node --test; Node strips the types by itself).
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { parseAst } from 'vite'
-import { categoriasEn } from '../src/i18n/categorias.ts'
+import { categoriasEn } from '../src/i18n/categories.ts'
 import { en } from '../src/i18n/en.ts'
 import { ptBR } from '../src/i18n/pt-BR.ts'
 
-// I18N_SRC aponta a varredura para outra pasta (útil para conferir que ela acusa texto fixo)
+// I18N_SRC points the scan at another folder (useful to check that it flags hard-coded text)
 const SRC = process.env.I18N_SRC ?? fileURLToPath(new URL('../src/', import.meta.url))
 
-// ------------------------------------------------------------- paridade
+// --------------------------------------------------------------- parity
 
-type Problema = string
+type Problem = string
 
-function comparar(pt: unknown, outro: unknown, caminho: string, erros: Problema[]) {
+function compare(pt: unknown, other: unknown, path: string, erros: Problem[]) {
   if (typeof pt === 'function') {
-    if (typeof outro !== 'function') return void erros.push(`${caminho}: deveria ser função`)
-    if (pt.length !== outro.length) erros.push(`${caminho}: aridade ${pt.length} contra ${outro.length}`)
+    if (typeof other !== 'function') return void erros.push(`${path}: deveria ser função`)
+    if (pt.length !== other.length) erros.push(`${path}: aridade ${pt.length} contra ${other.length}`)
     const args = Array.from({ length: pt.length }, (_, i) => `x${i}`)
-    for (const [nome, f] of [['pt-BR', pt], ['en', outro]] as const) {
+    for (const [name, f] of [['pt-BR', pt], ['en', other]] as const) {
       const r = (f as (...a: string[]) => unknown)(...args)
-      if (typeof r !== 'string' || !r.trim()) erros.push(`${caminho} (${nome}): função devolve texto vazio`)
+      if (typeof r !== 'string' || !r.trim()) erros.push(`${path} (${name}): função devolve texto vazio`)
     }
     return
   }
   if (Array.isArray(pt)) {
-    if (!Array.isArray(outro)) return void erros.push(`${caminho}: deveria ser lista`)
-    if (pt.length !== outro.length) erros.push(`${caminho}: ${pt.length} itens contra ${outro.length}`)
-    pt.forEach((v, i) => comparar(v, outro[i], `${caminho}[${i}]`, erros))
+    if (!Array.isArray(other)) return void erros.push(`${path}: deveria ser lista`)
+    if (pt.length !== other.length) erros.push(`${path}: ${pt.length} itens contra ${other.length}`)
+    pt.forEach((v, i) => compare(v, other[i], `${path}[${i}]`, erros))
     return
   }
   if (pt && typeof pt === 'object') {
-    if (!outro || typeof outro !== 'object') return void erros.push(`${caminho}: deveria ser objeto`)
-    const a = Object.keys(pt), b = Object.keys(outro)
-    for (const k of a) if (!(k in outro)) erros.push(`${caminho}.${k}: falta em en`)
-    for (const k of b) if (!(k in pt)) erros.push(`${caminho}.${k}: sobra em en`)
-    for (const k of a) if (k in outro) comparar((pt as Record<string, unknown>)[k], (outro as Record<string, unknown>)[k], `${caminho}.${k}`, erros)
+    if (!other || typeof other !== 'object') return void erros.push(`${path}: deveria ser objeto`)
+    const a = Object.keys(pt), b = Object.keys(other)
+    for (const k of a) if (!(k in other)) erros.push(`${path}.${k}: falta em en`)
+    for (const k of b) if (!(k in pt)) erros.push(`${path}.${k}: sobra em en`)
+    for (const k of a) if (k in other) compare((pt as Record<string, unknown>)[k], (other as Record<string, unknown>)[k], `${path}.${k}`, erros)
     return
   }
   if (typeof pt === 'string') {
-    if (typeof outro !== 'string') return void erros.push(`${caminho}: deveria ser texto`)
-    if (!pt.trim()) erros.push(`${caminho}: vazio em pt-BR`)
-    if (!outro.trim()) erros.push(`${caminho}: vazio em en`)
+    if (typeof other !== 'string') return void erros.push(`${path}: deveria ser texto`)
+    if (!pt.trim()) erros.push(`${path}: vazio em pt-BR`)
+    if (!other.trim()) erros.push(`${path}: vazio em en`)
   }
 }
 
-/** todos os textos de um dicionário, com as funções chamadas com argumentos de exemplo */
-function textos(v: unknown, caminho = ''): [string, string][] {
-  if (typeof v === 'string') return [[caminho, v]]
-  if (typeof v === 'function') return [[caminho, String(v(...Array.from({ length: v.length }, () => '1')))]]
-  if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => textos(x, `${caminho}.${k}`))
+/** every text in a dictionary, with functions called with sample arguments */
+function texts(v: unknown, path = ''): [string, string][] {
+  if (typeof v === 'string') return [[path, v]]
+  if (typeof v === 'function') return [[path, String(v(...Array.from({ length: v.length }, () => '1')))]]
+  if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => texts(x, `${path}.${k}`))
   return []
 }
 
 test('pt-BR e en têm as mesmas chaves, sem valores vazios', () => {
-  const erros: Problema[] = []
-  comparar(ptBR, en, 'dic', erros)
+  const erros: Problem[] = []
+  compare(ptBR, en, 'dic', erros)
   assert.deepEqual(erros, [])
 })
 
 test('mapa de categorias dos dados não tem valores vazios', () => {
-  const vazios = Object.entries(categoriasEn).filter(([k, v]) => !k.trim() || !v.trim())
-  assert.deepEqual(vazios, [])
+  const empties = Object.entries(categoriasEn).filter(([k, v]) => !k.trim() || !v.trim())
+  assert.deepEqual(empties, [])
 })
 
 test('textos em inglês sem travessão nem emoji', () => {
-  const ruins = [...textos(en), ...Object.entries(categoriasEn)].filter(([, s]) => /[\u2013\u2014]|\p{Extended_Pictographic}/u.test(s))
-  assert.deepEqual(ruins, [])
+  const bad = [...texts(en), ...Object.entries(categoriasEn)].filter(([, s]) => /[\u2013\u2014]|\p{Extended_Pictographic}/u.test(s))
+  assert.deepEqual(bad, [])
 })
 
-// ---------------------------------------------------- texto fixo nas telas
+// ------------------------------------------------ hard-coded text in screens
 
-// atributos e propriedades que viram texto na tela
-const ATRIBUTOS = new Set(['title', 'placeholder', 'aria-label', 'alt', 'label', 'rotulo', 'titulo', 'sub', 'nota', 'descricao', 'detalhe', 'dica', 'texto', 'rotuloX', 'rotuloY', 'nome'])
-const PROPRIEDADES = new Set(['title', 'placeholder', 'label', 'rotulo', 'titulo', 'sub', 'nota', 'descricao', 'detalhe', 'dica', 'texto', 'nome'])
-const CHAMADAS = new Set(['alert', 'confirm', 'prompt', 'setErro', 'setAviso', 'Error'])
-// nomes próprios e termos técnicos que ficam iguais nos dois idiomas
-const PERMITIDAS = new Set([
+// attributes and properties that become on-screen text
+const ATTRIBUTES = new Set(['title', 'placeholder', 'aria-label', 'alt', 'label', 'rotulo', 'titulo', 'sub', 'nota', 'descricao', 'detalhe', 'dica', 'texto', 'rotuloX', 'rotuloY', 'nome'])
+const PROPERTIES = new Set(['title', 'placeholder', 'label', 'rotulo', 'titulo', 'sub', 'nota', 'descricao', 'detalhe', 'dica', 'texto', 'nome'])
+const CALLS = new Set(['alert', 'confirm', 'prompt', 'setErro', 'setAviso', 'Error'])
+// proper names and technical terms that are the same in both languages
+const ALLOWED = new Set([
   'Lastro', 'Ibovespa', 'Selic', 'Yahoo', 'Finance', 'Sharpe', 'Sortino', 'Calmar', 'Kupiec', 'Christoffersen', 'Carhart', 'Ctrl',
   'Equity', 'desk', 'Wealth', 'management', 'Advisor', 'BI', 'Investment', 'Intelligence', 'TradingView',
 ])
-// pistas de português em qualquer texto, mesmo fora das posições acima
-const PORTUGUES = /[áàâãéêíóôõúç]|\b(de|da|do|das|dos|em|para|com|sem|por|não|mais|menos|ou|um|uma)\b/i
-// chaves, classes CSS e outros identificadores: código, não texto
-const IDENTIFICADOR = /^[a-z][a-z0-9_]*(-[a-z0-9_]+)*$/
-const portugues = (s: string) => PORTUGUES.test(s) && !IDENTIFICADOR.test(s) && !permitido(s)
+// hints of Portuguese in any text, even outside the positions above
+const PORTUGUESE = /[áàâãéêíóôõúç]|\b(de|da|do|das|dos|em|para|com|sem|por|não|mais|menos|ou|um|uma)\b/i
+// keys, CSS classes and other identifiers: code, not text
+const IDENTIFIER = /^[a-z][a-z0-9_]*(-[a-z0-9_]+)*$/
+const portuguese = (s: string) => PORTUGUESE.test(s) && !IDENTIFIER.test(s) && !allowed(s)
 
-function permitido(s: string) {
-  const palavras = s.match(/\p{L}+/gu) ?? []
-  return palavras.every((p) => p.length === 1 || PERMITIDAS.has(p) || p === p.toUpperCase())
+function allowed(s: string) {
+  const words = s.match(/\p{L}+/gu) ?? []
+  return words.every((p) => p.length === 1 || ALLOWED.has(p) || p === p.toUpperCase())
 }
 
-type No = { type: string; start: number; end: number; [k: string]: unknown }
+type TreeNode = { type: string; start: number; end: number; [k: string]: unknown }
 
-function arquivos(dir: string): string[] {
+function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name)
-    if (e.isDirectory()) return e.name === 'i18n' ? [] : arquivos(p)
+    if (e.isDirectory()) return e.name === 'i18n' ? [] : files(p)
     return /\.tsx$/.test(e.name) ? [p] : []
   })
 }
 
-function varrer(arquivo: string) {
-  const codigo = readFileSync(arquivo, 'utf8')
+function scan(file: string) {
+  const codigo = readFileSync(file, 'utf8')
   const linhas = codigo.split(/\r?\n/)
-  const inicioLinha: number[] = [0]
-  for (let i = 0; i < codigo.length; i++) if (codigo[i] === '\n') inicioLinha.push(i + 1)
-  const linhaDe = (pos: number) => {
-    let a = 0, b = inicioLinha.length - 1
+  const lineStarts: number[] = [0]
+  for (let i = 0; i < codigo.length; i++) if (codigo[i] === '\n') lineStarts.push(i + 1)
+  const lineOf = (pos: number) => {
+    let a = 0, b = lineStarts.length - 1
     while (a < b) {
       const m = (a + b + 1) >> 1
-      if (inicioLinha[m] <= pos) a = m
+      if (lineStarts[m] <= pos) a = m
       else b = m - 1
     }
     return a
   }
-  const ignorado = (pos: number) => {
-    const l = linhaDe(pos)
+  const ignored = (pos: number) => {
+    const l = lineOf(pos)
     return /i18n-ignore/.test(linhas[l]) || (l > 0 && /^\s*\/\/.*i18n-ignore/.test(linhas[l - 1]))
   }
-  const achados: string[] = []
-  const vistos = new Set<number>()
-  const marcar = (no: No, texto: string, motivo: string) => {
-    if (vistos.has(no.start) || ignorado(no.start)) return
-    vistos.add(no.start)
-    achados.push(`${relative(SRC, arquivo)}:${linhaDe(no.start) + 1} ${motivo}: ${JSON.stringify(texto.trim().slice(0, 80))}`)
+  const findings: string[] = []
+  const seen = new Set<number>()
+  const mark = (node: TreeNode, texto: string, reason: string) => {
+    if (seen.has(node.start) || ignored(node.start)) return
+    seen.add(node.start)
+    findings.push(`${relative(SRC, file)}:${lineOf(node.start) + 1} ${reason}: ${JSON.stringify(texto.trim().slice(0, 80))}`)
   }
 
-  /** textos literais que aparecem como resultado de uma expressão */
-  const folhas = (e: No | null | undefined): { no: No; texto: string }[] => {
+  /** literal texts that appear as the result of an expression */
+  const leaves = (e: TreeNode | null | undefined): { no: TreeNode; texto: string }[] => {
     if (!e) return []
     if (e.type === 'Literal' && typeof e.value === 'string') return [{ no: e, texto: e.value }]
-    if (e.type === 'TemplateLiteral') return (e.quasis as No[]).map((q) => ({ no: q, texto: (q.value as { cooked: string }).cooked ?? '' }))
-    if (e.type === 'ConditionalExpression') return [...folhas(e.consequent as No), ...folhas(e.alternate as No)]
-    if (e.type === 'LogicalExpression') return folhas(e.right as No)
-    if (e.type === 'BinaryExpression' && e.operator === '+') return [...folhas(e.left as No), ...folhas(e.right as No)]
-    if (e.type === 'JSXExpressionContainer') return folhas(e.expression as No)
-    if (e.type === 'TSAsExpression' || e.type === 'ParenthesizedExpression') return folhas(e.expression as No)
+    if (e.type === 'TemplateLiteral') return (e.quasis as TreeNode[]).map((q) => ({ no: q, texto: (q.value as { cooked: string }).cooked ?? '' }))
+    if (e.type === 'ConditionalExpression') return [...leaves(e.consequent as TreeNode), ...leaves(e.alternate as TreeNode)]
+    if (e.type === 'LogicalExpression') return leaves(e.right as TreeNode)
+    if (e.type === 'BinaryExpression' && e.operator === '+') return [...leaves(e.left as TreeNode), ...leaves(e.right as TreeNode)]
+    if (e.type === 'JSXExpressionContainer') return leaves(e.expression as TreeNode)
+    if (e.type === 'TSAsExpression' || e.type === 'ParenthesizedExpression') return leaves(e.expression as TreeNode)
     return []
   }
-  const checar = (e: No | null | undefined, motivo: string) => {
-    for (const f of folhas(e)) if (/\p{L}/u.test(f.texto) && !permitido(f.texto)) marcar(f.no, f.texto, motivo)
+  const check = (e: TreeNode | null | undefined, reason: string) => {
+    for (const f of leaves(e)) if (/\p{L}/u.test(f.texto) && !allowed(f.texto)) mark(f.no, f.texto, reason)
   }
 
-  const nomeAtributo = (n: No) => {
-    const nm = n.name as No
+  const attributeName = (n: TreeNode) => {
+    const nm = n.name as TreeNode
     return nm.type === 'JSXIdentifier' ? (nm.name as string) : ''
   }
-  const nomeChave = (k: No) => (k.type === 'Identifier' ? (k.name as string) : k.type === 'Literal' ? String(k.value) : '')
+  const keyName = (k: TreeNode) => (k.type === 'Identifier' ? (k.name as string) : k.type === 'Literal' ? String(k.value) : '')
 
-  // posições que não são texto de tela: imports, comparações, chaves de objeto
-  const fora = new Set<No>()
+  // positions that are not screen text: imports, comparisons, object keys
+  const outside = new Set<TreeNode>()
 
-  const andar = (n: unknown, pai: No | null) => {
-    if (Array.isArray(n)) return n.forEach((x) => andar(x, pai))
-    if (!n || typeof n !== 'object' || typeof (n as No).type !== 'string') return
-    const no = n as No
-    switch (no.type) {
+  const walk = (n: unknown, parent: TreeNode | null) => {
+    if (Array.isArray(n)) return n.forEach((x) => walk(x, parent))
+    if (!n || typeof n !== 'object' || typeof (n as TreeNode).type !== 'string') return
+    const node = n as TreeNode
+    switch (node.type) {
       case 'ImportDeclaration':
       case 'ExportNamedDeclaration':
       case 'ExportAllDeclaration':
-        if (no.source) fora.add(no.source as No)
+        if (node.source) outside.add(node.source as TreeNode)
         break
       case 'BinaryExpression':
-        if (['===', '!==', '==', '!=', 'in'].includes(no.operator as string)) {
-          fora.add(no.left as No)
-          fora.add(no.right as No)
+        if (['===', '!==', '==', '!=', 'in'].includes(node.operator as string)) {
+          outside.add(node.left as TreeNode)
+          outside.add(node.right as TreeNode)
         }
         break
       case 'SwitchCase':
-        if (no.test) fora.add(no.test as No)
+        if (node.test) outside.add(node.test as TreeNode)
         break
       case 'Property':
-        fora.add(no.key as No)
-        if (PROPRIEDADES.has(nomeChave(no.key as No))) checar(no.value as No, `propriedade ${nomeChave(no.key as No)}`)
+        outside.add(node.key as TreeNode)
+        if (PROPERTIES.has(keyName(node.key as TreeNode))) check(node.value as TreeNode, `propriedade ${keyName(node.key as TreeNode)}`)
         break
       case 'MemberExpression':
-        if (no.computed) fora.add(no.property as No)
+        if (node.computed) outside.add(node.property as TreeNode)
         break
       case 'JSXText':
-        if (/\p{L}/u.test(no.value as string) && !permitido(no.value as string)) marcar(no, no.value as string, 'texto JSX')
+        if (/\p{L}/u.test(node.value as string) && !allowed(node.value as string)) mark(node, node.value as string, 'texto JSX')
         break
       case 'JSXAttribute':
-        if (ATRIBUTOS.has(nomeAtributo(no))) checar(no.value as No, `atributo ${nomeAtributo(no)}`)
+        if (ATTRIBUTES.has(attributeName(node))) check(node.value as TreeNode, `atributo ${attributeName(node)}`)
         break
       case 'JSXExpressionContainer':
-        if (pai && (pai.type === 'JSXElement' || pai.type === 'JSXFragment')) checar(no.expression as No, 'texto JSX')
+        if (parent && (parent.type === 'JSXElement' || parent.type === 'JSXFragment')) check(node.expression as TreeNode, 'texto JSX')
         break
       case 'CallExpression':
       case 'NewExpression': {
-        const c = no.callee as No
-        const nome = c.type === 'Identifier' ? (c.name as string) : c.type === 'MemberExpression' ? nomeChave(c.property as No) : ''
-        if (CHAMADAS.has(nome)) (no.arguments as No[]).forEach((a) => checar(a, `${nome}()`))
+        const c = node.callee as TreeNode
+        const name = c.type === 'Identifier' ? (c.name as string) : c.type === 'MemberExpression' ? keyName(c.property as TreeNode) : ''
+        if (CALLS.has(name)) (node.arguments as TreeNode[]).forEach((a) => check(a, `${name}()`))
         break
       }
       case 'Literal':
-        if (typeof no.value === 'string' && !fora.has(no) && portugues(no.value)) marcar(no, no.value, 'texto em português')
+        if (typeof node.value === 'string' && !outside.has(node) && portuguese(node.value)) mark(node, node.value, 'texto em português')
         break
       case 'TemplateElement': {
-        const s = (no.value as { cooked: string }).cooked ?? ''
-        if (portugues(s)) marcar(no, s, 'texto em português')
+        const s = (node.value as { cooked: string }).cooked ?? ''
+        if (portuguese(s)) mark(node, s, 'texto em português')
         break
       }
     }
-    for (const [k, v] of Object.entries(no)) if (k !== 'type' && v && typeof v === 'object') andar(v, no)
+    for (const [k, v] of Object.entries(node)) if (k !== 'type' && v && typeof v === 'object') walk(v, node)
   }
 
-  andar(parseAst(codigo, { lang: 'tsx' }), null)
-  return achados
+  walk(parseAst(codigo, { lang: 'tsx' }), null)
+  return findings
 }
 
 test('telas sem texto fixo fora do dicionário', () => {
-  const lista = arquivos(SRC)
-  assert.ok(lista.length > 10, 'nenhum .tsx encontrado')
-  const achados = lista.flatMap(varrer)
-  assert.deepEqual(achados, [], `\n${achados.join('\n')}`)
+  const list = files(SRC)
+  assert.ok(list.length > 10, 'nenhum .tsx encontrado')
+  const findings = list.flatMap(scan)
+  assert.deepEqual(findings, [], `\n${findings.join('\n')}`)
 })

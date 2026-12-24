@@ -1,4 +1,4 @@
--- Alocação por classe de ativo, mês a mês, no total e por perfil de suitability.
+-- Allocation by asset class, month by month, in total and by suitability profile.
 with base as (
     select p.mes, c.perfil_suitability, p.classe, sum(p.saldo_final) as saldo
     from {{ ref('fato_posicao_mensal') }} p

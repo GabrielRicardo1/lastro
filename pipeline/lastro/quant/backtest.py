@@ -1,60 +1,60 @@
-"""Backtest com custos e métricas de desempenho, incluindo o Sharpe
-probabilístico (PSR) e o deflacionado (DSR) de Bailey e López de Prado (2014).
+"""Backtest with costs and performance metrics, including the probabilistic
+(PSR) and deflated (DSR) Sharpe ratios of Bailey and López de Prado (2014).
 
-Convenções:
-- o sinal é calculado com o fechamento de t e a posição vale a partir de t+1;
-- capital fora de ações rende CDI (no Brasil o caixa não é zero);
-- custo por lado de 10 bps: emolumentos e liquidação da B3 (~0,03%) mais
-  derrapagem estimada; corretagem zero, como na maioria das corretoras hoje.
+Conventions:
+- the signal is computed on the close of t and the position applies from t+1;
+- capital outside stocks earns CDI (in Brazil cash does not yield zero);
+- cost per side of 10 bps: B3 exchange and settlement fees (~0.03%) plus
+  estimated slippage; zero brokerage, as at most brokers today.
 """
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
-CUSTO_LADO = 0.0010
+COST_PER_SIDE = 0.0010
 EULER = 0.5772156649
 
 
-def sharpe_probabilistico(sr, sr_ref, n, assimetria, curtose):
-    """P(SR verdadeiro > sr_ref) dado o SR observado em n períodos (não anualizado).
-    curtose aqui é a de Pearson (normal = 3)."""
-    den = np.sqrt(max(1e-12, 1 - assimetria * sr + (curtose - 1) / 4 * sr**2))
+def probabilistic_sharpe(sr, sr_ref, n, skew, kurtosis):
+    """P(true SR > sr_ref) given the SR observed over n periods (not annualized).
+    kurtosis here is Pearson's (normal = 3)."""
+    den = np.sqrt(max(1e-12, 1 - skew * sr + (kurtosis - 1) / 4 * sr**2))
     return float(stats.norm.cdf((sr - sr_ref) * np.sqrt(n - 1) / den))
 
 
-def sharpe_minimo_esperado(srs_tentativas):
-    """Maior SR que se esperaria só por sorte entre N tentativas sem habilidade."""
-    srs = np.asarray(srs_tentativas, dtype=float)
+def expected_max_sharpe(trial_srs):
+    """Highest SR one would expect from luck alone across N skill-less trials."""
+    srs = np.asarray(trial_srs, dtype=float)
     n = len(srs)
     if n < 2:
         return 0.0
-    dp = srs.std(ddof=1)
-    return float(dp * ((1 - EULER) * stats.norm.ppf(1 - 1 / n) + EULER * stats.norm.ppf(1 - 1 / (n * np.e))))
+    sd = srs.std(ddof=1)
+    return float(sd * ((1 - EULER) * stats.norm.ppf(1 - 1 / n) + EULER * stats.norm.ppf(1 - 1 / (n * np.e))))
 
 
-def sharpe_deflacionado(r_excesso, srs_tentativas):
-    r = np.asarray(r_excesso, dtype=float)
+def deflated_sharpe(excess_returns, trial_srs):
+    r = np.asarray(excess_returns, dtype=float)
     r = r[~np.isnan(r)]
     sr = r.mean() / r.std(ddof=1)
-    return sharpe_probabilistico(
-        sr, sharpe_minimo_esperado(srs_tentativas), len(r), stats.skew(r), stats.kurtosis(r, fisher=False)
+    return probabilistic_sharpe(
+        sr, expected_max_sharpe(trial_srs), len(r), stats.skew(r), stats.kurtosis(r, fisher=False)
     )
 
 
-def sr_diario(r, rf):
+def daily_sr(r, rf):
     ex = (r - rf.reindex(r.index).fillna(0)).dropna()
     return float(ex.mean() / ex.std(ddof=1))
 
 
-def metricas(r, rf, giro=None, srs_tentativas=None, freq=252):
+def metrics(r, rf, turnover=None, trial_srs=None, freq=252):
     r = r.dropna()
     rf = rf.reindex(r.index).fillna(0)
     ex = r - rf
     idx = (1 + r).cumprod()
-    anos = len(r) / freq
+    years = len(r) / freq
     dd = idx / idx.cummax() - 1
-    cagr = idx.iloc[-1] ** (1 / anos) - 1
+    cagr = idx.iloc[-1] ** (1 / years) - 1
     sr = ex.mean() / ex.std(ddof=1)
     neg = np.minimum(ex, 0)
     m = {
@@ -71,56 +71,56 @@ def metricas(r, rf, giro=None, srs_tentativas=None, freq=252):
         'dias_positivos': (r > 0).mean(),
         'assimetria': stats.skew(ex),
         'curtose': stats.kurtosis(ex, fisher=False),
-        'psr': sharpe_probabilistico(sr, 0, len(ex), stats.skew(ex), stats.kurtosis(ex, fisher=False)),
-        'giro_anual': giro.reindex(r.index).fillna(0).sum() / anos if giro is not None else np.nan,
+        'psr': probabilistic_sharpe(sr, 0, len(ex), stats.skew(ex), stats.kurtosis(ex, fisher=False)),
+        'giro_anual': turnover.reindex(r.index).fillna(0).sum() / years if turnover is not None else np.nan,
         'dsr': np.nan,
         'tentativas': np.nan,
     }
-    if srs_tentativas is not None and len(srs_tentativas) > 1:
-        m['dsr'] = sharpe_deflacionado(ex.values, srs_tentativas)
-        m['tentativas'] = len(srs_tentativas)
+    if trial_srs is not None and len(trial_srs) > 1:
+        m['dsr'] = deflated_sharpe(ex.values, trial_srs)
+        m['tentativas'] = len(trial_srs)
     return m
 
 
-def cruzamento(sinal, ret, cdi, custo=CUSTO_LADO):
-    """Carteira igual-ponderada das estratégias por ativo: comprado quando o
-    sinal é 1, em CDI quando é 0. Devolve retorno diário e giro diário."""
-    pos = sinal.shift(1)
-    cdi_l = pd.DataFrame({t: cdi for t in ret.columns}).reindex(ret.index)
-    troca = pos.diff().abs()
-    r_ativo = pos * ret + (1 - pos) * cdi_l - custo * troca.fillna(0)
-    valido = pos.notna() & ret.notna()
-    r_ativo = r_ativo.where(valido)
-    return r_ativo.mean(axis=1), troca.where(valido).mean(axis=1)
+def crossover(signal, ret, cdi, cost=COST_PER_SIDE):
+    """Equal-weight portfolio of the per-asset strategies: long when the
+    signal is 1, in CDI when it is 0. Returns daily return and daily turnover."""
+    pos = signal.shift(1)
+    cdi_wide = pd.DataFrame({t: cdi for t in ret.columns}).reindex(ret.index)
+    trade = pos.diff().abs()
+    r_asset = pos * ret + (1 - pos) * cdi_wide - cost * trade.fillna(0)
+    valid = pos.notna() & ret.notna()
+    r_asset = r_asset.where(valid)
+    return r_asset.mean(axis=1), trade.where(valid).mean(axis=1)
 
 
-def igual_ponderada(ret):
+def equal_weight(ret):
     return ret.mean(axis=1)
 
 
-def carteira_de_operacoes(ops, ret, cdi, vagas=20, custo=CUSTO_LADO):
-    """Executa operações (ticker, i0, i1) sobre o painel de retornos.
+def trade_portfolio(ops, ret, cdi, slots=20, cost=COST_PER_SIDE):
+    """Runs trades (ticker, i0, i1) over the returns panel.
 
-    Cada operação ocupa uma vaga de 1/vagas do capital (ou 1/n se houver mais
-    operações abertas que vagas); o que sobra fica no CDI. Entra no fechamento
-    de i0 e sai no fechamento de i1, pagando custo nas duas pontas."""
+    Each trade takes a slot of 1/slots of capital (or 1/n when more trades
+    are open than slots); the rest stays in CDI. It enters at the close of
+    i0 and exits at the close of i1, paying costs on both legs."""
     n = len(ret.index)
     col = {t: k for k, t in enumerate(ret.columns)}
     R = np.nan_to_num(ret.values)
-    ativos = np.zeros(n + 1)
+    active = np.zeros(n + 1)
     for i0, i1 in zip(ops['i0'], ops['i1'], strict=True):
-        ativos[i0 + 1] += 1
-        ativos[i1 + 1] -= 1
-    ativos = np.cumsum(ativos)[:n]
-    peso = 1 / np.maximum(vagas, ativos)
-    soma = np.zeros(n)
-    custos = np.zeros(n)
+        active[i0 + 1] += 1
+        active[i1 + 1] -= 1
+    active = np.cumsum(active)[:n]
+    weight = 1 / np.maximum(slots, active)
+    gross = np.zeros(n)
+    costs = np.zeros(n)
     for t, i0, i1 in zip(ops['ticker'], ops['i0'], ops['i1'], strict=True):
         d = slice(i0 + 1, i1 + 1)
-        soma[d] += peso[d] * R[d, col[t]]
-        custos[i0 + 1] += peso[i0 + 1] * custo
-        custos[i1] += peso[i1] * custo
-    alocado = ativos * peso
-    giro = pd.Series(custos / custo, index=ret.index)
-    r = soma + (1 - alocado) * cdi.reindex(ret.index).fillna(0).values - custos
-    return pd.Series(r, index=ret.index), giro
+        gross[d] += weight[d] * R[d, col[t]]
+        costs[i0 + 1] += weight[i0 + 1] * cost
+        costs[i1] += weight[i1] * cost
+    allocated = active * weight
+    turnover = pd.Series(costs / cost, index=ret.index)
+    r = gross + (1 - allocated) * cdi.reindex(ret.index).fillna(0).values - costs
+    return pd.Series(r, index=ret.index), turnover

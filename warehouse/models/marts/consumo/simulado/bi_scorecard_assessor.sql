@@ -1,6 +1,6 @@
--- Scorecard dos assessores ativos nos 12 meses até a data-base.
--- O score composto é a média dos percentis em seis frentes: captação, receita,
--- meta, retenção, conversão e aderência das carteiras ao perfil.
+-- Scorecard of active advisors over the 12 months to the base date.
+-- The composite score is the average of percentiles on six fronts: net new money, revenue,
+-- target, retention, conversion and portfolio fit to the client profile.
 with janela as (
     select *
     from {{ ref('bi_assessor_mensal') }}

@@ -1,6 +1,6 @@
--- Benchmarks em uma tabela só, todos como índice de retorno total.
--- IFIX, SMLL e IDIV não têm histórico gratuito oficial: usam ETFs que os
--- replicam (SMAL11, DIVO11) ou, no IFIX, a cesta igual de FIIs do universo.
+-- Benchmarks in a single table, all as total return indices.
+-- IFIX, SMLL and IDIV have no free official history: they use ETFs that
+-- track them (SMAL11, DIVO11) or, for IFIX, an equal-weight basket of the universe's FIIs.
 with ibov as (
     select data, 'IBOV' as benchmark, ibovespa as nivel from {{ ref('fato_macro_diario') }} where ibovespa is not null
 ),

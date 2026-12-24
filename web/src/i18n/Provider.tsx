@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ContextoI18n } from './contexto.ts'
-import { definirIdioma, dicionario, idiomaAtual, type Idioma } from './estado.ts'
+import { I18nContext } from './context.ts'
+import { setLanguage, dictionary, currentLanguage, type Language } from './state.ts'
 
-export function ProvedorI18n({ children }: { children: ReactNode }) {
-  const [idioma, setEstado] = useState<Idioma>(idiomaAtual)
-  const setIdioma = useCallback((i: Idioma) => {
-    // o módulo muda antes do React renderizar, para a formatação já sair no idioma novo
-    definirIdioma(i)
-    setEstado(i)
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [idioma, setCurrent] = useState<Language>(currentLanguage)
+  const setIdioma = useCallback((i: Language) => {
+    // the module changes before React renders, so formatting already comes out in the new language
+    setLanguage(i)
+    setCurrent(i)
   }, [])
-  const t = dicionario(idioma)
+  const t = dictionary(idioma)
 
   useEffect(() => {
     document.documentElement.lang = idioma
@@ -17,5 +17,5 @@ export function ProvedorI18n({ children }: { children: ReactNode }) {
   }, [idioma, t])
 
   const valor = useMemo(() => ({ idioma, t, setIdioma }), [idioma, t, setIdioma])
-  return <ContextoI18n.Provider value={valor}>{children}</ContextoI18n.Provider>
+  return <I18nContext.Provider value={valor}>{children}</I18nContext.Provider>
 }

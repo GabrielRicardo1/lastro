@@ -1,7 +1,7 @@
--- Retenção por safra (trimestre de entrada do cliente). Para cada idade k em meses:
---   retencao_clientes = clientes ainda com saldo / clientes da safra observáveis em k
---   retencao_auc      = AUC da safra em k / AUC da safra no mês de entrada (líquida: inclui aportes e mercado)
--- Só entram no denominador os clientes que já tinham k meses na data-base.
+-- Retention by cohort (quarter the client joined). For each age k in months:
+--   retencao_clientes = clients still with a balance / clients in the cohort observable at k
+--   retencao_auc      = cohort AUC at k / cohort AUC in the month of entry (net: includes contributions and market)
+-- Only clients who already had k months on the base date enter the denominator.
 with c as (
     select id_cliente, mes_inicio, date_trunc('quarter', mes_inicio)::date as safra,
            (extract(year from age({{ mes_base() }}, mes_inicio)) * 12

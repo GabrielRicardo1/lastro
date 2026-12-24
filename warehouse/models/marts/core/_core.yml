@@ -107,7 +107,7 @@ models:
       - name: p_l
         tests:
           - entre:
-              arguments: {minimo: 0.01, maximo: 100000}  # lucro perto de zero gera P/L enorme e correto (LWSA3 2021)
+              arguments: {minimo: 0.01, maximo: 100000}  # earnings close to zero produce a huge but correct P/E (LWSA3 2021)
       - name: p_vp
         tests:
           - entre:

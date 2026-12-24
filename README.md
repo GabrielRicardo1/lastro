@@ -54,17 +54,17 @@ Details in [docs/laboratorio.md](docs/laboratorio.md) (Portuguese).
 
 ```mermaid
 flowchart LR
-    subgraph fontes[Public sources]
+    subgraph SRC[Public sources]
         B3[B3 COTAHIST<br/>and corporate events]
         CVM[CVM DFP / ITR]
         BCB[Central Bank<br/>SGS and Focus]
         TES[Treasury rates]
         YF[Yahoo Finance]
     end
-    fontes --> ING[Python ingestion<br/>pipeline/lastro/fontes]
+    SRC --> ING[Python ingestion<br/>pipeline/lastro/sources]
     ING --> RAW[(Postgres<br/>raw)]
     RAW --> DBT[dbt<br/>staging > intermediate > core]
-    DBT --> SIM[Advisory simulation<br/>lastro/simulacao]
+    DBT --> SIM[Advisory simulation<br/>lastro/simulation]
     DBT --> QNT[Quant lab<br/>lastro/quant]
     SIM --> MARTS[(dbt marts<br/>consumo)]
     QNT --> MARTS
@@ -74,7 +74,7 @@ flowchart LR
     EXP --> WEB[React + TypeScript<br/>GitHub Pages]
 ```
 
-- **pipeline/**: ingestion (`lastro/fontes`), simulation (`lastro/simulacao`), lab (`lastro/quant`), queries and export.
+- **pipeline/**: ingestion (`lastro/sources`), simulation (`lastro/simulation`), lab (`lastro/quant`), queries and export.
 - **warehouse/**: dbt project with staging, intermediate, core and consumption layers. 99 tests, including the accounting identity of the simulation and no look-ahead in the multiples.
 - **api/**: FastAPI that serves the same packages as the export, straight from the database.
 - **web/**: Vite, React 19, TypeScript, React Router and Lightweight Charts. The other charts are hand-written SVG.
@@ -171,10 +171,28 @@ Without Docker, with a local Postgres and Python 3.11+:
 cd pipeline
 pip install -e ".[api,dev]"
 export LASTRO_DB_URL=postgresql://lastro:lastro@localhost:5433/lastro
-python -m lastro tudo
+python -m lastro tudo   # or: python -m lastro all
 ```
 
-Each step also runs on its own: `carregar` (load), `transformar` (dbt), `simular`, `quant`, `exportar`.
+Each step also runs on its own. The original Portuguese names still work, and each has an English alias:
+
+| Step | Command | Alias |
+|---|---|---|
+| Load the sources into `raw` | `carregar` | `load` |
+| dbt seed and build | `transformar` | `transform` |
+| Advisory simulation | `simular` | `simulate` |
+| Quant lab | `quant` | `quant` |
+| JSON export | `exportar` | `export` |
+| Every step in order | `tudo` | `all` |
+
+### Updating the data
+
+The published data ends on 2026-11-30. To add a month, wait for the month-end data to come out (for December 2026, from 2027-01-02) and then:
+
+1. Set `END` and `BASE_DATE` in `pipeline/lastro/config.py` to the new month-end, for example `date(2026, 12, 31)`.
+2. Set `data_base` in `warehouse/dbt_project.yml` to the same date (`'2026-12-31'`).
+3. Run the full pipeline: `python -m lastro tudo` (or `all`). It downloads what is new, rebuilds the warehouse, redraws the simulation up to the new month and rewrites `web/public/data`.
+4. Commit the new JSON files. The site workflow publishes them on push.
 
 ## Quality
 

@@ -1,4 +1,4 @@
--- assessor atual = última troca registrada, senão o de origem
+-- current advisor = last recorded change, otherwise the original one
 with ultima_troca as (
     select distinct on (id_cliente) id_cliente, id_assessor_novo
     from {{ ref('stg_sim__troca_assessor') }}

@@ -1,4 +1,4 @@
-# Lint e testes do pipeline, validação do projeto dbt e build do site.
+# Pipeline lint and tests, dbt project validation and site build.
 name: testes
 
 on:
@@ -24,7 +24,7 @@ jobs:
       - run: pytest -q
 
   dbt:
-    # compila todos os modelos, testes e macros sem precisar de banco
+    # compiles every model, test and macro without a database
     runs-on: ubuntu-latest
     defaults:
       run:

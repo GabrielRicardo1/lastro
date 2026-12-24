@@ -1,21 +1,21 @@
--- Linhas padronizadas por empresa e trimestre.
--- As contas são identificadas pela descrição e pelo nível, não pelo código:
--- o plano de contas de bancos e seguradoras é diferente do das demais empresas
--- (o lucro é 3.11 numa indústria e 3.09 num banco, por exemplo).
+-- Standardized lines by company and quarter.
+-- Accounts are identified by description and level, not by code:
+-- the chart of accounts of banks and insurers differs from other companies'
+-- (net income is 3.11 at an industrial company and 3.09 at a bank, for example).
 --
--- Fluxos (DRE, DFC) são trimestrais: no ITR a CVM traz o trimestre (3 meses) e o
--- acumulado do ano; o 4º trimestre não tem ITR e sai da DFP anual menos o
--- acumulado até setembro. A DFC só vem acumulada, então o trimestre é a diferença
--- entre acumulados consecutivos.
+-- Flows (income statement, cash flow) are quarterly: in the ITR the CVM reports the quarter (3 months) and
+-- the year to date; the 4th quarter has no ITR and comes from the annual DFP minus the
+-- year to date through September. The cash flow statement is only year-to-date, so the quarter is the difference
+-- between consecutive year-to-date figures.
 --
--- Lucro dos controladores igual a zero com lucro consolidado diferente de zero é
--- erro de preenchimento (ex.: Renner, DFP 2016, lançou tudo como não
--- controladores). Nesses casos vale o lucro consolidado.
+-- Net income to controlling shareholders equal to zero with nonzero consolidated net income is
+-- a filing error (e.g. Renner, DFP 2016, booked everything as non-controlling
+-- interests). In those cases consolidated net income is used.
 with d as (
     select * from {{ ref('stg_cvm__demonstracoes') }}
 ),
 
--- ---- DRE ------------------------------------------------------------------
+-- ---- income statement ----------------------------------------------------
 dre as (
     select
         cd_cvm, documento, data_referencia, inicio_periodo, fim_periodo,
@@ -32,7 +32,7 @@ dre as (
     group by 1, 2, 3, 4, 5
 ),
 dre_trimestral as (
-    -- ITR: linhas de 3 meses
+    -- ITR: 3-month lines
     select cd_cvm, fim_periodo as trimestre, receita, resultado_bruto, ebit, lucro_liquido,
            coalesce(nullif(lucro_controladores, 0), lucro_liquido) as lucro_controladores
     from dre
@@ -57,7 +57,7 @@ q4 as (
       on t.cd_cvm = a.cd_cvm
      and date_trunc('year', t.trimestre) = date_trunc('year', a.trimestre)
      and t.trimestre < a.trimestre
-    -- só quando a empresa não entregou ITR do 4º trimestre (raro, mas acontece)
+    -- only when the company did not file a 4th-quarter ITR (rare, but it happens)
     where not exists (select 1 from dre_trimestral x where x.cd_cvm = a.cd_cvm and x.trimestre = a.trimestre)
     group by a.cd_cvm, a.trimestre, a.receita, a.resultado_bruto, a.ebit, a.lucro_liquido, a.lucro_controladores
     having count(*) = 3
@@ -68,7 +68,7 @@ fluxos as (
     select cd_cvm, trimestre, receita, resultado_bruto, ebit, lucro_liquido, lucro_controladores from q4
 ),
 
--- ---- DFC: depreciação e amortização (acumulado no ano) --------------------
+-- ---- cash flow: depreciation and amortization (year to date) -------------
 da_acumulado as (
     select cd_cvm, fim_periodo as trimestre,
            sum(valor) as da_acumulado
@@ -88,7 +88,7 @@ da as (
     from da_acumulado
 ),
 
--- ---- Balanço (posição na data) -------------------------------------------
+-- ---- balance sheet (position on the date) --------------------------------
 balanco as (
     select
         cd_cvm, data_referencia as trimestre,
@@ -105,7 +105,7 @@ balanco as (
     group by 1, 2
 ),
 
--- ---- entrega: data em que o documento chegou à CVM (versão original) -------
+-- ---- filing: date the document reached the CVM (original version) --------
 entrega as (
     select cd_cvm, dt_refer::date as trimestre, min(dt_receb::date) as data_divulgacao
     from {{ source('raw', 'cvm_documento') }}

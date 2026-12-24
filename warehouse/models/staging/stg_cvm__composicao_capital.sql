@@ -1,6 +1,6 @@
--- Quantidade de ações por espécie em cada DFP/ITR, como informada (última versão
--- de cada data de referência). A escala (unidades ou milhares) é resolvida em
--- int_capital_social, que precisa cruzar com a B3 e com os eventos do papel.
+-- Share count by type in each DFP/ITR, as reported (latest version
+-- for each reference date). The scale (units or thousands) is resolved in
+-- int_capital_social, which needs to cross-check with B3 and the stock's events.
 with base as (
     select
         cd_cvm,

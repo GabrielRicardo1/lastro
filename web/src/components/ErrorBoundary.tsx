@@ -1,18 +1,18 @@
-// Se uma tela quebrar, o erro fica nela: a navegação lateral continua funcionando
-// e dá para tentar de novo sem recarregar o site inteiro.
+// If a screen breaks, the error stays in it: the side navigation keeps working
+// and it can be retried without reloading the whole site.
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { dicionario, type Idioma } from '../i18n/estado'
+import { dictionary, type Language } from '../i18n/state'
 
-// depois de um deploy novo, uma aba aberta ainda aponta para os pedaços antigos do
-// bundle, que não existem mais; nesse caso recarregar resolve, e só uma vez por sessão
-const CHAVE = 'lastro:recarregou'
-export const erroDeVersao = (e: unknown) =>
+// after a new deploy, an open tab still points to the old bundle chunks,
+// which no longer exist; reloading fixes it in that case, and only once per session
+const KEY = 'lastro:recarregou'
+export const isVersionError = (e: unknown) =>
   /dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch/i.test(String((e as Error)?.message ?? e))
 
-export function recarregarUmaVez() {
+export function reloadOnce() {
   try {
-    if (sessionStorage.getItem(CHAVE)) return false
-    sessionStorage.setItem(CHAVE, '1')
+    if (sessionStorage.getItem(KEY)) return false
+    sessionStorage.setItem(KEY, '1')
   } catch {
     return false
   }
@@ -20,29 +20,29 @@ export function recarregarUmaVez() {
   return true
 }
 
-type Props = { children: ReactNode; chave: string; idioma: Idioma }
-type Estado = { erro: Error | null }
+type Props = { children: ReactNode; chave: string; idioma: Language }
+type State = { erro: Error | null }
 
-export class Protecao extends Component<Props, Estado> {
-  state: Estado = { erro: null }
+export class ErrorBoundary extends Component<Props, State> {
+  state: State = { erro: null }
 
-  static getDerivedStateFromError(erro: Error): Estado {
+  static getDerivedStateFromError(erro: Error): State {
     return { erro }
   }
 
   componentDidCatch(erro: Error, info: ErrorInfo) {
-    if (erroDeVersao(erro) && recarregarUmaVez()) return
+    if (isVersionError(erro) && reloadOnce()) return
     console.error('Erro na tela', erro, info.componentStack)
   }
 
-  componentDidUpdate(anterior: Props) {
-    // trocou de tela: começa limpo
-    if (anterior.chave !== this.props.chave && this.state.erro) this.setState({ erro: null })
+  componentDidUpdate(previous: Props) {
+    // screen changed: start clean
+    if (previous.chave !== this.props.chave && this.state.erro) this.setState({ erro: null })
   }
 
   render() {
     if (!this.state.erro) return this.props.children
-    const t = dicionario(this.props.idioma).protecao
+    const t = dictionary(this.props.idioma).protecao
     return (
       <div className="estado erro" role="alert">
         <strong>{t.titulo}</strong>

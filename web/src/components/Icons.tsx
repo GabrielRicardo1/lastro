@@ -1,6 +1,6 @@
 const base = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
 
-export const Icone = {
+export const Icon = {
   visao: () => (<svg {...base}><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>),
   mercado: () => (<svg {...base}><path d="M6 4v16M6 8h-2v7h2M12 3v18M12 6h2v8h-2M18 6v14M18 10h-2v5h2" /></svg>),
   comparar: () => (<svg {...base}><path d="M3 17l5-6 4 3 4-7 5 5" /><path d="M3 20l5-3 4 1 4-3 5 1" opacity=".55" /></svg>),

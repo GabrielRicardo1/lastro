@@ -1,6 +1,6 @@
 {{ config(severity='warn') }}
--- Na virada do capital estimado para o informado pela CVM o valor de mercado
--- não deveria saltar: salto grande = emissão ou recompra relevante antes de 2020.
+-- When estimated share capital gives way to the count reported to the CVM, market cap
+-- should not jump: a large jump = a relevant issuance or buyback before 2020.
 with v as (
     select ticker, data, valor_mercado, capital_estimado,
            lag(valor_mercado) over (partition by ticker order by data)    as vm_anterior,

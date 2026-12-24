@@ -1,4 +1,4 @@
-# Site estático: build do Vite servido pelo nginx
+# Static site: Vite build served by nginx
 FROM node:22-alpine AS build
 WORKDIR /web
 COPY package.json package-lock.json ./

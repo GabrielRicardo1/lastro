@@ -19,7 +19,7 @@ select
     coalesce(m.mes, c.mes) as mes,
     m.ipca, m.ipca_12m, m.igpm,
     c.cdi_mes, c.selic_meta_fim, c.dolar_fim,
-    -- juro real ex-post do mês
+    -- ex-post real rate for the month
     (1 + c.cdi_mes) / (1 + m.ipca) - 1 as cdi_real_mes
 from m
 full join cdi c using (mes)

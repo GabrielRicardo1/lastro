@@ -1,5 +1,5 @@
--- Rentabilidade agregada das carteiras por perfil (e do total) contra o CDI.
--- Retorno do mês = rendimento / saldo inicial (fluxos no fim do mês), encadeado.
+-- Aggregate portfolio return by profile (and in total) against CDI.
+-- Monthly return = income / opening balance (flows at month end), chained.
 with r as (
     select p.mes,
            case when grouping(c.perfil_suitability) = 1 then 'TOTAL' else c.perfil_suitability end as perfil,

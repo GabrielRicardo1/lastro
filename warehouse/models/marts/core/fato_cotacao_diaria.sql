@@ -1,6 +1,6 @@
 {{ config(indexes=[{'columns': ['ticker', 'data']}]) }}
--- Grão: ativo x pregão. Preços não ajustados como negociados na B3 e o
--- fechamento ajustado (retorno total) calculado em int_retorno_diario.
+-- Grain: asset x session. Unadjusted prices as traded on B3 and the
+-- adjusted close (total return) computed in int_retorno_diario.
 select
     c.ticker,
     c.data,

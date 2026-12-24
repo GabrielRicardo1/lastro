@@ -1,5 +1,5 @@
--- uma linha por ticker e pregão. Quando o mesmo ticker aparece em mais de um
--- BDI no mesmo dia (ex.: BOVA11 em 2019), fica a linha de maior volume.
+-- one row per ticker and session. When the same ticker appears in more than one
+-- BDI code on the same day (e.g. BOVA11 in 2019), the row with the highest volume is kept.
 with base as (
     select
         upper(trim(ticker))                         as ticker,

@@ -1,4 +1,4 @@
-# API de leitura dos marts (mesmos pacotes que o site lê em JSON)
+# Read-only API over the marts (the same packages the site reads as JSON)
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
@@ -8,9 +8,9 @@ COPY pipeline/pyproject.toml pipeline/
 COPY pipeline/lastro pipeline/lastro
 RUN pip install -e "./pipeline[api]"
 
-# manifest do dbt para a tela de linhagem; parse não precisa de banco
+# dbt manifest for the lineage screen; parse does not need a database
 COPY warehouse warehouse
-RUN cd warehouse && DBT_PROFILES_DIR=. dbt parse --quiet || echo "sem manifest: a linhagem fica vazia"
+RUN cd warehouse && DBT_PROFILES_DIR=. dbt parse --quiet || echo "no manifest: the lineage stays empty"
 COPY api api
 
 WORKDIR /app/api

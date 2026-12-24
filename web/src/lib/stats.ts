@@ -1,17 +1,17 @@
-// Estatística no navegador para o comparador e a carteira do usuário.
-// Convenções iguais às do pipeline: 252 pregões no ano, retornos simples.
+// In-browser statistics for the comparison screen and the user portfolio.
+// Same conventions as the pipeline: 252 sessions a year, simple returns.
 
-export type SerieData = Map<string, number> // data ISO -> valor
+export type DatedSeries = Map<string, number> // ISO date -> value
 
-export const media = (x: number[]) => x.reduce((a, b) => a + b, 0) / (x.length || 1)
+export const mean = (x: number[]) => x.reduce((a, b) => a + b, 0) / (x.length || 1)
 
-export function desvio(x: number[]) {
+export function deviation(x: number[]) {
   if (x.length < 2) return NaN
-  const m = media(x)
+  const m = mean(x)
   return Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / (x.length - 1))
 }
 
-export function quantil(x: number[], p: number) {
+export function quantile(x: number[], p: number) {
   if (!x.length) return NaN
   const s = [...x].sort((a, b) => a - b)
   const pos = (s.length - 1) * p
@@ -19,8 +19,8 @@ export function quantil(x: number[], p: number) {
   return s[i] + (s[Math.min(i + 1, s.length - 1)] - s[i]) * (pos - i)
 }
 
-export function correlacao(a: number[], b: number[]) {
-  const ma = media(a), mb = media(b)
+export function correlation(a: number[], b: number[]) {
+  const ma = mean(a), mb = mean(b)
   let num = 0, da = 0, db = 0
   for (let i = 0; i < a.length; i++) {
     num += (a[i] - ma) * (b[i] - mb)
@@ -30,99 +30,99 @@ export function correlacao(a: number[], b: number[]) {
   return num / Math.sqrt(da * db)
 }
 
-export function covariancia(a: number[], b: number[]) {
-  const ma = media(a), mb = media(b)
+export function covariance(a: number[], b: number[]) {
+  const ma = mean(a), mb = mean(b)
   let s = 0
   for (let i = 0; i < a.length; i++) s += (a[i] - ma) * (b[i] - mb)
   return s / (a.length - 1)
 }
 
-/** retornos diários a partir de níveis (preço ajustado, índice) */
-export function retornos(niveis: number[]) {
+/** daily returns from levels (adjusted price, index) */
+export function returns(levels: number[]) {
   const r: number[] = []
-  for (let i = 1; i < niveis.length; i++) r.push(niveis[i] / niveis[i - 1] - 1)
+  for (let i = 1; i < levels.length; i++) r.push(levels[i] / levels[i - 1] - 1)
   return r
 }
 
-export function acumular(r: number[], base = 1) {
+export function accumulate(r: number[], base = 1) {
   const out = [base]
   for (const x of r) out.push(out[out.length - 1] * (1 + x))
   return out
 }
 
-export function maxDrawdown(niveis: number[]) {
-  let pico = -Infinity, pior = 0
-  for (const v of niveis) {
-    pico = Math.max(pico, v)
-    pior = Math.min(pior, v / pico - 1)
+export function maxDrawdown(levels: number[]) {
+  let peak = -Infinity, worst = 0
+  for (const v of levels) {
+    peak = Math.max(peak, v)
+    worst = Math.min(worst, v / peak - 1)
   }
-  return pior
+  return worst
 }
 
-export function serieDrawdown(niveis: number[]) {
-  let pico = -Infinity
-  return niveis.map((v) => {
-    pico = Math.max(pico, v)
-    return v / pico - 1
+export function drawdownSeries(levels: number[]) {
+  let peak = -Infinity
+  return levels.map((v) => {
+    peak = Math.max(peak, v)
+    return v / peak - 1
   })
 }
 
-export const volAnual = (r: number[]) => desvio(r) * Math.sqrt(252)
+export const annualVol = (r: number[]) => deviation(r) * Math.sqrt(252)
 
-export function cagr(niveis: number[], pregoes: number) {
-  if (niveis.length < 2 || pregoes <= 0) return NaN
-  return (niveis[niveis.length - 1] / niveis[0]) ** (252 / pregoes) - 1
+export function cagr(levels: number[], sessions: number) {
+  if (levels.length < 2 || sessions <= 0) return NaN
+  return (levels[levels.length - 1] / levels[0]) ** (252 / sessions) - 1
 }
 
 export function sharpe(r: number[], rf: number[]) {
   const ex = r.map((x, i) => x - (rf[i] ?? 0))
-  return (media(ex) / desvio(ex)) * Math.sqrt(252)
+  return (mean(ex) / deviation(ex)) * Math.sqrt(252)
 }
 
-export const varHistorico = (r: number[], nivel = 0.99) => -quantil(r, 1 - nivel)
+export const historicalVar = (r: number[], nivel = 0.99) => -quantile(r, 1 - nivel)
 
-export function esHistorico(r: number[], nivel = 0.975) {
-  const q = quantil(r, 1 - nivel)
-  const cauda = r.filter((x) => x <= q)
-  return -media(cauda)
+export function historicalEs(r: number[], nivel = 0.975) {
+  const q = quantile(r, 1 - nivel)
+  const tail = r.filter((x) => x <= q)
+  return -mean(tail)
 }
 
-export const beta = (r: number[], m: number[]) => covariancia(r, m) / covariancia(m, m)
+export const beta = (r: number[], m: number[]) => covariance(r, m) / covariance(m, m)
 
-/** Interseção de datas entre várias séries, em ordem. */
-export function alinhar(series: SerieData[], desde?: string) {
+/** Intersection of dates across several series, in order. */
+export function align(series: DatedSeries[], since?: string) {
   if (!series.length) return { datas: [] as string[], valores: [] as number[][] }
   let datas = [...series[0].keys()]
   for (const s of series.slice(1)) datas = datas.filter((d) => s.has(d))
-  if (desde) datas = datas.filter((d) => d >= desde)
+  if (since) datas = datas.filter((d) => d >= since)
   datas.sort()
   return { datas, valores: series.map((s) => datas.map((d) => s.get(d)!)) }
 }
 
-/** Matriz de covariância anualizada. */
-export function matrizCov(R: number[][]) {
-  return R.map((a) => R.map((b) => covariancia(a, b) * 252))
+/** Annualized covariance matrix. */
+export function covMatrix(R: number[][]) {
+  return R.map((a) => R.map((b) => covariance(a, b) * 252))
 }
 
 /**
- * Contribuição de cada ativo para o risco da carteira (soma = vol da carteira):
+ * Contribution of each asset to portfolio risk (sum = portfolio vol):
  * CR_i = w_i (Σw)_i / σ_p
  */
-export function contribuicaoRisco(pesos: number[], cov: number[][]) {
-  const sw = cov.map((linha) => linha.reduce((a, c, j) => a + c * pesos[j], 0))
-  const varP = pesos.reduce((a, w, i) => a + w * sw[i], 0)
+export function riskContribution(weights: number[], cov: number[][]) {
+  const sw = cov.map((row) => row.reduce((a, c, j) => a + c * weights[j], 0))
+  const varP = weights.reduce((a, w, i) => a + w * sw[i], 0)
   const vol = Math.sqrt(varP)
-  return { vol, contrib: pesos.map((w, i) => (w * sw[i]) / vol) }
+  return { vol, contrib: weights.map((w, i) => (w * sw[i]) / vol) }
 }
 
-export function dataMenosAnos(iso: string, anos: number) {
+export function minusYears(iso: string, anos: number) {
   const d = new Date(iso + 'T00:00:00')
   d.setFullYear(d.getFullYear() - anos)
   return d.toISOString().slice(0, 10)
 }
 
-export function dataMenosMeses(iso: string, meses: number) {
+export function minusMonths(iso: string, months: number) {
   const d = new Date(iso + 'T00:00:00')
-  d.setMonth(d.getMonth() - meses)
+  d.setMonth(d.getMonth() - months)
   return d.toISOString().slice(0, 10)
 }

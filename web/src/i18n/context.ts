@@ -1,15 +1,15 @@
-// Contexto e hook do idioma. O provedor fica em Provedor.tsx.
+// Language context and hook. The provider lives in Provider.tsx.
 import { createContext, useContext } from 'react'
-import { dicionario, idiomaAtual, type Idioma } from './estado.ts'
+import { dictionary, currentLanguage, type Language } from './state.ts'
 import type { Dicionario } from './pt-BR.ts'
 
-export type ValorI18n = { idioma: Idioma; t: Dicionario; setIdioma: (i: Idioma) => void }
+export type ValorI18n = { idioma: Language; t: Dicionario; setIdioma: (i: Language) => void }
 
-export const ContextoI18n = createContext<ValorI18n>({
-  idioma: idiomaAtual(),
-  t: dicionario(idiomaAtual()),
+export const I18nContext = createContext<ValorI18n>({
+  idioma: currentLanguage(),
+  t: dictionary(currentLanguage()),
   setIdioma: () => {},
 })
 
-/** Idioma ativo e dicionário. Quem chama volta a renderizar quando o idioma muda. */
-export const useI18n = () => useContext(ContextoI18n)
+/** Active language and dictionary. Callers render again when the language changes. */
+export const useI18n = () => useContext(I18nContext)

@@ -52,7 +52,7 @@ fontes públicas ──> Python (pipeline/) ──> Postgres raw ──> dbt (wa
                                          export JSON ──> web/ (React)  ou  api/ (FastAPI)
 ```
 
-- **pipeline/**: ingestão (`lastro/fontes`), simulação (`lastro/simulacao`), laboratório (`lastro/quant`), consultas e export.
+- **pipeline/**: ingestão (`lastro/sources`), simulação (`lastro/simulation`), laboratório (`lastro/quant`), consultas e export.
 - **warehouse/**: projeto dbt com staging, intermediate, core e consumo. 99 testes, incluindo identidade contábil da simulação e ausência de look-ahead nos múltiplos.
 - **api/**: FastAPI que serve os mesmos pacotes do export direto do banco.
 - **web/**: Vite, React 19, TypeScript, React Router e Lightweight Charts. Os outros gráficos são SVG próprios.
@@ -133,12 +133,21 @@ Sem Docker, com um Postgres local e Python 3.11+:
 cd pipeline
 pip install -e ".[api,dev]"
 export LASTRO_DB_URL=postgresql://lastro:lastro@localhost:5433/lastro
-python -m lastro tudo
+python -m lastro tudo   # ou: python -m lastro all
 ```
 
-Cada etapa também roda sozinha: `carregar`, `transformar`, `simular`, `quant`, `exportar`. A primeira carga baixa cerca de 1 GB de arquivos da B3 e da CVM e leva um bom tempo; depois fica tudo em cache em `dados/`.
+Cada etapa também roda sozinha: `carregar`, `transformar`, `simular`, `quant`, `exportar`. Os mesmos comandos têm apelidos em inglês: `load`, `transform`, `simulate`, `quant`, `export` e `all` (para `tudo`). A primeira carga baixa cerca de 1 GB de arquivos da B3 e da CVM e leva um bom tempo; depois fica tudo em cache em `dados/`.
 
 Testes: `pytest` em `pipeline/` e `dbt build` em `warehouse/`.
+
+### Atualizar os dados
+
+Os dados publicados vão até 2026-11-30. Para incluir um mês, espere sair o dado de fim de mês (para dezembro de 2026, a partir de 2027-01-02) e então:
+
+1. Mude `END` e `BASE_DATE` em `pipeline/lastro/config.py` para o novo fim de mês, por exemplo `date(2026, 12, 31)`.
+2. Mude `data_base` em `warehouse/dbt_project.yml` para a mesma data (`'2026-12-31'`).
+3. Rode o pipeline completo: `python -m lastro tudo` (ou `all`). Ele baixa o que é novo, reconstrói o warehouse, refaz a simulação até o novo mês e regrava `web/public/data`.
+4. Faça commit dos JSON novos. O workflow do site publica no push.
 
 ## Qualidade
 

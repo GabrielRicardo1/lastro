@@ -1,6 +1,6 @@
--- Grão: assessor x mês. Mesma decomposição do wm_auc_mensal, na carteira do assessor:
+-- Grain: advisor x month. Same decomposition as wm_auc_mensal, on the advisor's book:
 --   auc_final = auc_inicial + transferencia_interna + captacao_liquida + efeito_mercado
--- transferencia_interna aqui é a carteira herdada (+) ou repassada (-) em saídas de colegas.
+-- transferencia_interna here is the book inherited (+) or handed over (-) when colleagues leave.
 with pos as (
     select p.mes, p.id_assessor, p.id_cliente,
            p.saldo_inicial, p.entradas, p.saidas, p.rendimento, p.saldo_final, p.receita,

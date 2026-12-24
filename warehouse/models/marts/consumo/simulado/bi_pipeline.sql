@@ -1,4 +1,4 @@
--- Oportunidades em aberto na data-base, por estágio, e motivos de perda dos últimos 12 meses.
+-- Open opportunities on the base date, by stage, and loss reasons over the last 12 months.
 select 'em aberto' as categoria, estagio as item, id_equipe, tipo,
        count(*) as oportunidades, sum(valor_estimado) as valor, 'SIMULADO' as origem
 from {{ ref('fato_oportunidade') }}

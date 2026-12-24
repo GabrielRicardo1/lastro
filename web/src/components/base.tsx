@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { useI18n } from '../i18n/contexto'
-import { locale } from '../i18n/estado'
+import { useI18n } from '../i18n/context'
+import { locale } from '../i18n/state'
 
-export function Cartao(props: {
+export function Card(props: {
   titulo?: ReactNode
   sub?: ReactNode
   acoes?: ReactNode
@@ -37,7 +37,7 @@ export function Kpi(props: { rotulo: ReactNode; valor: ReactNode; detalhe?: Reac
   )
 }
 
-export function SeloSimulado() {
+export function SimulatedBadge() {
   const { t } = useI18n()
   return (
     <span className="selo selo-simulado" title={t.comum.simuladoDica}>
@@ -46,13 +46,13 @@ export function SeloSimulado() {
   )
 }
 
-export const SeloFonte = ({ fonte }: { fonte: string }) => <span className="selo selo-real">{fonte}</span>
+export const SourceBadge = ({ fonte }: { fonte: string }) => <span className="selo selo-real">{fonte}</span>
 
-export function AvisoSimulado({ children }: { children?: ReactNode }) {
+export function SimulatedNotice({ children }: { children?: ReactNode }) {
   const { t } = useI18n()
   return (
     <div className="aviso-simulado" role="note">
-      <SeloSimulado />
+      <SimulatedBadge />
       <span>
         {children ?? t.comum.avisoSimulado}
       </span>
@@ -60,7 +60,7 @@ export function AvisoSimulado({ children }: { children?: ReactNode }) {
   )
 }
 
-export function Carregando({ texto }: { texto?: string }) {
+export function Loading({ texto }: { texto?: string }) {
   const { t } = useI18n()
   return (
     <div className="estado" role="status">
@@ -70,7 +70,7 @@ export function Carregando({ texto }: { texto?: string }) {
   )
 }
 
-export function Erro({ mensagem }: { mensagem: string }) {
+export function ErrorNotice({ mensagem }: { mensagem: string }) {
   const { t } = useI18n()
   return (
     <div className="estado erro" role="alert">
@@ -79,21 +79,21 @@ export function Erro({ mensagem }: { mensagem: string }) {
   )
 }
 
-export function Vazio({ texto }: { texto: string }) {
+export function Empty({ texto }: { texto: string }) {
   return <div className="estado">{texto}</div>
 }
 
-/** Renderiza conforme o estado de carregamento de um ou mais conjuntos. */
-export function Estado<T>(props: {
+/** Renders according to the loading state of one or more datasets. */
+export function State<T>(props: {
   estado: { dados: T | null; erro: string | null; carregando: boolean }
-  children: (dados: T) => ReactNode
+  children: (data: T) => ReactNode
 }) {
-  if (props.estado.erro) return <Erro mensagem={props.estado.erro} />
-  if (props.estado.carregando || !props.estado.dados) return <Carregando />
+  if (props.estado.erro) return <ErrorNotice mensagem={props.estado.erro} />
+  if (props.estado.carregando || !props.estado.dados) return <Loading />
   return <>{props.children(props.estado.dados)}</>
 }
 
-export function Segmentado<T extends string | number>(props: {
+export function Segmented<T extends string | number>(props: {
   opcoes: { valor: T; rotulo: string }[]
   valor: T
   onChange: (v: T) => void
@@ -116,7 +116,7 @@ export function Segmentado<T extends string | number>(props: {
   )
 }
 
-export function Abas<T extends string>(props: { abas: { valor: T; rotulo: string }[]; valor: T; onChange: (v: T) => void }) {
+export function Tabs<T extends string>(props: { abas: { valor: T; rotulo: string }[]; valor: T; onChange: (v: T) => void }) {
   return (
     <div className="abas" role="tablist">
       {props.abas.map((a) => (
@@ -146,7 +146,7 @@ export function Var({ x, casas = 1, children }: { x: number | null | undefined; 
   )
 }
 
-export function Legenda(props: { itens: { nome: string; cor: string; linha?: boolean }[] }) {
+export function Legend(props: { itens: { nome: string; cor: string; linha?: boolean }[] }) {
   return (
     <div className="legenda">
       {props.itens.map((i) => (

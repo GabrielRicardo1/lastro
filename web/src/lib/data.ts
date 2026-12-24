@@ -1,83 +1,83 @@
-// Acesso aos dados. Por padrão lê os JSON estáticos gerados pelo exportador
-// (web/public/data); com VITE_API=1 lê os mesmos pacotes da API.
+// Data access. By default it reads the static JSON written by the exporter
+// (web/public/data); with VITE_API=1 it reads the same packages from the API.
 import { useEffect, useMemo, useState } from 'react'
-import { dic } from '../i18n/estado'
+import { dict } from '../i18n/state'
 
-export type Tabela = { colunas: string[]; dados: unknown[][] }
+export type Table = { colunas: string[]; dados: unknown[][] }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Linha = Record<string, any>
+export type Row = Record<string, any>
 
-const usarApi = import.meta.env.VITE_API === '1'
+const apiMode = import.meta.env.VITE_API === '1'
 const cache = new Map<string, Promise<unknown>>()
 
-export function url(nome: string) {
-  return usarApi ? `/api/${nome}` : `${import.meta.env.BASE_URL}data/${nome}.json`
+export function url(name: string) {
+  return apiMode ? `/api/${name}` : `${import.meta.env.BASE_URL}data/${name}.json`
 }
 
-export function carregar<T = unknown>(nome: string): Promise<T> {
-  let p = cache.get(nome)
+export function load<T = unknown>(name: string): Promise<T> {
+  let p = cache.get(name)
   if (!p) {
-    p = fetch(url(nome)).then((r) => {
-      if (!r.ok) throw new Error(r.status === 404 ? dic().comum.naoEncontrado(nome) : dic().comum.erroHttp(r.status, nome))
+    p = fetch(url(name)).then((r) => {
+      if (!r.ok) throw new Error(r.status === 404 ? dict().comum.naoEncontrado(name) : dict().comum.erroHttp(r.status, name))
       return r.json()
     })
-    p.catch(() => cache.delete(nome))
-    cache.set(nome, p)
+    p.catch(() => cache.delete(name))
+    cache.set(name, p)
   }
   return p as Promise<T>
 }
 
-export function paraObjetos<T = Linha>(t: Tabela | null | undefined): T[] {
+export function toObjects<T = Row>(t: Table | null | undefined): T[] {
   if (!t) return []
   return t.dados.map((l) => {
-    const o: Linha = {}
+    const o: Row = {}
     t.colunas.forEach((c, i) => (o[c] = l[i]))
     return o as T
   })
 }
 
-export type Estado<T> = { dados: T | null; erro: string | null; carregando: boolean }
+export type State<T> = { dados: T | null; erro: string | null; carregando: boolean }
 
-export function useJson<T = unknown>(nome: string | null): Estado<T> {
-  const [estado, setEstado] = useState<Estado<T>>({ dados: null, erro: null, carregando: !!nome })
+export function useJson<T = unknown>(name: string | null): State<T> {
+  const [state, setCurrent] = useState<State<T>>({ dados: null, erro: null, carregando: !!name })
   useEffect(() => {
-    if (!nome) return
-    let vivo = true
-    setEstado({ dados: null, erro: null, carregando: true })
-    carregar<T>(nome)
-      .then((d) => vivo && setEstado({ dados: d, erro: null, carregando: false }))
-      .catch((e: Error) => vivo && setEstado({ dados: null, erro: e.message, carregando: false }))
+    if (!name) return
+    let alive = true
+    setCurrent({ dados: null, erro: null, carregando: true })
+    load<T>(name)
+      .then((d) => alive && setCurrent({ dados: d, erro: null, carregando: false }))
+      .catch((e: Error) => alive && setCurrent({ dados: null, erro: e.message, carregando: false }))
     return () => {
-      vivo = false
+      alive = false
     }
-  }, [nome])
-  return estado
+  }, [name])
+  return state
 }
 
-export function useTabela<T = Linha>(nome: string | null): Estado<T[]> {
-  const e = useJson<Tabela>(nome)
-  const linhas = useMemo(() => (e.dados ? paraObjetos<T>(e.dados) : null), [e.dados])
+export function useTable<T = Row>(name: string | null): State<T[]> {
+  const e = useJson<Table>(name)
+  const linhas = useMemo(() => (e.dados ? toObjects<T>(e.dados) : null), [e.dados])
   return { dados: linhas, erro: e.erro, carregando: e.carregando }
 }
 
-/** Vários conjuntos de uma vez; só fica pronto quando todos chegam. */
-export function useTabelas(nomes: string[]): Estado<Linha[][]> {
-  const chave = nomes.join('|')
-  const [estado, setEstado] = useState<Estado<Linha[][]>>({ dados: null, erro: null, carregando: true })
+/** Several datasets at once; ready only when all of them arrive. */
+export function useTables(nomes: string[]): State<Row[][]> {
+  const key = nomes.join('|')
+  const [state, setCurrent] = useState<State<Row[][]>>({ dados: null, erro: null, carregando: true })
   useEffect(() => {
-    let vivo = true
-    setEstado({ dados: null, erro: null, carregando: true })
-    Promise.all(chave.split('|').map((n) => carregar<Tabela>(n)))
-      .then((ts) => vivo && setEstado({ dados: ts.map((t) => paraObjetos(t)), erro: null, carregando: false }))
-      .catch((e: Error) => vivo && setEstado({ dados: null, erro: e.message, carregando: false }))
+    let alive = true
+    setCurrent({ dados: null, erro: null, carregando: true })
+    Promise.all(key.split('|').map((n) => load<Table>(n)))
+      .then((ts) => alive && setCurrent({ dados: ts.map((t) => toObjects(t)), erro: null, carregando: false }))
+      .catch((e: Error) => alive && setCurrent({ dados: null, erro: e.message, carregando: false }))
     return () => {
-      vivo = false
+      alive = false
     }
-  }, [chave])
-  return estado
+  }, [key])
+  return state
 }
 
-export type Indice = {
+export type Index = {
   gerado_em: string
   data_base: string
   conjuntos: { nome: string; descricao: string; simulado: boolean }[]

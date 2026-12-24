@@ -1,19 +1,19 @@
--- Grão: ação do universo x pregão (desde 2016).
+-- Grain: stock in the universe x session (since 2016).
 --
--- Valor de mercado = ações ON em circulação x preço ON + ações PN x preço PN,
--- com a quantidade do último formulário entregue à CVM. Classe sem negócio no
--- dia usa o preço da outra classe da mesma empresa.
+-- Market cap = common shares outstanding x common price + preferred shares x preferred price,
+-- with the count from the last filing delivered to the CVM. A class with no trades on
+-- the day uses the price of the company's other class.
 --
--- A CVM só publica a composição do capital a partir de 2020. Antes disso a
--- quantidade sai do primeiro formulário, desfeita pelos eventos do papel
--- (desdobramento, grupamento, bonificação) via índice de quantidade. Emissões e
--- recompras do período não entram: capital_estimado = true marca esses dias.
+-- The CVM only publishes share capital composition from 2020 on. Before that the
+-- count comes from the first filing, unwound through the stock's events
+-- (split, reverse split, stock dividend) via a share count index. Issuances and
+-- buybacks in that period are not captured: capital_estimado = true flags those days.
 --
--- Os fundamentos entram na data em que o ITR/DFP foi entregue à CVM, nunca na
--- data de referência: o múltiplo de um dia só usa informação pública naquele dia.
+-- Fundamentals enter on the date the ITR/DFP was delivered to the CVM, never on the
+-- reference date: a day's multiple only uses information that was public that day.
 --
--- DY 12m = proventos com data ex nos últimos 12 meses, ajustados por eventos
--- posteriores (desdobramento, grupamento, bonificação), sobre o fechamento.
+-- 12m DY = dividends with ex-date in the last 12 months, adjusted for later events
+-- (split, reverse split, stock dividend), over the close.
 {{ config(indexes=[{'columns': ['ticker', 'data']}]) }}
 
 with acoes as (
@@ -27,7 +27,7 @@ dias as (
     join acoes using (ticker)
     where r.data >= date '2015-01-01'
 ),
--- preço das classes ON e PN da mesma empresa (inclusive as que não estão no universo)
+-- price of the company's common and preferred classes (including those outside the universe)
 precos_classe as (
     select substr(ticker, 1, 4) as emissor, data,
            max(fechamento) filter (where ticker ~ '^[A-Z]{4}3$')    as preco_on,
@@ -52,7 +52,7 @@ primeiro_capital as (
     order by cd_cvm, data_referencia
 ),
 indice_no_primeiro as (
-    -- índice de quantidade do papel na data do primeiro formulário
+    -- share count index of the stock on the date of the first filing
     select distinct on (d.ticker) d.ticker, d.indice_quantidade
     from dias d
     join acoes a using (ticker)
@@ -75,7 +75,7 @@ dy as (
 base as (
     select
         d.ticker, d.data, d.fechamento, a.cd_cvm,
-        -- preço de referência das classes: o próprio ativo do universo vale para a sua classe
+        -- reference price of the classes: the universe asset itself counts for its class
         coalesce(pc.preco_on, case when a.especie = 'ON' then d.fechamento end, pc.preco_pn) as preco_on,
         coalesce(pc.preco_pn, case when a.especie = 'PN' then d.fechamento end, pc.preco_on) as preco_pn,
         coalesce(c.acoes_on_circulacao, cap0.acoes_on_circulacao * d.indice_quantidade / ip.indice_quantidade) as acoes_on_circulacao,

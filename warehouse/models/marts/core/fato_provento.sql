@@ -1,6 +1,6 @@
 {{ config(indexes=[{'columns': ['ticker']}]) }}
--- Grão: ativo x data ex. Yield calculado sobre o fechamento da data-com
--- (último pregão com direito, imediatamente anterior à data ex).
+-- Grain: asset x ex-date. Yield computed over the close on the record date
+-- (last session with entitlement, immediately before the ex-date).
 with pregoes as (
     select ticker, data,
            lag(data) over w       as data_com,
