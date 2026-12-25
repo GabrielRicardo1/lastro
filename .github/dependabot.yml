@@ -1,17 +1,33 @@
-# Monthly update proposals for the front end, the pipeline and the CI actions.
+# Monthly update proposals for the front end, the pipeline and the CI actions,
+# one grouped pull request per ecosystem. Major versions are left for a manual upgrade.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /web
     schedule:
       interval: monthly
-    open-pull-requests-limit: 5
+    groups:
+      web:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: pip
     directory: /pipeline
     schedule:
       interval: monthly
-    open-pull-requests-limit: 5
+    groups:
+      pipeline:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
