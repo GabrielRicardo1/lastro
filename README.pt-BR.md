@@ -26,7 +26,7 @@ Do lado da assessoria, as perguntas são de fluxo, não de preço: quanto do cre
 | **Wealth** | AUC, captação líquida, efeito mercado, receita e ROA por equipe; ponte do AUC no ano; rentabilidade por perfil contra o CDI; clientes fora do perfil de risco. **Dados simulados.** |
 | **Assessores** | Scorecard, decomposição mensal do AUC, funil de oportunidades, pipeline aberto e retenção por safra. **Dados simulados.** |
 | **Macro** | Curva nominal, real e inflação implícita, histórico dos vértices, inclinação, Focus, juro real ex-post, classes por ano e índices globais. |
-| **Laboratório** | O notebook do Kaggle reproduzido e criticado, meta-rotulagem, backtest fora da amostra com Deflated Sharpe, VaR histórico/EWMA/FHS e fatores no estilo NEFIN. |
+| **Laboratório** | O notebook do Kaggle reproduzido e criticado, meta-rotulagem, backtest walk-forward com retreino anual e Deflated Sharpe, VaR histórico/EWMA/FHS e fatores no estilo NEFIN. |
 | **Método** | Fontes, linhagem dos 60 modelos dbt, dicionário de métricas, conciliação com fonte externa e limitações. |
 
 | | |
@@ -73,7 +73,7 @@ flowchart LR
 ```
 
 - **pipeline/**: ingestão (`lastro/sources`), simulação (`lastro/simulation`), laboratório (`lastro/quant`), consultas e export.
-- **warehouse/**: projeto dbt com staging, intermediate, core e consumo. 99 testes, incluindo identidade contábil da simulação e ausência de look-ahead nos múltiplos.
+- **warehouse/**: projeto dbt com staging, intermediate, core e consumo. A camada core segue modelagem dimensional (fatos e dimensões): na parte de mercado, 3 dimensões (`dim_ativo`, `dim_empresa`, `dim_calendario`) e 8 tabelas fato; a assessoria simulada tem as suas próprias dimensões e fatos. 99 testes de dados, incluindo identidade contábil da simulação e ausência de look-ahead nos múltiplos.
 - **api/**: FastAPI que serve os mesmos pacotes do export direto do banco.
 - **web/**: Vite, React 19, TypeScript, React Router e Lightweight Charts. Os outros gráficos são SVG próprios.
 

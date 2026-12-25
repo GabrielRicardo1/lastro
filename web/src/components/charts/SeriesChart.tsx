@@ -104,7 +104,10 @@ export function SeriesChart(props: {
   useEffect(() => {
     if (!container.current) return
     // the height comes from the container (autoSize); passing height as well makes the library warn
-    const g = createChart(container.current, baseOptions(format))
+    // fixed edges: the library then pulls the first and last time labels inside the axis,
+    // which keeps them whole on narrow screens (otherwise "2024" shows up as "024")
+    const base = baseOptions(format)
+    const g = createChart(container.current, { ...base, timeScale: { ...base.timeScale, fixLeftEdge: true, fixRightEdge: true } })
     chart.current = g
     return () => {
       g.remove()

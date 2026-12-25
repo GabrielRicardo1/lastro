@@ -273,7 +273,7 @@ function FundamentalsTab({ p }: { p: AssetPackage }) {
           tradedValue ? a.notaFinanceiro : a.notaGeral
         }
       >
-        <Table linhas={[...f].reverse()} colunas={cols} porPagina={12} nomeCsv={`lastro_${p.ticker}_fundamentos`} />
+        <Table linhas={[...f].reverse()} colunas={cols} porPagina={12} nomeCsv={`lastro_${p.ticker}_fundamentos`} rotulo={a.abas.fundamentos} />
       </Card>
     </div>
   )
@@ -359,7 +359,7 @@ function DividendsTab({ p }: { p: AssetPackage }) {
         <Bars categorias={anos} series={[{ nome: a.yield, cor: SERIES[0], valores: anos.map((a) => sum(byYear.get(a)!.map((l) => l.yield_evento))) }]} formato={(v) => pct(v, 1)} altura={240} />
       </Card>
       <Card className="c12">
-        <Table linhas={p.proventos} colunas={cols} ordemInicial={{ chave: 'data_ex', desc: true }} porPagina={15} nomeCsv={`lastro_${p.ticker}_proventos`} />
+        <Table linhas={p.proventos} colunas={cols} ordemInicial={{ chave: 'data_ex', desc: true }} porPagina={15} nomeCsv={`lastro_${p.ticker}_proventos`} rotulo={a.abas.proventos} />
       </Card>
     </div>
   )

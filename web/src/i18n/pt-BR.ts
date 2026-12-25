@@ -62,12 +62,12 @@ export const ptBR = {
   layout: {
     grupos: { mercado: 'Mercado', assessoria: 'Assessoria', inteligencia: 'Inteligência' },
     telas: {
-      visao: 'Visão geral', desk: 'Equity desk', comparar: 'Comparador', carteira: 'Minha carteira', wealth: 'Wealth management',
-      assessores: 'Advisor BI', macro: 'Macro e juros', laboratorio: 'Laboratório quant', metodo: 'Método e fontes',
+      visao: 'Visão geral', desk: 'Mesa de ações', comparar: 'Comparador', carteira: 'Minha carteira', wealth: 'Gestão de patrimônio',
+      assessores: 'BI da assessoria', macro: 'Macro e juros', laboratorio: 'Laboratório quant', metodo: 'Método e fontes',
     },
     titulos: {
-      '': 'Visão geral', mercado: 'Equity desk', ativo: 'Ativo', comparar: 'Comparador de ativos', carteira: 'Minha carteira',
-      wealth: 'Wealth management', assessores: 'Advisor BI', macro: 'Macro e juros', laboratorio: 'Laboratório quant', metodo: 'Método e fontes',
+      '': 'Visão geral', mercado: 'Mesa de ações', ativo: 'Ativo', comparar: 'Comparador de ativos', carteira: 'Minha carteira',
+      wealth: 'Gestão de patrimônio', assessores: 'BI da assessoria', macro: 'Macro e juros', laboratorio: 'Laboratório quant', metodo: 'Método e fontes',
     } as Record<string, string>,
     logoAria: 'Lastro, início',
     logoSub: 'Mercado e assessoria',
@@ -102,6 +102,7 @@ export const ptBR = {
     pagina: (a: number, b: number) => `${a} de ${b}`,
     exportar: 'Exportar CSV',
     exportarDica: 'Baixar as linhas filtradas em CSV',
+    regiao: 'Tabela',
   },
 
   protecao: {
@@ -145,7 +146,8 @@ export const ptBR = {
     pre2Detalhe: 'curva prefixada do Tesouro',
     dolar: 'Dólar',
     acimaMm200: 'Ações acima da MM200',
-    subiram: (a: number, n: number) => `${a} de ${n} subiram no dia`,
+    acimaMm200Detalhe: (a: number, n: number, u: number) =>
+      n < u ? `${a} de ${n} ações com pregão na data-base (${u} no universo)` : `${a} de ${n} ações do universo`,
     classes: 'Classes de ativos',
     classesSub: 'Base 100 no início do período, em reais',
     classesNota: 'Fonte: B3 (ETFs usados como proxy de cada classe, retorno total calculado do COTAHIST), Yahoo Finance (nível do Ibovespa), BCB (CDI e dólar).',
@@ -163,7 +165,7 @@ export const ptBR = {
     captacao12: 'Captação líquida 12m',
     clientesAtivos: 'Clientes ativos',
     lab: 'Laboratório quant',
-    labSub: 'Fora da amostra desde 2018, com custos',
+    labSub: 'Retreino anual desde 2018, com custos',
     sharpePrincipal: 'Sharpe da estratégia principal',
     sharpeMelhor: 'Sharpe da melhor variante',
     ibovPeriodo: 'Ibovespa no período',
@@ -235,8 +237,8 @@ export const ptBR = {
 
   ativo: {
     naoAcompanhado: (t: string) => `${t} não está entre os ativos acompanhados.`,
-    cobertura: 'O Lastro cobre as ações e fundos listados no Equity desk.',
-    abrirDesk: 'Abrir o Equity desk',
+    cobertura: 'O Lastro cobre as ações e fundos listados na Mesa de ações.',
+    abrirDesk: 'Abrir a Mesa de ações',
     abas: {
       grafico: 'Gráfico', desempenho: 'Desempenho', fundamentos: 'Fundamentos', multiplos: 'Múltiplos', proventos: 'Proventos',
       risco: 'Risco e fatores', sinal: 'Sinal técnico',
@@ -400,6 +402,7 @@ export const ptBR = {
     metricas: 'Métricas na janela',
     drawdownSub: 'Drawdown de cada ativo',
     fundamentos: 'Fundamentos na data-base',
+    indicador: 'Indicador',
   },
 
   carteira: {
@@ -432,6 +435,7 @@ export const ptBR = {
     quantidadeDe: (t: string) => `Quantidade de ${t}`,
     precoMedioDe: (t: string) => `Preço médio de ${t}`,
     remover: 'Remover',
+    acoesColuna: 'Ações',
     codigoExemplo: 'Código (ex.: ITUB4)',
     incluir: 'Incluir',
     vazia: 'Carteira vazia. Inclua posições, importe um CSV ou carregue a carteira de exemplo.',
@@ -669,7 +673,7 @@ export const ptBR = {
 
   lab: {
     descricao:
-      'O notebook de estratégia por cruzamento de médias aplicado às ações da B3, com validação purgada, backtest fora da amostra com custos e Sharpe corrigido pelo número de tentativas.',
+      'O notebook de estratégia por cruzamento de médias aplicado às ações da B3, com walk-forward e k-fold purgado com embargo, backtest com custos e Sharpe corrigido pelo número de tentativas. A escolha das variantes e o universo ainda olham o período inteiro, e o DSR desconta só parte disso.',
     abas: { notebook: '1. O notebook', meta: '2. Meta-rotulagem', backtest: '3. Backtest', risco: 'VaR', fatores: 'Fatores', sinais: 'Sinais na data-base' },
     modelos: { arvore: 'Árvore', lda: 'LDA', random_forest: 'Random forest', regressao_logistica: 'Logística' } as Record<string, string>,
     oQueFaz: 'O que o notebook faz',
@@ -790,6 +794,7 @@ export const ptBR = {
     correlacaoFatoresNota: 'SMB e IML andam juntos: empresa pequena costuma ser pouco líquida. Por isso as exposições por ativo usam só os quatro de Carhart.',
     resumo: 'Resumo',
     fator: 'Fator',
+    fatorNome: 'Nome',
     meses: 'Meses',
     mediaAnual: 'Média anual',
     volAnual: 'Vol anual',

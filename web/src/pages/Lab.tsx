@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Tabs, Card, State, Kpi, Segmented, Var } from '../components/base'
+import { Tabs, Card, State, Kpi, Segmented, Var, ScrollRegion } from '../components/base'
 import { SeriesChart, type LwSeries } from '../components/charts/SeriesChart'
 import { Bars, HBars, Heatmap } from '../components/charts/svg'
 import { Header } from '../components/Layout'
@@ -398,11 +398,12 @@ function Factors({ fm, fr, fe, fc }: { fm: Row[]; fr: Row[]; fe: Row[]; fc: Row[
         <Heatmap linhas={nomes} colunas={nomes} valor={(i, j) => corr.get(`${nomes[i]}|${nomes[j]}`) ?? null} cor={(v) => diverging(v)} formato={(v) => num(v, 2)} mostrarValores larguraRotulo={44} alturaCelula={34} />
       </Card>
       <Card className="c12" titulo={L.resumo}>
+        <ScrollRegion className="rolagem-x">
         <table className="tabela">
           <thead>
             <tr>
               <th>{L.fator}</th>
-              <th />
+              <th><span className="sr">{L.fatorNome}</span></th>
               <th className="direita">{L.meses}</th>
               <th className="direita">{L.mediaAnual}</th>
               <th className="direita">{L.volAnual}</th>
@@ -426,6 +427,7 @@ function Factors({ fm, fr, fe, fc }: { fm: Row[]; fr: Row[]; fe: Row[]; fc: Row[
             ))}
           </tbody>
         </table>
+        </ScrollRegion>
       </Card>
       <Card className="c12" titulo={L.exposicao} sub={L.exposicaoSub}>
         <Table linhas={fe} colunas={cols} ordemInicial={{ chave: 'beta_capm', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={20} nomeCsv="lastro_exposicao_fatores" />

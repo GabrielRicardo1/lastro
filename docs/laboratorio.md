@@ -40,7 +40,7 @@ O sinal também não é estável no tempo: na dobra mais recente (o trecho final
 
 ## Backtest fora da amostra
 
-Retreino a cada janeiro a partir de 2018, só com rótulos já encerrados. Carteira de até 20 posições, só comprada, caixa remunerado a CDI, 0,10% de custo por lado. A configuração principal usa horizonte de 20 pregões, o mesmo da direção medida no experimento A, e probabilidade mínima de 0,50, o corte padrão do classificador. As outras cinco combinações de horizonte (10 ou 20) e corte (0,50, 0,55 ou 0,60) são variantes e entram como tentativas no DSR. O laboratório entrou no repositório num commit só, então o histórico do git não registra a ordem em que as configurações foram rodadas.
+Retreino a cada janeiro a partir de 2018, só com rótulos já encerrados. Carteira de até 20 posições, só comprada, caixa remunerado a CDI, 0,10% de custo por lado. A configuração principal usa horizonte de 20 pregões, o mesmo da direção medida no experimento A, e probabilidade mínima de 0,50, o corte padrão do classificador. As outras cinco combinações de horizonte (10 ou 20) e corte (0,50, 0,55 ou 0,60) são variantes e entram como tentativas no DSR. O laboratório entrou no repositório num commit só, então o histórico do git não registra a ordem em que as configurações foram rodadas. Cada retreino só vê o passado, mas a lista de variantes e o universo de ações foram definidos com o período inteiro à vista; o DSR desconta as tentativas, não o viés do universo.
 
 | Estratégia | CAGR | Vol | Sharpe | Drawdown | DSR |
 |---|---|---|---|---|---|

@@ -111,7 +111,7 @@ function Monitor({ painel }: { painel: Row[] }) {
   return (
     <Card>
       <Filters {...{ painel, classe, setClasse, setor, setSetor, texto, setTexto }} />
-      <Table linhas={linhas} colunas={monitorCols(t)} ordemInicial={{ chave: 'volume_medio_21d', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} nomeCsv="lastro_monitor" alturaMax />
+      <Table linhas={linhas} colunas={monitorCols(t)} ordemInicial={{ chave: 'volume_medio_21d', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} nomeCsv="lastro_monitor" alturaMax rotulo={t.mercado.abas.monitor} />
     </Card>
   )
 }
@@ -280,7 +280,7 @@ function Sectors({ painel, setores }: { painel: Row[]; setores: Row[] }) {
         <p className="cartao-nota">{m.dispersaoNota}</p>
       </Card>
       <Card className="c12">
-        <Table linhas={setores} colunas={cols} ordemInicial={{ chave: 'valor_mercado', desc: true }} nomeCsv="lastro_setores" />
+        <Table linhas={setores} colunas={cols} ordemInicial={{ chave: 'valor_mercado', desc: true }} nomeCsv="lastro_setores" rotulo={m.abas.setores} />
       </Card>
     </div>
   )
@@ -303,7 +303,7 @@ function Dividends({ linhas, painel }: { linhas: Row[]; painel: Row[] }) {
   ]
   return (
     <Card sub={m.proventosSub}>
-      <Table linhas={linhas} colunas={cols} ordemInicial={{ chave: 'data_ex', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={25} nomeCsv="lastro_proventos" />
+      <Table linhas={linhas} colunas={cols} ordemInicial={{ chave: 'data_ex', desc: true }} aoClicar={(l) => nav(`/ativo/${l.ticker}`)} porPagina={25} nomeCsv="lastro_proventos" rotulo={m.abas.proventos} />
     </Card>
   )
 }

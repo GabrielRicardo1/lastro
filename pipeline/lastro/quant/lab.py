@@ -303,7 +303,7 @@ class Lab:
         # descriptions are published in quant/estrategias.json and stay in Portuguese
         desc = {
             'cdi': 'CDI diário',
-            'ibovespa': 'Ibovespa (índice de preço)',
+            'ibovespa': 'Ibovespa',
             'igual_ponderada': 'Todas as ações do universo, peso igual, rebalanceio diário',
             'cruzamento_10_60': 'Regra do notebook: comprado se SMA10 > SMA60, senão CDI',
             VOL_MATCHED: (

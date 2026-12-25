@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Card, Loading, State, Kpi, Segmented, Var, Empty } from '../components/base'
+import { Card, Loading, State, Kpi, Segmented, Var, Empty, ScrollRegion } from '../components/base'
 import { SeriesChart, type LwSeries } from '../components/charts/SeriesChart'
 import { Bars, HBars, Heatmap } from '../components/charts/svg'
 import { Header } from '../components/Layout'
@@ -126,7 +126,7 @@ function Editor(props: { itens: Position[]; setItens: (p: Position[]) => void; p
   return (
     <Card titulo={c.posicoes} sub={c.posicoesSub}>
       {props.itens.length > 0 && (
-        <div className="tabela-envoltorio" style={{ marginBottom: 12 }}>
+        <ScrollRegion className="tabela-envoltorio" style={{ marginBottom: 12 }}>
           <table className="tabela editor">
             <thead>
               <tr>
@@ -137,7 +137,7 @@ function Editor(props: { itens: Position[]; setItens: (p: Position[]) => void; p
                 <th className="direita">{c.valor}</th>
                 <th className="direita">{c.peso}</th>
                 <th className="direita">{c.resultado}</th>
-                <th />
+                <th><span className="sr">{c.acoesColuna}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -169,7 +169,7 @@ function Editor(props: { itens: Position[]; setItens: (p: Position[]) => void; p
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
       <form
         className="filtros"

@@ -107,7 +107,6 @@ export const categoriasEn: Record<string, string> = {
   'Todas as ações do universo, peso igual, rebalanceio diário': 'All stocks in the universe, equal weight, daily rebalancing',
   'Melhor par de médias entre 16 testados (seleção dentro da amostra)': 'Best moving-average pair out of 16 tested (in-sample selection)',
   'Regra do notebook: comprado se SMA10 > SMA60, senão CDI': 'Notebook rule: long if SMA10 > SMA60, otherwise CDI',
-  'Ibovespa (índice de preço)': 'Ibovespa (price index)',
   'Eventos CUSUM com SMA10 > SMA60, saída por barreira tripla de 20 pregões': 'CUSUM events with SMA10 > SMA60, 20-session triple-barrier exit',
   'Eventos CUSUM com SMA10 > SMA60, saída por barreira tripla de 10 pregões': 'CUSUM events with SMA10 > SMA60, 10-session triple-barrier exit',
   'CDI diário': 'Daily CDI',

@@ -49,9 +49,11 @@ function Content(p: { painel: Row[]; bench: Row[]; setores: Row[]; curva: Row[];
   const usd = latest('USD')!
   const usd12 = usd / latest('USD', one)! - 1
 
-  const actions = p.painel.filter((l) => l.classe === 'acao' && l.negociado_na_data_base)
-  const aboveMa200 = actions.filter((l) => l.fechamento > l.mm200).length / actions.length
-  const gainers = actions.filter((l) => l.retorno_dia > 0).length
+  const universe = p.painel.filter((l) => l.classe === 'acao')
+  const actions = universe.filter((l) => l.negociado_na_data_base)
+  // same base for the share and for the count shown under it
+  const withMa200 = actions.filter((l) => l.mm200 !== null)
+  const aboveCount = withMa200.filter((l) => l.fechamento > l.mm200).length
 
   const series = useMemo<LwSeries[]>(() => {
     const since = periodStart(base, period)
@@ -101,7 +103,7 @@ function Content(p: { painel: Row[]; bench: Row[]; setores: Row[]; curva: Row[];
         <Kpi rotulo={v.cdi12} valor={pct(cdi12, 2)} detalhe={v.cdi12Detalhe} />
         <Kpi rotulo={v.pre2} valor={pct(di1, 2)} detalhe={v.pre2Detalhe} />
         <Kpi rotulo={v.dolar} valor={'R$ ' + num(usd, 3)} detalhe={<><Var x={usd12} /> {t.comum.em12m}</>} />
-        <Kpi rotulo={v.acimaMm200} valor={pct(aboveMa200, 0)} detalhe={v.subiram(gainers, actions.length)} />
+        <Kpi rotulo={v.acimaMm200} valor={pct(aboveCount / withMa200.length, 0)} detalhe={v.acimaMm200Detalhe(aboveCount, withMa200.length, universe.length)} />
       </div>
 
       <div className="grade">

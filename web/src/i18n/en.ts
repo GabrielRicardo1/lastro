@@ -100,6 +100,7 @@ export const en: Dicionario = {
     pagina: (a: number, b: number) => `${a} of ${b}`,
     exportar: 'Export CSV',
     exportarDica: 'Download the filtered rows as CSV',
+    regiao: 'Table',
   },
 
   protecao: {
@@ -142,7 +143,8 @@ export const en: Dicionario = {
     pre2Detalhe: 'Treasury fixed-rate curve',
     dolar: 'US dollar',
     acimaMm200: 'Stocks above the 200-day MA',
-    subiram: (a: number, n: number) => `${a} of ${n} rose on the day`,
+    acimaMm200Detalhe: (a: number, n: number, u: number) =>
+      n < u ? `${a} of ${n} stocks traded on the reference date (${u} in the universe)` : `${a} of ${n} stocks in the universe`,
     classes: 'Asset classes',
     classesSub: 'Indexed to 100 at the start of the period, in BRL',
     classesNota: 'Source: B3 (ETFs used as a proxy for each class, total return computed from COTAHIST), Yahoo Finance (Ibovespa level), BCB (CDI and US dollar).',
@@ -160,7 +162,7 @@ export const en: Dicionario = {
     captacao12: 'Net inflows 12m',
     clientesAtivos: 'Active clients',
     lab: 'Quant lab',
-    labSub: 'Out of sample since 2018, net of costs',
+    labSub: 'Yearly retraining since 2018, net of costs',
     sharpePrincipal: 'Sharpe of the main strategy',
     sharpeMelhor: 'Sharpe of the best variant',
     ibovPeriodo: 'Ibovespa over the period',
@@ -397,6 +399,7 @@ export const en: Dicionario = {
     metricas: 'Metrics over the window',
     drawdownSub: 'Drawdown of each asset',
     fundamentos: 'Fundamentals on the reference date',
+    indicador: 'Metric',
   },
 
   carteira: {
@@ -429,6 +432,7 @@ export const en: Dicionario = {
     quantidadeDe: (t: string) => `Quantity of ${t}`,
     precoMedioDe: (t: string) => `Average price of ${t}`,
     remover: 'Remove',
+    acoesColuna: 'Actions',
     codigoExemplo: 'Ticker (e.g. ITUB4)',
     incluir: 'Add',
     vazia: 'Empty portfolio. Add positions, import a CSV or load the sample portfolio.',
@@ -666,7 +670,7 @@ export const en: Dicionario = {
 
   lab: {
     descricao:
-      'The moving-average crossover strategy notebook applied to B3 stocks, with purged validation, an out-of-sample backtest net of costs and a Sharpe ratio corrected for the number of trials.',
+      'The moving-average crossover strategy notebook applied to B3 stocks, with walk-forward and purged k-fold with embargo, a backtest net of costs and a Sharpe ratio corrected for the number of trials. The choice of variants and the universe still look at the whole period, and the DSR only discounts part of that.',
     abas: { notebook: '1. The notebook', meta: '2. Meta-labeling', backtest: '3. Backtest', risco: 'VaR', fatores: 'Factors', sinais: 'Signals on the reference date' },
     modelos: { arvore: 'Tree', lda: 'LDA', random_forest: 'Random forest', regressao_logistica: 'Logistic' },
     oQueFaz: 'What the notebook does',
@@ -787,6 +791,7 @@ export const en: Dicionario = {
     correlacaoFatoresNota: 'SMB and IML move together: small companies tend to be illiquid. That is why per-asset exposures use only the four Carhart factors.',
     resumo: 'Summary',
     fator: 'Factor',
+    fatorNome: 'Name',
     meses: 'Months',
     mediaAnual: 'Annual mean',
     volAnual: 'Annual vol',

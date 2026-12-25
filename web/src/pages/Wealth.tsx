@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { SimulatedNotice, Card, State, Kpi, Segmented, Var } from '../components/base'
+import { SimulatedNotice, Card, State, Kpi, Segmented, Var, ScrollRegion } from '../components/base'
 import { SeriesChart, type LwSeries } from '../components/charts/SeriesChart'
 import { Bars, Waterfall, Scatter, Heatmap } from '../components/charts/svg'
 import { Header } from '../components/Layout'
@@ -222,7 +222,7 @@ function ClientsToReview({ cli, nomeAssessor, total }: { cli: Row[]; nomeAssesso
         />
       </Card>
       <Card className="c5" titulo={w.porPerfil}>
-        <div className="rolagem-x">
+        <ScrollRegion className="rolagem-x">
         <table className="tabela">
           <thead>
             <tr>
@@ -249,7 +249,7 @@ function ClientsToReview({ cli, nomeAssessor, total }: { cli: Row[]; nomeAssesso
             })}
           </tbody>
         </table>
-        </div>
+        </ScrollRegion>
         {total && <p className="cartao-nota">{w.baseToda(pct(total.pct_acima_cdi_12m, 0))}</p>}
       </Card>
       <Card

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { SimulatedNotice, Card, State, Kpi, Segmented, Var } from '../components/base'
+import { SimulatedNotice, Card, State, Kpi, Segmented, Var, ScrollRegion } from '../components/base'
 import { SeriesChart } from '../components/charts/SeriesChart'
 import { Bars, HBars, Heatmap } from '../components/charts/svg'
 import { Header } from '../components/Layout'
@@ -140,7 +140,7 @@ function Funnel({ funil }: { funil: Row[] }) {
         />
       </Card>
       <Card className="c5" titulo={s.conversaoTipo} sub={s.conversaoTipoSub}>
-        <div className="rolagem-x">
+        <ScrollRegion className="rolagem-x">
         <table className="tabela">
           <thead>
             <tr>
@@ -167,7 +167,7 @@ function Funnel({ funil }: { funil: Row[] }) {
             })}
           </tbody>
         </table>
-        </div>
+        </ScrollRegion>
       </Card>
     </>
   )

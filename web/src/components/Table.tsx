@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/context'
 import { currentLanguage, locale } from '../i18n/state'
 import type { Row } from '../lib/data'
 import { integer } from '../lib/format'
+import { ScrollRegion } from './base'
 
 export type Column<T extends Row = Row> = {
   chave: string
@@ -34,6 +35,8 @@ export function Table<T extends Row>(props: {
   nomeCsv?: string
   alturaMax?: boolean
   chaveLinha?: (l: T, i: number) => string
+  /** Accessible name of the scroll area; defaults to the enclosing card title. */
+  rotulo?: string
 }) {
   const { t } = useI18n()
   const [ordem, setOrder] = useState(props.ordemInicial ?? null)
@@ -70,7 +73,7 @@ export function Table<T extends Row>(props: {
 
   return (
     <div>
-      <div className={`tabela-envoltorio ${props.alturaMax ? 'alta-max' : ''}`}>
+      <ScrollRegion className={`tabela-envoltorio ${props.alturaMax ? 'alta-max' : ''}`} rotulo={props.rotulo}>
         <table className="tabela">
           <thead>
             <tr>
@@ -115,7 +118,7 @@ export function Table<T extends Row>(props: {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <div className="tabela-rodape">
         <span className="num">{t.tabela.linhas(integer(sorted.length))}</span>
         {perPage > 0 && pages > 1 && (

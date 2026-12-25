@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, useId, type CSSProperties, type ReactNode } from 'react'
 import { useI18n } from '../i18n/context'
 import { locale } from '../i18n/state'
 
@@ -10,20 +10,47 @@ export function Card(props: {
   className?: string
   children?: ReactNode
 }) {
+  const id = useId()
+  const headingId = props.titulo ? id : undefined
   return (
     <section className={`cartao ${props.className ?? ''}`}>
       {(props.titulo || props.acoes) && (
         <div className="cartao-cabecalho">
           <div>
-            {props.titulo && <h2 className="cartao-titulo">{props.titulo}</h2>}
+            {props.titulo && <h2 className="cartao-titulo" id={headingId}>{props.titulo}</h2>}
             {props.sub && <p className="cartao-sub">{props.sub}</p>}
           </div>
           {props.acoes && <div className="acoes">{props.acoes}</div>}
         </div>
       )}
-      {props.children}
+      <CardHeading.Provider value={headingId}>{props.children}</CardHeading.Provider>
       {props.nota && <div className="cartao-nota">{props.nota}</div>}
     </section>
+  )
+}
+
+/** Id of the enclosing card title, so scrollable content can be named after it. */
+const CardHeading = createContext<string | undefined>(undefined)
+
+/**
+ * Container with its own scroll (wide tables on narrow screens). It is focusable so the
+ * keyboard can scroll it, and it is named after `rotulo` or, failing that, the card title.
+ */
+export function ScrollRegion(props: { rotulo?: string; className?: string; style?: CSSProperties; children: ReactNode }) {
+  const { t } = useI18n()
+  const headingId = useContext(CardHeading)
+  const label = props.rotulo ?? (headingId ? undefined : t.tabela.regiao)
+  return (
+    <div
+      className={props.className}
+      style={props.style}
+      tabIndex={0}
+      role="region"
+      aria-label={label}
+      aria-labelledby={label ? undefined : headingId}
+    >
+      {props.children}
+    </div>
   )
 }
 

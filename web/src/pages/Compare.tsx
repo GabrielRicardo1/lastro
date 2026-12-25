@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Card, Loading, State, Segmented, Var, Empty } from '../components/base'
+import { Card, Loading, State, Segmented, Var, Empty, ScrollRegion } from '../components/base'
 import { SeriesChart, type LwSeries } from '../components/charts/SeriesChart'
 import { Heatmap } from '../components/charts/svg'
 import { Header } from '../components/Layout'
@@ -208,11 +208,11 @@ function Comparison({ tickers, painel }: { tickers: string[]; painel: Row[] }) {
       </Card>
       {fund.some((l) => l.classe === 'acao') && (
         <Card className="c12" titulo={c.fundamentos}>
-          <div className="tabela-envoltorio">
+          <ScrollRegion className="tabela-envoltorio">
             <table className="tabela">
               <thead>
                 <tr>
-                  <th />
+                  <th><span className="sr">{c.indicador}</span></th>
                   {fund.map((l) => (
                     <th key={l.ticker} className="direita">{l.ticker}</th>
                   ))}
@@ -229,7 +229,7 @@ function Comparison({ tickers, painel }: { tickers: string[]; painel: Row[] }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </Card>
       )}
     </div>
