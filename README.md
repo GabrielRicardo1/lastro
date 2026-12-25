@@ -7,7 +7,7 @@
 
 Investment analytics platform for people who work in the Brazilian market: financial advisors, equity specialists, wealth managers and sales leads. It combines public market data from B3 (the Brazilian exchange), CVM (the securities regulator), the Central Bank and the National Treasury with a simulated advisory business and a quantitative research lab.
 
-It covers the whole path from ingestion to screen: Python downloads and loads the sources, dbt models and tests them in Postgres, an export step writes static JSON, and a React + TypeScript front end reads those files. The interface is in Portuguese, with a PT-BR/EN toggle in the header.
+It covers the whole path from ingestion to screen: Python downloads and loads the sources, dbt models and tests them in Postgres, an export step writes static JSON, and a React + TypeScript front end reads those files. The interface has Portuguese and English versions, with a PT-BR/EN toggle in the header.
 
 ![Overview](docs/img/visao.png)
 
@@ -45,7 +45,8 @@ The starting point was the Kaggle notebook *Building an Asset Trading Strategy*,
 
 - A random forest gets **96.4%** of the target right in walk-forward, but gets the **20-day price direction right only 50.0%** of the time, against 54.1% for always guessing up. The target is almost a function of same-day features.
 - Using the notebook rule as the primary model and a meta-model to filter its signals (CUSUM, triple barrier, uniqueness weights), AUC drops from 0.560 with shuffled k-fold to 0.523 in walk-forward. A small signal is left.
-- In the backtest from 2018 on, the best variant has 10% vol and a -10% max drawdown (Ibovespa had -47%), but the **Deflated Sharpe** is 60%: across the 6 variants tested, the result is consistent with luck.
+- In the backtest from 2018 on, the main configuration (horizon 20, probability 0.50) improves on the primary model it filters (Sharpe from -0.06 to 0.17), but not on the simple 10/60 rule: 17.9% vol against 13.2%, -32.9% max drawdown against -24.9%, Sharpe 0.17 against 0.18. A 10% vol and a -10% drawdown only show up in the best of the 6 variants (h10 p0.55), picked after seeing the results, and its **Deflated Sharpe** is 60%: consistent with luck. Against an Ibovespa and CDI mix with the same vol as the main configuration, the gap is small: 10.9% against 10.5% a year, worst drawdown of -32.9% against -37.2%.
+- The universe is today's, picked by current liquidity: companies that left the exchange during the period (Cielo, BR Malls, SulAmérica) are not in it, and 11 of the 81 stocks only started trading after 2018. The backtest carries that survivorship bias.
 - For 99% VaR, filtered historical simulation (FHS) is rejected by the Kupiec test in 1% of assets. Historical and EWMA, in about 70%.
 
 Details in [docs/laboratorio.md](docs/laboratorio.md) (Portuguese).
@@ -185,6 +186,10 @@ Each step also runs on its own. The original Portuguese names still work, and ea
 | JSON export | `exportar` | `export` |
 | Every step in order | `tudo` | `all` |
 
+The first load downloads about 1 GB of B3 and CVM files and takes a while; after that everything is cached in `dados/`.
+
+Tests: `pytest` in `pipeline/` and `dbt build` in `warehouse/`.
+
 ### Updating the data
 
 The published data ends on 2026-11-30. To add a month, wait for the month-end data to come out (for December 2026, from 2027-01-02) and then:
@@ -203,14 +208,15 @@ The published data ends on 2026-11-30. To add a month, wait for the month-end da
   - `dbt parse` to validate every model;
   - front-end lint and build;
   - site deploy to GitHub Pages.
-- **Reproducibility:** source cache in `dados/`, fixed seed in the simulation, settings in `.env.example` and Docker Compose for the whole stack.
+- **Reproducibility:** source cache in `dados/`, fixed seed in the simulation, Python versions pinned in `pipeline/constraints.txt` (used by CI), settings in `.env.example` and Docker Compose for the whole stack.
 
 ## Limitations
 
-- The universe is 98 liquid assets, not the whole exchange.
+- The universe is 98 liquid assets (81 stocks, 12 REITs and 5 ETFs), not the whole exchange.
+- The universe was picked by today's liquidity. Companies that left the exchange during the period (Cielo, BR Malls, SulAmérica) or lost liquidity after collapsing (Americanas) are left out, and stocks listed after 2018 are in. That flatters past returns, the backtest included (survivorship bias).
 - Banks and insurers do not follow the same chart of accounts, so margins and debt/EBITDA do not apply to them.
 - Market cap before 2020 is estimated from reported share capital.
-- The backtest does not model market impact or borrow constraints.
+- The backtest is long only (cash sits in CDI) and does not model market impact beyond the 0.10% cost per side.
 
 Nothing here is investment advice.
 

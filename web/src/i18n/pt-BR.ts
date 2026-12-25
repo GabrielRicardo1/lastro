@@ -3,9 +3,9 @@
 // **forte**, __negrito__, //itálico//, `código` e {peça} para um componente.
 export const ptBR = {
   meta: {
-    titulo: 'Lastro · Investment Intelligence',
+    titulo: 'Lastro · Análise de investimentos · Gabriel Couto Ricardo',
     descricao:
-      'Lastro: plataforma de inteligência de investimentos para assessores, especialistas de renda variável e gestores. Dados públicos de mercado e operação de assessoria simulada.',
+      'Plataforma de análise de investimentos com dados públicos de B3, CVM, Banco Central e Tesouro, uma assessoria simulada e um laboratório quant.',
   },
   idioma: { grupo: 'Idioma', pt: 'Português (Brasil)', en: 'English' },
 
@@ -24,6 +24,7 @@ export const ptBR = {
     erroCarregar: (m: string) => `Não foi possível carregar os dados (${m}).`,
     naoEncontrado: (n: string) => `não encontrado: ${n}`,
     erroHttp: (s: number, n: string) => `erro ${s} ao carregar ${n}`,
+    semConexao: 'sem conexão com o servidor; confira a internet',
     simulado: 'Simulado',
     simuladoDica: 'Dados gerados por simulação, não são de clientes reais',
     avisoSimulado:
@@ -71,6 +72,11 @@ export const ptBR = {
     logoAria: 'Lastro, início',
     logoSub: 'Mercado e assessoria',
     navAria: 'Principal',
+    autor: 'Gabriel Couto Ricardo',
+    portfolio: 'Portfólio',
+    codigo: 'Código',
+    portfolioTitulo: 'Ver o projeto no portfólio de Gabriel Couto Ricardo',
+    codigoTitulo: 'Código-fonte no GitHub',
     rodape: 'Dados públicos de B3, CVM, BCB e Tesouro Nacional. A operação de assessoria é simulada. Nada aqui é recomendação de investimento.',
     abrirMenu: 'Abrir menu',
     fecharMenu: 'Fechar menu',
@@ -110,6 +116,11 @@ export const ptBR = {
       ['Petróleo, gás e biocombustíveis', 'Petróleo e gás'],
       ['Tecnologia da informação', 'Tecnologia'],
     ] as [string, string][],
+    // accessible name of each SVG chart (<title>): kind and the first labels
+    tipos: {
+      barras: 'Gráfico de barras', barrasH: 'Gráfico de barras horizontais', calor: 'Mapa de calor', dispersao: 'Gráfico de dispersão',
+      cascata: 'Gráfico em cascata', linhas: 'Gráfico de linhas',
+    },
     abertura: 'Abertura',
     maxima: 'Máxima',
     minima: 'Mínima',
@@ -148,7 +159,7 @@ export const ptBR = {
     curvaSub: 'Taxa nominal por prazo, hoje e meses atrás',
     assessoria: 'Operação de assessoria',
     assessoriaSub: (m: string) => `Base de clientes simulada, ${m}`,
-    auc: 'AUC',
+    auc: 'AUC (patrimônio sob custódia)',
     captacao12: 'Captação líquida 12m',
     clientesAtivos: 'Clientes ativos',
     lab: 'Laboratório quant',
@@ -428,7 +439,7 @@ export const ptBR = {
     carregandoHistorico: 'Carregando o histórico dos ativos',
     historicoCurto: 'Histórico em comum curto demais para a janela escolhida.',
     parcelaRisco: 'Parcela do risco',
-    parcelaRiscoDica: 'Contribuição marginal para a volatilidade da carteira; soma 100%',
+    parcelaRiscoDica: 'Contribuição para o risco (componente): peso vezes a covariância com a carteira, sobre a vol da carteira; soma 100%',
     retornoJanela: 'Retorno na janela',
     contribuicao: 'Contribuição',
     contribuicaoDica: 'Peso atual vezes o retorno do ativo na janela',
@@ -525,6 +536,7 @@ export const ptBR = {
     todaOperacao: 'Toda a operação',
     equipe: 'Equipe',
     auc: 'AUC',
+    aucExtenso: 'AUC (patrimônio sob custódia)',
     captacao12: 'Captação líquida 12m',
     bruta: (v: string) => `bruta ${v}`,
     efeito12: 'Efeito mercado 12m',
@@ -692,7 +704,7 @@ export const ptBR = {
       '**Pesos por unicidade:** rótulos que se sobrepõem no tempo pesam menos.',
       '**Validação purgada:** tira do treino os eventos cujo rótulo cruza o período de teste e aplica embargo depois dele.',
     ],
-    aucValidacao: 'AUC do meta-modelo por esquema de validação',
+    aucValidacao: 'AUC ROC do meta-modelo por esquema de validação',
     aucValidacaoSub: 'Embaralhar as dobras infla o resultado; purgar e andar para frente devolve o número honesto',
     acaso: 'acaso',
     validacao: 'Validação',
@@ -700,14 +712,14 @@ export const ptBR = {
     taxaBase: 'Taxa base',
     ganho: 'Ganho',
     importancia: 'Importância das variáveis',
-    importanciaSub: 'Queda de AUC ao embaralhar cada variável, medida nos eventos do último ano, fora do treino do modelo',
+    importanciaSub: 'Queda de AUC ROC ao embaralhar cada variável, medida nos eventos do último ano, fora do treino do modelo',
     importanciaNota:
       'Azul: variáveis do notebook. Laranja: variáveis de contexto adicionadas aqui. MDI (impureza) aparece na dica; ela favorece variáveis contínuas e não é medida fora da amostra.',
     permutacao: (a: string, b: string) => `Permutação: ${a} ± ${b}`,
     mdi: (a: string) => `MDI: ${a}`,
     estrategias: {
       cdi: 'CDI', ibovespa: 'Ibovespa', igual_ponderada: 'Igual ponderada', cruzamento_10_60: 'Notebook 10/60', cruzamento_5_60_melhor: 'Melhor cruzamento 5/60',
-      primario_h20: 'Primário h20', meta_h20_p050: 'Meta h20 p0,50 (principal)',
+      primario_h20: 'Primário h20', meta_h20_p050: 'Meta h20 p0,50 (principal)', ibovespa_cdi_mesma_vol: 'Ibovespa + CDI, mesma vol da principal',
     } as Record<string, string>,
     primario: 'Primário',
     estrategia: 'Estratégia',
@@ -723,7 +735,7 @@ export const ptBR = {
     custo: 'Custo por operação',
     custoDetalhe: 'por lado, mais caixa remunerado a CDI',
     configuracao: 'Configuração principal',
-    configuracaoDetalhe: 'fixada antes de ver o resultado',
+    configuracaoDetalhe: 'horizonte do experimento A e corte padrão',
     dsrAlto: 'DSR mais alto',
     dsrAltoDetalhe: 'nenhuma variante chega a 95%',
     curvas: 'Curvas fora da amostra',
@@ -732,7 +744,7 @@ export const ptBR = {
     linear: 'Linear',
     metricas: 'Métricas',
     metricasNota:
-      'A melhor variante do meta-modelo foi escolhida olhando o resultado; por isso o DSR desconta as seis configurações testadas. A principal foi fixada antes.',
+      'A melhor variante do meta-modelo foi escolhida olhando o resultado; por isso o DSR desconta as seis configurações testadas. A principal usa o horizonte de 20 pregões do experimento A e o corte padrão de 0,50. O universo é o de hoje: empresas que saíram da bolsa desde 2018 (Cielo, BR Malls, SulAmérica) não entram e 11 das 81 ações só abriram capital depois, o que favorece todas as linhas, inclusive a igual ponderada (viés de sobrevivência).',
     pares: 'Os 16 pares de médias testados',
     paresSub: 'Sharpe de cada combinação de média curta e longa',
     doNotebook: ' (notebook)',
@@ -743,7 +755,7 @@ export const ptBR = {
     deflacionarTexto:
       'Testar 16 pares e ficar com o melhor é uma seleção. Mesmo sem nenhum poder preditivo, o maior Sharpe entre 16 sorteios tende a ser positivo. O **Deflated Sharpe Ratio** (Bailey e López de Prado) calcula esse máximo esperado a partir da variância dos Sharpes testados e pergunta se o vencedor o supera, considerando assimetria, curtose e tamanho da amostra.',
     resultado: (a: string, b: string) =>
-      `Resultado: o melhor par fica com DSR de ${a}. É uma moeda viciada, não uma estratégia. A versão do notebook (${b}) também não passa.`,
+      `Resultado: o melhor par fica com DSR de ${a}, abaixo de 95% e dentro do que o acaso produz entre 16 tentativas. A regra do notebook fica com ${b}.`,
     metodos: { historico: 'Histórico 250d', ewma: 'EWMA λ 0,94', fhs: 'Histórica filtrada (FHS)' } as Record<string, string>,
     metodosCurtos: { historico: 'Histórico', ewma: 'EWMA', fhs: 'FHS' } as Record<string, string>,
     dias: 'Dias',
@@ -773,7 +785,7 @@ export const ptBR = {
     acumuladoFatores: 'Retorno acumulado dos fatores',
     acumuladoFatoresSub: 'Carteiras long-short mensais construídas no próprio universo',
     acumuladoFatoresNota:
-      'Metodologia no estilo NEFIN: tercis igual-ponderados por valor de mercado (SMB), valor patrimonial sobre valor de mercado (HML), retorno de t-11 a t-1 (WML) e iliquidez de Amihud (IML); MKT é a carteira ponderada por valor menos o CDI. Uma ação por empresa.',
+      'Metodologia no estilo NEFIN: carteiras igual-ponderadas, separadas em tercis por valor de mercado (SMB), por valor patrimonial sobre valor de mercado (HML), por retorno de t-11 a t-1 (WML) e por iliquidez de Amihud (IML); MKT é a carteira ponderada por valor menos o CDI. Uma ação por empresa.',
     correlacaoFatores: 'Correlação entre fatores',
     correlacaoFatoresNota: 'SMB e IML andam juntos: empresa pequena costuma ser pouco líquida. Por isso as exposições por ativo usam só os quatro de Carhart.',
     resumo: 'Resumo',
@@ -874,15 +886,16 @@ export const ptBR = {
             'Valor de mercado',
             'Ações de cada classe vezes o preço de cada classe. O número de ações vem da composição de capital da CVM, com a escala de cada documento conferida contra os eventos.',
           ],
-          ['P/L, P/VP, EV/EBITDA', 'Preço do dia sobre o último balanço já divulgado naquela data (sem olhar o futuro).'],
+          ['P/L, P/VP, EV/EBITDA', 'Preço do dia sobre o último balanço já divulgado naquela data (sem olhar o futuro). EV é valor de mercado mais dívida líquida, sem participação de não controladores.'],
           ['Dividend yield 12m', 'Proventos com data ex nos últimos 12 meses sobre o preço atual.'],
           ['Dív. líquida / EBITDA', 'Empréstimos e debêntures menos caixa e aplicações, sobre o EBITDA de 12 meses. Não se aplica a bancos.'],
+          ['EBITDA e IFRS 16', 'A dívida não inclui arrendamentos. O EBITDA é o EBIT mais a depreciação e amortização do fluxo de caixa, que na maioria das empresas inclui a do direito de uso. Em quem aluga muito (varejo, aéreas), EV/EBITDA e dívida/EBITDA saem menores do que sairiam com a dívida de arrendamento.'],
         ],
       },
       {
         grupo: 'Assessoria (simulada)',
         itens: [
-          ['AUC', 'Soma dos saldos de fim de mês das posições dos clientes ativos.'],
+          ['AUC (patrimônio sob custódia)', 'Soma dos saldos de fim de mês das posições dos clientes ativos.'],
           ['Captação líquida', 'Aportes e transferências de entrada menos resgates e transferências de saída. Troca de assessor dentro da casa fica fora.'],
           ['Efeito mercado', 'Rendimento das posições no mês. AUC final = inicial + captação líquida + mercado + transferência interna.'],
           ['Rentabilidade', 'Rendimento sobre o saldo inicial do mês (fluxos no fim do mês), encadeada.'],
@@ -917,8 +930,8 @@ export const ptBR = {
     batem: (a: number, b: number) => `${a} de ${b} ativos batem com o Yahoo. Nos demais, a explicação mostra quem está certo.`,
     limitacoes: 'Limitações',
     limites: [
-      'Universo de cerca de 100 ativos líquidos, não a bolsa inteira. Fatores e rankings valem para esse recorte.',
-      'Ativos escolhidos hoje: quem sumiu da bolsa antes da data-base não está no universo, o que favorece retornos passados (viés de sobrevivência).',
+      'Universo de 98 ativos líquidos (81 ações, 12 FIIs e 5 ETFs), não a bolsa inteira. Fatores e rankings valem para esse recorte.',
+      'Ativos escolhidos hoje: quem sumiu da bolsa antes da data-base não está no universo, o que favorece retornos passados, inclusive no backtest do laboratório (viés de sobrevivência).',
       'Antes de 2020 a CVM não tem composição de capital estruturada; o número de ações é estimado a partir da mais antiga corrigida por eventos.',
       'Curva de juros pelas taxas dos títulos do Tesouro Direto, interpolação linear e taxa do papel com cupom como aproximação da curva zero.',
       'Small caps, dividendos, S&P 500 e ouro usam ETFs como proxy; FIIs usam uma cesta igual dos fundos acompanhados.',

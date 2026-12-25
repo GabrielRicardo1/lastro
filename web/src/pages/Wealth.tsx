@@ -89,7 +89,7 @@ function Content(p: { auc: Row[]; aloc: Row[]; rent: Row[]; seg: Row[]; cli: Row
         />
       </div>
       <div className="linha-kpis">
-        <Kpi rotulo={w.auc} valor={compactCurrency(last.auc_final, 2)} detalhe={<>{t.comum.em12m} <Var x={last.auc_final / last12[0].auc_inicial - 1} /></>} />
+        <Kpi rotulo={w.aucExtenso} valor={compactCurrency(last.auc_final, 2)} detalhe={<>{t.comum.em12m} <Var x={last.auc_final / last12[0].auc_inicial - 1} /></>} />
         <Kpi rotulo={w.captacao12} valor={compactCurrency(sum(last12.map((l) => l.captacao_liquida)))} detalhe={w.bruta(compactCurrency(sum(last12.map((l) => l.captacao_bruta))))} />
         <Kpi rotulo={w.efeito12} valor={compactCurrency(sum(last12.map((l) => l.efeito_mercado)))} detalhe={w.efeitoDetalhe} />
         <Kpi rotulo={w.receita12} valor={compactCurrency(revenue12)} detalhe={w.roaDetalhe(pct(revenue12 / avgAuc, 2))} />

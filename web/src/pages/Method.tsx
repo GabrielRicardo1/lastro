@@ -194,6 +194,7 @@ function LineageGraph({ g }: { g: Graph }) {
         <div ref={ref} className="grafico">
           {width > 0 && (
             <svg width={width} height={altura} onMouseLeave={() => setFocused(null)}>
+              <title>{M.resumoGrafo(nos.length, arestas.length, totalTests)}</title>
               {COLUMNS.map((c, i) => (
                 <text key={c} x={i * lc + 4} y={12} style={{ fill: 'var(--texto-3)', fontSize: 11, letterSpacing: '0.04em' }}>
                   {M.colunas[c].toUpperCase()}

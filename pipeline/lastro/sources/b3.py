@@ -55,8 +55,7 @@ def parse_cotahist(content: bytes) -> pd.DataFrame:
     df['negocios'] = df['negocios'].astype('int64')
     df['quantidade'] = df['quantidade'].astype('int64')
     df['fator_cotacao'] = factor
-    df.drop(columns=['tpmerc'], inplace=True)
-    return df
+    return df.drop(columns=['tpmerc'])
 
 
 @task('B3 COTAHIST', 'raw.b3_cotahist')

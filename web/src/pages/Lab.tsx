@@ -198,8 +198,11 @@ function strategyName(id: string) {
   return `${m[1] === 'meta' ? 'Meta' : L.primario} h${m[2]}${m[3] ? ` p${num(+`${m[3]}.${m[4]}`, m[4].length)}` : ''}`
 }
 const STRATEGY_COLOR: Record<string, string> = {
-  meta_h20_p050: SERIES[0], primario_h20: SERIES[1], cruzamento_10_60: SERIES[2], cruzamento_5_60_melhor: SERIES[3], igual_ponderada: SERIES[4], ibovespa: SERIES[5], cdi: NEUTRAL,
+  meta_h20_p050: SERIES[0], primario_h20: SERIES[1], cruzamento_10_60: SERIES[2], cruzamento_5_60_melhor: SERIES[3], igual_ponderada: SERIES[4], ibovespa: SERIES[5],
+  ibovespa_cdi_mesma_vol: SERIES[5], cdi: NEUTRAL,
 }
+/** dashed: cash and the Ibovespa + CDI mix with the main configuration's volatility */
+const DASHED = new Set(['cdi', 'ibovespa_cdi_mesma_vol'])
 
 function Backtest({ estr, curvas, grade }: { estr: Row[]; curvas: Row[]; grade: Row[] }) {
   const [log, setLog] = useState(true)
@@ -209,7 +212,7 @@ function Backtest({ estr, curvas, grade }: { estr: Row[]; curvas: Row[]; grade: 
     const g = groupBy(curvas, (l) => l.estrategia)
     return Object.keys(STRATEGY_COLOR)
       .filter((k) => g.has(k))
-      .map((k) => ({ nome: strategyName(k), cor: STRATEGY_COLOR[k], pontos: points(g.get(k)!, 'data', 'indice'), tracejada: k === 'cdi', largura: k === 'meta_h20_p050' ? 2 : 1 }))
+      .map((k) => ({ nome: strategyName(k), cor: STRATEGY_COLOR[k], pontos: points(g.get(k)!, 'data', 'indice'), tracejada: DASHED.has(k), largura: k === 'meta_h20_p050' ? 2 : 1 }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curvas, t])
   const shortWindows = [...new Set(grade.map((l) => l.curto as number))].sort((a, b) => a - b)

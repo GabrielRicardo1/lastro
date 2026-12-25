@@ -116,6 +116,11 @@ def _layer(n):
 
 
 def asset_package(ticker):
+    """Package of one asset. A ticker outside the universe raises KeyError
+    (the API answers 404) instead of returning an empty package."""
+    pkg = queries.asset(ticker)
+    if pkg.get('painel') is None:
+        raise KeyError(f'ativos/{ticker}')
     return {
         k: (
             table(v)
@@ -124,7 +129,7 @@ def asset_package(ticker):
             if isinstance(v, dict)
             else v
         )
-        for k, v in queries.asset(ticker).items()
+        for k, v in pkg.items()
     }
 
 

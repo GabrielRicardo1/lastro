@@ -4,16 +4,32 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Lastro: plataforma de inteligência de investimentos para assessores, especialistas de renda variável e gestores. Dados públicos de mercado e operação de assessoria simulada." />
+    <title>Lastro · Análise de investimentos · Gabriel Couto Ricardo</title>
+    <meta name="description" content="Plataforma de análise de investimentos com dados públicos de B3, CVM, Banco Central e Tesouro, uma assessoria simulada e um laboratório quant." />
+    <meta name="author" content="Gabriel Couto Ricardo" />
     <meta name="theme-color" content="#0a0e16" />
-    <title>Lastro · Investment Intelligence</title>
+    <link rel="canonical" href="https://gabrielricardo1.github.io/lastro/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gabriel Couto Ricardo" />
+    <meta property="og:title" content="Lastro · Análise de investimentos" />
+    <meta property="og:description" content="Plataforma de análise de investimentos com dados públicos de B3, CVM, Banco Central e Tesouro, uma assessoria simulada e um laboratório quant." />
+    <meta property="og:url" content="https://gabrielricardo1.github.io/lastro/" />
+    <meta property="og:image" content="https://gabrielricardo1.github.io/og/lastro.png" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
     <script>
-      // apply the saved language before the first paint (the default is pt-BR)
+      // language before the first paint: ?lang=en or ?lang=pt wins and is saved;
+      // otherwise the saved choice; the default is pt-BR. The canonical stays the same.
       try {
+        var q = new URLSearchParams(location.search).get('lang')
+        if (q === 'en') localStorage.setItem('lang', 'en')
+        else if (q === 'pt' || q === 'pt-BR') localStorage.setItem('lang', 'pt-BR')
         if (localStorage.getItem('lang') === 'en') {
           document.documentElement.lang = 'en'
+          document.title = 'Lastro · Investment analytics · Gabriel Couto Ricardo'
           document.querySelector('meta[name="description"]').content =
-            'Lastro: investment intelligence platform for financial advisors, equity specialists and portfolio managers. Public market data and a simulated advisory operation.'
+            'Investment analytics platform with public data from B3, CVM, the Central Bank and the Treasury, a simulated advisory business and a quant lab.'
         }
       } catch (e) {}
     </script>

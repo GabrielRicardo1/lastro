@@ -8,6 +8,12 @@ O projeto vai da ingestão até a tela: Python baixa e carrega as fontes, dbt mo
 
 ![Visão geral](docs/img/visao.png)
 
+## O problema
+
+Os dados de mercado no Brasil são públicos, mas espalhados: a cotação diária vem em arquivos de largura fixa da B3, as demonstrações em zips da CVM, as taxas na API do Banco Central e a curva de juros no Tesouro. Juntar tudo de um jeito em que um profissional confie exige preço ajustado, fundamentos na data em que foram divulgados (sem olhar o futuro) e conferência contra uma fonte externa.
+
+Do lado da assessoria, as perguntas são de fluxo, não de preço: quanto do crescimento do AUC veio de captação líquida e quanto do mercado, quais equipes convertem oportunidades, quais clientes estão fora do perfil de risco. O dado real disso é confidencial, então o projeto simula a operação com regras explícitas e marca cada linha como simulada.
+
 ## O que tem
 
 | Tela | Para que serve |
@@ -36,20 +42,34 @@ O ponto de partida foi o notebook *Building an Asset Trading Strategy*, que prev
 
 - O random forest acerta **96,4%** do alvo no walk-forward, mas acerta a **direção do preço em 20 pregões só 50,0%** das vezes, contra 54,1% de quem chuta sempre alta. O alvo é quase uma função das features do mesmo dia.
 - Com a regra do notebook como modelo primário e um meta-modelo filtrando os sinais (CUSUM, barreira tripla, pesos por unicidade), a AUC cai de 0,560 no k-fold embaralhado para 0,523 no walk-forward. Sobra um sinal pequeno.
-- No backtest de 2018 em diante, a melhor variante tem vol de 10% e drawdown de -10% (o Ibovespa teve -47%), mas o **Deflated Sharpe** fica em 60%: entre as 6 variantes testadas, o resultado é compatível com sorte.
+- No backtest de 2018 em diante, a configuração principal (horizonte 20, probabilidade 0,50) melhora o primário que ela filtra (Sharpe de -0,06 para 0,17), mas não a regra simples 10/60: vol de 17,9% contra 13,2%, drawdown de -32,9% contra -24,9%, Sharpe de 0,17 contra 0,18. Vol de 10% e drawdown de -10% só aparecem na melhor das 6 variantes (h10 p0,55), escolhida depois de ver o resultado, e o **Deflated Sharpe** dela fica em 60%: compatível com sorte. Contra uma carteira de Ibovespa e CDI com a mesma vol da principal, a diferença é pequena: 10,9% contra 10,5% ao ano, pior queda de -32,9% contra -37,2%.
+- O universo é o de hoje, escolhido pela liquidez atual: quem saiu da bolsa no período (Cielo, BR Malls, SulAmérica) não está nele, e 11 das 81 ações só começaram a negociar depois de 2018. O backtest carrega esse viés de sobrevivência.
 - No VaR 99%, a simulação histórica filtrada (FHS) é rejeitada pelo teste de Kupiec em 1% dos ativos. Histórico e EWMA, em cerca de 70%.
 
 Detalhes em [docs/laboratorio.md](docs/laboratorio.md).
 
 ## Arquitetura
 
-```
-fontes públicas ──> Python (pipeline/) ──> Postgres raw ──> dbt (warehouse/) ──> marts
-                                                                  │
-                         simulação da assessoria <────────────────┤
-                         laboratório quant       <────────────────┘
-                                                                  │
-                                         export JSON ──> web/ (React)  ou  api/ (FastAPI)
+```mermaid
+flowchart LR
+    subgraph SRC[Fontes públicas]
+        B3[B3 COTAHIST<br/>e eventos corporativos]
+        CVM[CVM DFP / ITR]
+        BCB[Banco Central<br/>SGS e Focus]
+        TES[Taxas do Tesouro]
+        YF[Yahoo Finance]
+    end
+    SRC --> ING[Ingestão em Python<br/>pipeline/lastro/sources]
+    ING --> RAW[(Postgres<br/>raw)]
+    RAW --> DBT[dbt<br/>staging > intermediate > core]
+    DBT --> SIM[Simulação da assessoria<br/>lastro/simulation]
+    DBT --> QNT[Laboratório quant<br/>lastro/quant]
+    SIM --> MARTS[(marts do dbt<br/>consumo)]
+    QNT --> MARTS
+    DBT --> MARTS
+    MARTS --> EXP[Export JSON]
+    MARTS --> API[FastAPI]
+    EXP --> WEB[React + TypeScript<br/>GitHub Pages]
 ```
 
 - **pipeline/**: ingestão (`lastro/sources`), simulação (`lastro/simulation`), laboratório (`lastro/quant`), consultas e export.
@@ -58,6 +78,12 @@ fontes públicas ──> Python (pipeline/) ──> Postgres raw ──> dbt (wa
 - **web/**: Vite, React 19, TypeScript, React Router e Lightweight Charts. Os outros gráficos são SVG próprios.
 
 Mais em [docs/arquitetura.md](docs/arquitetura.md).
+
+## Os dados em números
+
+- 98 ativos líquidos: 81 ações, 12 FIIs e 5 ETFs, diários desde 2014.
+- 60 modelos dbt e 99 testes de dados.
+- Cerca de 1 GB de arquivos brutos da B3 e da CVM na primeira carga, em cache depois.
 
 ## Exemplos de consulta
 
@@ -83,6 +109,15 @@ select extract(year from mes)::int as ano,
 from consumo.wm_auc_mensal
 where id_equipe = 'TOTAL'
 group by 1 order by 1;
+```
+
+Estratégias ordenadas pelo Deflated Sharpe:
+
+```sql
+select estrategia, cagr, sharpe, dsr
+from quant.estrategia_metricas
+where dsr is not null
+order by dsr desc;
 ```
 
 ## Fontes
@@ -123,6 +158,7 @@ Ou com Docker: `docker compose up web` e abrir `http://localhost:8080`.
 Precisa de Postgres. Com Docker:
 
 ```bash
+cp .env.example .env
 docker compose up -d db
 docker compose --profile pipeline run --rm pipeline
 ```
@@ -158,14 +194,15 @@ Os dados publicados vão até 2026-11-30. Para incluir um mês, espere sair o da
   - `dbt parse` para validar todos os modelos;
   - lint e build do front;
   - deploy do site no GitHub Pages.
-- **Reprodutibilidade:** cache das fontes em `dados/`, semente fixa na simulação, variáveis em `.env.example` e Docker Compose para subir tudo.
+- **Reprodutibilidade:** cache das fontes em `dados/`, semente fixa na simulação, versões do Python fixadas em `pipeline/constraints.txt` (usadas no CI), variáveis em `.env.example` e Docker Compose para subir tudo.
 
 ## Limitações
 
 - O universo tem 98 ativos líquidos (81 ações, 12 FIIs e 5 ETFs), não a bolsa inteira.
+- O universo foi escolhido pela liquidez de hoje. Empresas que saíram da bolsa no período (Cielo, BR Malls, SulAmérica) ou perderam liquidez depois de quebrar (Americanas) ficam de fora, e ações que abriram capital depois de 2018 entram. Isso favorece os retornos passados, inclusive no backtest (viés de sobrevivência).
 - Fundamentos de bancos e seguradoras não seguem o mesmo plano de contas; margens e dívida/EBITDA não se aplicam a eles.
 - Valor de mercado antes de 2020 é estimado a partir do capital social informado.
-- O backtest não modela impacto de mercado nem restrição de aluguel.
+- O backtest é só comprado (o caixa fica no CDI) e não modela impacto de mercado além do custo de 0,10% por lado.
 
 Nada aqui é recomendação de investimento.
 

@@ -10,7 +10,7 @@ RUN pip install -e "./pipeline[api]"
 
 # dbt manifest for the lineage screen; parse does not need a database
 COPY warehouse warehouse
-RUN cd warehouse && DBT_PROFILES_DIR=. dbt parse --quiet || echo "no manifest: the lineage stays empty"
+RUN cd warehouse && DBT_PROFILES_DIR=. dbt parse --quiet
 COPY api api
 
 WORKDIR /app/api

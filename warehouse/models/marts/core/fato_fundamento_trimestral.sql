@@ -28,7 +28,10 @@ validado as (
 select
     cd_cvm,
     trimestre,
-    coalesce(data_divulgacao, trimestre + 45)                             as data_divulgacao,
+    -- without a filing date, the regulatory deadline: 45 days for the ITR,
+    -- 3 months for the annual DFP (December quarter)
+    coalesce(data_divulgacao,
+             trimestre + case when extract(month from trimestre) = 12 then 90 else 45 end) as data_divulgacao,
     data_divulgacao is null                                               as divulgacao_estimada,
     case when ebit is null then 'financeiro' else 'geral' end             as modelo_contabil,
     receita, resultado_bruto, ebit, depreciacao_amortizacao, ebitda,

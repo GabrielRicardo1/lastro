@@ -10,6 +10,9 @@ import { Search } from './Search'
 import { Icon } from './Icons'
 
 type Screen = keyof Dicionario['layout']['telas']
+const PORTFOLIO_URL = 'https://gabrielricardo1.github.io/projetos/lastro/'
+const CODE_URL = 'https://github.com/GabrielRicardo1/lastro' // i18n-ignore: an address, not UI text
+
 const GROUPS: { grupo: keyof Dicionario['layout']['grupos']; simulado?: boolean; links: { rota: string; tela: Screen; icone: keyof typeof Icon }[] }[] = [
   {
     grupo: 'mercado',
@@ -134,6 +137,14 @@ export function Layout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="lateral-rodape">
+          <div className="lateral-autor">
+            <div className="autor-nome">{t.layout.autor}</div>
+            <div className="autor-links">
+              <a href={PORTFOLIO_URL} title={t.layout.portfolioTitulo}>{t.layout.portfolio}</a>
+              <span aria-hidden="true">·</span>
+              <a href={CODE_URL} title={t.layout.codigoTitulo}>{t.layout.codigo}</a>
+            </div>
+          </div>
           {t.layout.rodape}
         </div>
       </aside>
@@ -165,6 +176,10 @@ export function Layout({ children }: { children: ReactNode }) {
             </span>
           )}
           <LanguageSwitcher />
+          <a className="mono-gr" href={PORTFOLIO_URL} title={t.layout.portfolioTitulo}>
+            <span aria-hidden="true">G<i>R</i></span>
+            <span className="sr">{t.layout.portfolioTitulo}</span>
+          </a>
         </header>
         <main className="conteudo">{children}</main>
       </div>

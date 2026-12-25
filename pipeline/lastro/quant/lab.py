@@ -48,8 +48,12 @@ SAMPLE_START = pd.Timestamp('2015-01-01')
 OOS_START = pd.Timestamp('2018-01-01')
 SHORT_WINDOWS, LONG_WINDOWS = [5, 10, 20, 50], [60, 100, 150, 200]
 HORIZONS, THRESHOLDS = [10, 20], [0.50, 0.55, 0.60]
-MAIN_CONFIG = (20, 0.50)  # configuration chosen before looking at the results
+# main configuration: 20-session horizon, the same used for the 20-day direction
+# in experiment A, and 0.50, the classifier's default cut. The other horizon and
+# thresholds are variants and count as trials in the deflated Sharpe.
+MAIN_CONFIG = (20, 0.50)
 SLOTS = 20
+VOL_MATCHED = 'ibovespa_cdi_mesma_vol'
 
 
 class Lab:
@@ -288,12 +292,24 @@ class Lab:
         everything = {**base, **self.curves, **self.strategies_b}
         h, lim = MAIN_CONFIG
         main = f'meta_h{h}_p{int(lim * 100):03d}'
+        # Ibovespa + CDI with the main configuration's volatility: the strategy spends
+        # part of the time in CDI, so the plain Ibovespa is a riskier benchmark
+        main_r = everything[main][0].dropna()
+        ibov_weight, matched = bt.vol_matched_mix(
+            base['ibovespa'][0].reindex(main_r.index).fillna(0), cdi.reindex(main_r.index), main_r.std(ddof=1)
+        )
+        everything[VOL_MATCHED] = (matched, None)
+        log.info('Ibovespa + CDI with the main vol: %.1f%% in Ibovespa', 100 * ibov_weight)
         # descriptions are published in quant/estrategias.json and stay in Portuguese
         desc = {
             'cdi': 'CDI diário',
             'ibovespa': 'Ibovespa (índice de preço)',
             'igual_ponderada': 'Todas as ações do universo, peso igual, rebalanceio diário',
             'cruzamento_10_60': 'Regra do notebook: comprado se SMA10 > SMA60, senão CDI',
+            VOL_MATCHED: (
+                f'Ibovespa e CDI em pesos fixos ({ibov_weight:.0%} em Ibovespa, rebalanceio diário), '
+                'com a mesma volatilidade da configuração principal'
+            ),
         }
         rows = []
         for name, (rr, turnover) in everything.items():
@@ -320,6 +336,7 @@ class Lab:
         for name in [
             'cdi',
             'ibovespa',
+            VOL_MATCHED,
             'igual_ponderada',
             'cruzamento_10_60',
             next(k for k in self.curves if k.endswith('_melhor')),
@@ -430,7 +447,7 @@ def _factors(daily_returns):
     return fac, factors.summary(fac), exp, factors.correlation(fac)
 
 
-@task('Laboratório quant (B3, BCB)', 'quant.*', name='_gravar')
+@task('Laboratório quant (B3, BCB)', 'quant.*', name='laboratorio_quant')
 def _write(tables):
     n = 0
     for name, df in tables.items():

@@ -9,6 +9,13 @@ import { Tooltip, scale, limits, TooltipRow, marks, useWidth } from './common'
 type Fmt = (v: number) => string
 const fallback: Fmt = (v) => v.toLocaleString(locale(), { maximumFractionDigits: 2 })
 
+/** Accessible name for a chart: its kind and up to eight labels. */
+function chartTitle(kind: keyof ReturnType<typeof dict>['graficos']['tipos'], labels: string[]) {
+  const shown = labels.filter(Boolean).slice(0, 8)
+  const rest = labels.length > shown.length ? '…' : ''
+  return `${dict().graficos.tipos[kind]}${shown.length ? ': ' + shown.join(', ') + rest : ''}`
+}
+
 /** Rectangle with rounded corners only at the data end (away from the baseline). */
 function bar(x: number, y0: number, y1: number, w: number, r = 3) {
   const h = Math.abs(y1 - y0)
@@ -89,6 +96,7 @@ export function Bars(props: {
       )}
       {width > 0 && (
         <svg width={width} height={H} role="img">
+          <title>{chartTitle('barras', props.series.length > 1 ? props.series.map((s) => s.nome) : props.categorias.map((c) => (props.rotulo ? props.rotulo(c) : c)))}</title>
           {marks(y0, y1, 4).map((t) => (
             <g key={t}>
               <line className="grade-linha" x1={m.l} x2={width - m.r} y1={yS(t)} y2={yS(t)} />
@@ -170,6 +178,7 @@ export function HBars(props: { itens: ItemH[]; formato?: Fmt; corPorSinal?: bool
     <div className="grafico" ref={ref} onMouseLeave={() => setFocused(null)}>
       {width > 0 && (
         <svg width={width} height={H} role="img">
+          <title>{chartTitle('barrasH', props.itens.map((it) => it.rotulo))}</title>
           <line className="eixo-linha" x1={xS(0)} x2={xS(0)} y1={0} y2={H - 4} />
           {props.itens.map((it, i) => {
             const y = i * al + 4
@@ -220,6 +229,7 @@ export function Heatmap(props: {
     <div className="grafico" ref={ref} onMouseLeave={() => setFocused(null)}>
       {width > 0 && (
         <svg width={width} height={H} role="img">
+          <title>{chartTitle('calor', props.linhas)}</title>
           {props.colunas.map((c, j) =>
             j % step === 0 ? (
               <text key={c} x={lr + j * cw + cw / 2} y={14} textAnchor="middle">{rc(c)}</text>
@@ -326,6 +336,7 @@ export function Scatter(props: {
       )}
       {width > 0 && (
         <svg width={width} height={H} onMouseMove={move} onMouseLeave={() => setFocused(null)} onClick={() => pf?.aoClicar?.()} style={{ cursor: pf?.aoClicar ? 'pointer' : undefined }} role="img">
+          <title>{chartTitle('dispersao', [`${props.rotuloY} × ${props.rotuloX}`])}</title>
           {marks(y0, y1, 5).map((t) => (
             <g key={'y' + t}>
               <line className="grade-linha" x1={m.l} x2={width - m.r} y1={yS(t)} y2={yS(t)} />
@@ -404,6 +415,7 @@ export function Waterfall(props: { passos: Step[]; formato?: Fmt; altura?: numbe
     <div className="grafico" ref={ref} onMouseLeave={() => setFocused(null)}>
       {width > 0 && (
         <svg width={width} height={H} role="img">
+          <title>{chartTitle('cascata', props.passos.map((p) => p.rotulo))}</title>
           {marks(y0, y1, 4).map((t) => (
             <g key={t}>
               <line className="grade-linha" x1={m.l} x2={width - m.r} y1={yS(t)} y2={yS(t)} />
@@ -472,6 +484,7 @@ export function XYLines(props: { series: XYSeries[]; formatoX?: Fmt; formatoY?: 
           }}
           onMouseLeave={() => setFx(null)}
         >
+          <title>{chartTitle('linhas', props.series.map((s) => s.nome))}</title>
           {marks(y0, y1, 5).map((t) => (
             <g key={t}>
               <line className="grade-linha" x1={m.l} x2={width - m.r} y1={yS(t)} y2={yS(t)} />

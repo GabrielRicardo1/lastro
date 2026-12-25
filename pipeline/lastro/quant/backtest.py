@@ -98,6 +98,29 @@ def equal_weight(ret):
     return ret.mean(axis=1)
 
 
+def vol_matched_mix(risky, cash, target_vol):
+    """Fixed-weight mix of a risky series and cash (rebalanced daily, no cost)
+    whose daily volatility equals target_vol (daily standard deviation).
+
+    With d = risky - cash, the mix is cash + w * d and its variance is
+    var(cash) + 2w cov(cash, d) + w^2 var(d); w is the root of that quadratic
+    in [0, 1]. The weight uses the whole period, so the mix is a reference of
+    equal risk for comparison, not a strategy one could have run.
+    Returns (weight in the risky series, daily returns of the mix)."""
+    df = pd.concat([risky, cash], axis=1).dropna()
+    r, c = df.iloc[:, 0], df.iloc[:, 1]
+    d = r - c
+    a = d.var(ddof=1)
+    b = 2 * np.cov(c, d, ddof=1)[0, 1]
+    k = c.var(ddof=1) - target_vol**2
+    if a <= 0:
+        w = 0.0
+    else:
+        w = (-b + np.sqrt(max(b * b - 4 * a * k, 0.0))) / (2 * a)
+    w = float(min(max(w, 0.0), 1.0))
+    return w, c + w * d
+
+
 def trade_portfolio(ops, ret, cdi, slots=20, cost=COST_PER_SIDE):
     """Runs trades (ticker, i0, i1) over the returns panel.
 

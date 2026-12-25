@@ -36,9 +36,11 @@ A regra do notebook vira o **modelo primário** e um segundo modelo decide se va
 
 Embaralhar infla a AUC porque rótulos vizinhos compartilham o mesmo trecho de preço. Purgando, sobra um sinal pequeno, de 2 a 3 pontos de precisão acima da taxa base.
 
+O sinal também não é estável no tempo: na dobra mais recente (o trecho final da amostra), a AUC fica abaixo de 0,5 nos dois esquemas que respeitam a ordem dos dados, 0,478 no walk-forward e 0,488 no k-fold purgado.
+
 ## Backtest fora da amostra
 
-Retreino a cada janeiro a partir de 2018, só com rótulos já encerrados. Carteira de até 20 posições, caixa remunerado a CDI, 0,10% de custo por lado. A configuração principal (horizonte 20, probabilidade mínima 0,50) foi fixada antes de ver o resultado.
+Retreino a cada janeiro a partir de 2018, só com rótulos já encerrados. Carteira de até 20 posições, só comprada, caixa remunerado a CDI, 0,10% de custo por lado. A configuração principal usa horizonte de 20 pregões, o mesmo da direção medida no experimento A, e probabilidade mínima de 0,50, o corte padrão do classificador. As outras cinco combinações de horizonte (10 ou 20) e corte (0,50, 0,55 ou 0,60) são variantes e entram como tentativas no DSR. O laboratório entrou no repositório num commit só, então o histórico do git não registra a ordem em que as configurações foram rodadas.
 
 | Estratégia | CAGR | Vol | Sharpe | Drawdown | DSR |
 |---|---|---|---|---|---|
@@ -47,10 +49,21 @@ Retreino a cada janeiro a partir de 2018, só com rótulos já encerrados. Carte
 | Melhor cruzamento 5/60 (de 16) | 11,9% | 13,1% | 0,25 | -23,1% | 58% |
 | Notebook 10/60 | 11,0% | 13,2% | 0,18 | -24,9% | 51% |
 | Meta h20 p0,50 (principal) | 10,9% | 17,9% | 0,17 | -32,9% | 46% |
+| Ibovespa + CDI com a vol da principal | 10,5% | 17,9% | 0,15 | -37,2% | - |
 | Ibovespa | 10,1% | 23,6% | 0,15 | -46,8% | - |
 | CDI | 9,3% | 0,3% | - | 0,0% | - |
 
-Sharpe sobre o excesso ao CDI. O **Deflated Sharpe Ratio** (Bailey e López de Prado, 2014) compara cada Sharpe com o máximo esperado entre N tentativas sem habilidade. Nenhuma variante passa de 95%: o melhor resultado é compatível com sorte dada a quantidade de configurações testadas. A meta-rotulagem melhora o perfil de risco (vol e drawdown bem menores), mas não com significância.
+Sharpe sobre o excesso ao CDI. O **Deflated Sharpe Ratio** (Bailey e López de Prado, 2014) compara cada Sharpe com o máximo esperado entre N tentativas sem habilidade. Nenhuma variante passa de 95%: o melhor resultado é compatível com sorte dada a quantidade de configurações testadas.
+
+O que a meta-rotulagem fez, linha a linha:
+
+- **Contra o primário que ela filtra**, melhora. O primário h20 sozinho (todos os eventos CUSUM com SMA10 > SMA60) tem Sharpe de -0,06, CAGR de 5,8%, vol de 20,4% e drawdown de -36,7%. Filtrado pela configuração principal, vai a Sharpe de 0,17 e drawdown de -32,9%.
+- **Contra a regra simples do notebook**, não melhora. A configuração principal tem vol de 17,9%, drawdown de -32,9% e Sharpe de 0,17; o cruzamento 10/60, sem modelo nenhum, tem vol de 13,2%, drawdown de -24,9% e Sharpe de 0,18.
+- **Vol de 10% e queda de -10%** só aparecem na melhor variante (h10 p0,55), escolhida depois de ver as seis. É exatamente o caso que o DSR desconta, e ela fica em 60%.
+
+O Ibovespa puro é um termo de comparação injusto para essas linhas, porque elas ficam parte do tempo no CDI. A comparação de mesmo risco é uma carteira de pesos fixos, 76% em Ibovespa e 24% em CDI, rebalanceada todo dia, com a mesma vol de 17,9% da configuração principal (`ibovespa_cdi_mesma_vol` em `quant.estrategia_metricas` e nas curvas). Ela rende 10,5% ao ano com pior queda de -37,2%; a principal rende 10,9% com -32,9%. O peso é calculado com a vol do período inteiro, então essa carteira serve de régua, não de estratégia que alguém poderia ter seguido desde 2018.
+
+**Viés de sobrevivência.** O universo (`warehouse/seeds/universo_ativos.csv`) foi escolhido pela liquidez de hoje. Ficam de fora empresas que saíram da bolsa no período, como Cielo (2024), BR Malls (2023) e SulAmérica (2022), e as que perderam liquidez depois de quebrar, como Americanas. Entram 11 das 81 ações que só começaram a negociar depois de janeiro de 2018 (Rede D'Or, Assaí, Hapvida e outras). Isso tende a melhorar todas as linhas da tabela, inclusive a igual ponderada, e o backtest deve ser lido com esse desconto.
 
 ## Risco
 

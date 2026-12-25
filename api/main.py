@@ -25,7 +25,9 @@ app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['GET'])
 
 @lru_cache(maxsize=512)
 def _package(name):
-    # the marts only change when the pipeline runs again; restart the API after it
+    # the marts only change when the pipeline runs again; restart the API after it.
+    # Unknown names raise KeyError, and lru_cache does not keep calls that raise,
+    # so invalid paths never take a slot in the cache.
     return export.package(name)
 
 

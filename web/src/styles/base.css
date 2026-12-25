@@ -10,10 +10,10 @@
   --borda-forte: #2f3a50;
   --texto: #e7eaf0;
   --texto-2: #9aa4b5;
-  --texto-3: #6b7588;
+  --texto-3: #8a93a6;
   --marca: #c9a45c;
   --marca-suave: rgba(201, 164, 92, 0.12);
-  --foco: #6ea8fe;
+  --foco: #d4b06a;
   --alta: #4cc38a;
   --baixa: #f0686a;
   --alerta: #fbb315;
@@ -40,7 +40,7 @@
 html, body, #root { height: 100%; margin: 0; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
-::selection { background: rgba(110, 168, 254, 0.3); }
+::selection { background: rgba(212, 176, 106, 0.3); }
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: 4px; }
 
 /* ---------- layout ---------- */
@@ -67,6 +67,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nav-link.ativo { background: var(--marca-suave); color: var(--texto); }
 .nav-link.ativo svg { color: var(--marca); opacity: 1; }
 .lateral-rodape { margin-top: auto; padding: 14px 10px 0; font-size: 11.5px; color: var(--texto-3); line-height: 1.5; }
+.lateral-autor { margin-bottom: 10px; font-size: 12.5px; color: var(--texto-2); }
+.lateral-autor .autor-nome { color: var(--texto); font-weight: 600; }
+.lateral-autor a { color: var(--marca); }
+.lateral-autor a:hover { text-decoration: underline; }
+.lateral-autor .autor-links { display: flex; gap: 6px; margin-top: 2px; }
+.lateral-autor .autor-links a { display: inline-flex; align-items: center; min-height: 24px; }
+.mono-gr {
+  display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--borda-forte); background: var(--superficie); color: var(--texto);
+  font-size: 12.5px; font-weight: 650; letter-spacing: 0.02em;
+}
+.mono-gr i { font-style: normal; color: var(--marca); }
+.mono-gr:hover { border-color: var(--marca); }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 .principal { min-width: 0; display: flex; flex-direction: column; }
 .topo {
@@ -95,13 +109,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .conteudo { padding: 24px 28px 48px; max-width: 1480px; width: 100%; }
 .idioma {
-  display: inline-flex; align-items: center; flex: none; height: 28px; padding: 0 2px;
+  display: inline-flex; align-items: center; flex: none; height: 34px; padding: 0 2px;
   border: 1px solid var(--borda-forte); border-radius: 7px; background: var(--superficie);
 }
 .idioma-item { display: inline-flex; align-items: center; }
 .idioma-sep { color: var(--eixo); font-size: 12px; padding: 0 1px; user-select: none; }
 .idioma button {
-  height: 22px; padding: 0 7px; border: 0; border-radius: 5px; background: none;
+  height: 28px; min-width: 32px; padding: 0 7px; border: 0; border-radius: 5px; background: none;
   color: var(--texto-3); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; cursor: pointer;
 }
 .idioma button:hover { color: var(--texto-2); }
@@ -234,7 +248,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .marcador.linha { height: 2px; width: 12px; border-radius: 1px; }
 .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--texto-2); }
 .legenda span { display: inline-flex; align-items: center; gap: 6px; }
-.legenda button { background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--texto-2); font-size: 12px; }
+.legenda button { background: none; border: 0; padding: 0 2px; min-height: 24px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--texto-2); font-size: 12px; }
 .legenda button.apagado { opacity: 0.4; }
 .lw-container { width: 100%; position: relative; }
 

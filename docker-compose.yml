@@ -8,7 +8,8 @@ services:
       POSTGRES_USER: lastro
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lastro}
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      # only on this machine: the database is not exposed to the network
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

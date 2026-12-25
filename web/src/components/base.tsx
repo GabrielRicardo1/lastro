@@ -15,7 +15,7 @@ export function Card(props: {
       {(props.titulo || props.acoes) && (
         <div className="cartao-cabecalho">
           <div>
-            {props.titulo && <h3 className="cartao-titulo">{props.titulo}</h3>}
+            {props.titulo && <h2 className="cartao-titulo">{props.titulo}</h2>}
             {props.sub && <p className="cartao-sub">{props.sub}</p>}
           </div>
           {props.acoes && <div className="acoes">{props.acoes}</div>}
@@ -70,11 +70,16 @@ export function Loading({ texto }: { texto?: string }) {
   )
 }
 
-export function ErrorNotice({ mensagem }: { mensagem: string }) {
+export function ErrorNotice({ mensagem, tentarDeNovo }: { mensagem: string; tentarDeNovo?: () => void }) {
   const { t } = useI18n()
   return (
     <div className="estado erro" role="alert">
       {t.comum.erroCarregar(mensagem)}
+      {tentarDeNovo && (
+        <button type="button" className="botao" onClick={tentarDeNovo}>
+          {t.protecao.tentar}
+        </button>
+      )}
     </div>
   )
 }
@@ -85,10 +90,10 @@ export function Empty({ texto }: { texto: string }) {
 
 /** Renders according to the loading state of one or more datasets. */
 export function State<T>(props: {
-  estado: { dados: T | null; erro: string | null; carregando: boolean }
+  estado: { dados: T | null; erro: string | null; carregando: boolean; tentarDeNovo?: () => void }
   children: (data: T) => ReactNode
 }) {
-  if (props.estado.erro) return <ErrorNotice mensagem={props.estado.erro} />
+  if (props.estado.erro) return <ErrorNotice mensagem={props.estado.erro} tentarDeNovo={props.estado.tentarDeNovo} />
   if (props.estado.carregando || !props.estado.dados) return <Loading />
   return <>{props.children(props.estado.dados)}</>
 }

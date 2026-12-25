@@ -582,7 +582,7 @@ class Office:
             'origem': ORIGIN,
         }
 
-    @task('Simulação (SIMULADO)', 'simulado.*', name='_gravar')
+    @task('Simulação (SIMULADO)', 'simulado.*', name='simulacao_assessoria')
     def _write(self, teams, adv, clients, flows, positions, history, opps):
         n = 0
         idx = self.months

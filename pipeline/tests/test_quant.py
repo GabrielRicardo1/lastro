@@ -86,3 +86,23 @@ def test_trade_portfolio_earns_cdi_when_empty():
     assert r.iloc[1] == pytest.approx(0.01 - 0.001)  # enters: stock return minus cost
     assert r.iloc[2] == pytest.approx(0.02 - 0.001)  # exits at the close of i1
     assert r.iloc[3] == pytest.approx(0.0004)
+
+
+def test_vol_matched_mix_hits_the_target_volatility():
+    rng = np.random.default_rng(3)
+    idx = pd.bdate_range('2020-01-01', periods=1000)
+    ibov = pd.Series(rng.normal(0.0004, 0.015, len(idx)), index=idx)
+    cdi = pd.Series(0.0004 + rng.normal(0, 0.00002, len(idx)), index=idx)
+    target = 0.009
+    w, mix = bt.vol_matched_mix(ibov, cdi, target)
+    assert mix.std(ddof=1) == pytest.approx(target, rel=1e-9)
+    assert 0.55 < w < 0.65  # about 0.009 / 0.015
+    assert mix.iloc[10] == pytest.approx(cdi.iloc[10] + w * (ibov.iloc[10] - cdi.iloc[10]))
+
+
+def test_vol_matched_mix_stays_between_cash_and_risky():
+    idx = pd.bdate_range('2020-01-01', periods=300)
+    ibov = pd.Series(np.random.default_rng(4).normal(0, 0.01, len(idx)), index=idx)
+    cdi = pd.Series(0.0004, index=idx)
+    assert bt.vol_matched_mix(ibov, cdi, 0.05)[0] == 1.0  # more risk than the index has: all in the index
+    assert bt.vol_matched_mix(ibov, cdi, 0.0)[0] == pytest.approx(0.0, abs=1e-12)

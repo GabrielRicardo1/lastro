@@ -17,10 +17,16 @@ export function url(name: string) {
 export function load<T = unknown>(name: string): Promise<T> {
   let p = cache.get(name)
   if (!p) {
-    p = fetch(url(name)).then((r) => {
-      if (!r.ok) throw new Error(r.status === 404 ? dict().comum.naoEncontrado(name) : dict().comum.erroHttp(r.status, name))
-      return r.json()
-    })
+    p = fetch(url(name)).then(
+      (r) => {
+        if (!r.ok) throw new Error(r.status === 404 ? dict().comum.naoEncontrado(name) : dict().comum.erroHttp(r.status, name))
+        return r.json()
+      },
+      // fetch only rejects on network failure ("Failed to fetch"): say it in the reader's language
+      () => {
+        throw new Error(dict().comum.semConexao)
+      },
+    )
     p.catch(() => cache.delete(name))
     cache.set(name, p)
   }
@@ -36,10 +42,12 @@ export function toObjects<T = Row>(t: Table | null | undefined): T[] {
   })
 }
 
-export type State<T> = { dados: T | null; erro: string | null; carregando: boolean }
+export type State<T> = { dados: T | null; erro: string | null; carregando: boolean; tentarDeNovo?: () => void }
 
 export function useJson<T = unknown>(name: string | null): State<T> {
   const [state, setCurrent] = useState<State<T>>({ dados: null, erro: null, carregando: !!name })
+  // failed loads leave the cache, so a new attempt fetches again
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!name) return
     let alive = true
@@ -50,20 +58,21 @@ export function useJson<T = unknown>(name: string | null): State<T> {
     return () => {
       alive = false
     }
-  }, [name])
-  return state
+  }, [name, attempt])
+  return { ...state, tentarDeNovo: () => setAttempt((a) => a + 1) }
 }
 
 export function useTable<T = Row>(name: string | null): State<T[]> {
   const e = useJson<Table>(name)
   const linhas = useMemo(() => (e.dados ? toObjects<T>(e.dados) : null), [e.dados])
-  return { dados: linhas, erro: e.erro, carregando: e.carregando }
+  return { dados: linhas, erro: e.erro, carregando: e.carregando, tentarDeNovo: e.tentarDeNovo }
 }
 
 /** Several datasets at once; ready only when all of them arrive. */
 export function useTables(nomes: string[]): State<Row[][]> {
   const key = nomes.join('|')
   const [state, setCurrent] = useState<State<Row[][]>>({ dados: null, erro: null, carregando: true })
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let alive = true
     setCurrent({ dados: null, erro: null, carregando: true })
@@ -73,8 +82,8 @@ export function useTables(nomes: string[]): State<Row[][]> {
     return () => {
       alive = false
     }
-  }, [key])
-  return state
+  }, [key, attempt])
+  return { ...state, tentarDeNovo: () => setAttempt((a) => a + 1) }
 }
 
 export type Index = {
