@@ -62,7 +62,7 @@ peewee==4.5.3
 platformdirs==4.15.1
 pluggy==1.7.0
 pre-commit==4.7.0
-protobuf==6.33.6
+protobuf==7.37.1
 psycopg==3.3.10
 psycopg-binary==3.3.10
 psycopg2-binary==2.9.13
